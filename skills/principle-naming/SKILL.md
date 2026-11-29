@@ -11,7 +11,7 @@ Check only names you add or change. Leave other names alone unless the person as
 
 1. **Reveal intent.** This holds for every name: variables, functions, classes, constants, files. A reader knows what it is, why it exists, and how it is used without reading the code, so the code is not hard to follow. A name that needs a comment needs a better name. Take care with names: when you find a better name, change it.
    `d`, `list1`, `data`, `temp` become `daysSinceCreation`, `activeCustomers`, `unpaidInvoices`.
-2. **No abbreviations or encodings.** Write the words out. No type prefixes or noise words (`strName`, `m_count`, `theList`). Well-known short forms (`id`, `url`) are fine.
+2. **No abbreviations or encodings.** Write the words out. No type prefixes or noise words (`strName`, `m_count`, `theList`). Well-known short forms (`id`, `url`) are fine. The reader must never have to translate a name in their head to know what it means. Clarity beats cleverness: write a name others understand at once, not one that shows how smart the writer is.
 3. **Pronounceable and searchable.** Use a name you can say out loud, so people can talk about the code without spelling it. Use real words, not made-up letter strings. Use a name you can find with a search across the codebase: single letters and bare numbers match everywhere and cannot be found. The more places use a name, the easier it must be to search for. No single letters outside a tiny loop (`i`). A magic number becomes a named constant (`MAX_RETRIES`, not `5`).
 4. **Length follows scope.** Small scope, short name. Public API, module level, and fields get a descriptive name.
 5. **One word per concept.** Pick `fetch` or `get` and use it everywhere. Never use one word for two ideas.
