@@ -39,4 +39,4 @@ Check the names you add or change, an existing name your new name could be confu
 
 ## Check a path
 
-When the person asks to check names, or names a path, list the names there that break a rule. At most 20. For each, give the rule and the proposed name. Wait for a yes before you rename. Say how many more are not listed.
+When the person asks to check names, use the path they name. If they name none, ask which path. Then list the names there that break a rule. At most 20. For each, give the rule and the proposed name. Wait for a yes before you rename. Say how many more are not listed.
