@@ -103,23 +103,40 @@ mostly about how to work. What pstack already does well is pinned in
 `principle-naming`: numbered rules, bad → good, a table per kind of name,
 only code you touch.
 
-| Skill | From | Runs in |
-| --- | --- | --- |
-| `principle-naming` | nstack | clean ticket |
-| `principle-functions` | nstack, to write | clean ticket |
-| `principle-control-flow` | nstack, to write | clean ticket |
-| `principle-errors` | nstack, to write | clean ticket |
-| `comment-root-cause` | nstack | clean ticket |
-| `align-code` standards | nstack | clean ticket |
-| `deslop`, `unslop`, `no-comments` | pstack, cursor | clean ticket |
-| `test-behavior-not-implementation` | pstack | clean ticket |
-| `principle-duplication` | nstack, to write | wave |
-| `principle-side-effects` | nstack, to write | wave |
-| `principle-file-structure` | nstack, to write | wave |
-| `boundary-discipline` | pstack | wave |
-| `type-system-discipline` | pstack | wave |
-| `minimize-reader-load` | pstack | wave |
-| `subtract-before-you-add` | pstack | wave |
+The principles split into five families. Each principle is one part: at most
+about ten rules, checkable on a diff, and no rule that another principle
+already owns.
+
+| Family | Principle | Covers | From | Runs in |
+| --- | --- | --- | --- | --- |
+| Readability | `principle-naming` | intent, no abbreviations, one word per concept, domain language | nstack, #20 | clean ticket |
+| Readability | `principle-functions` | one thing, one level of abstraction, few arguments, no flag arguments, command or query | nstack, to write | clean ticket |
+| Readability | `principle-control-flow` | guard clauses, nesting depth, positive conditions, no `else` after `return` | nstack, to write | clean ticket |
+| Readability | `comment-root-cause` | why a comment exists, fix the cause | nstack | clean ticket |
+| Readability | `deslop`, `unslop`, `no-comments` | AI noise in code and text | pstack, cursor | clean ticket |
+| Correctness | `principle-errors` | never swallow, specific error types, fail fast, no `null` as an error | nstack, to write | clean ticket |
+| Correctness | `principle-state` | immutable by default, mutation kept local, no shared mutable state | nstack, to write | clean ticket |
+| Correctness | `principle-async` | every promise awaited or owned, timeouts, cancellation, no fire and forget | nstack, to write | clean ticket |
+| Correctness | `type-system-discipline` | illegal states unrepresentable, parse at the edge | pstack | wave |
+| Correctness | `boundary-discipline` | guards at system edges, trust inside | pstack | wave |
+| Structure | `principle-duplication` | duplicated knowledge, rule of three, no abstraction on the first repeat | nstack, to write | wave |
+| Structure | `principle-side-effects` | pure core, effects at the edge | nstack, to write | wave |
+| Structure | `principle-file-structure` | one responsibility per file, top-down reading, colocate what changes together | nstack, to write | wave |
+| Structure | `principle-dependencies` | dependency direction, no cycles, no new library without a reason | nstack, to write | wave |
+| Structure | `principle-interfaces` | small public surface, deep modules, consistent shapes | nstack, to write, uses Matt's `codebase-design` | wave |
+| Structure | `minimize-reader-load`, `subtract-before-you-add` | fewer layers, delete first | pstack | wave |
+| Operability | `principle-logging` | levels, structured fields, log at boundaries, no secrets or personal data | nstack, to write | clean ticket |
+| Operability | `principle-security` | secrets, injection, authorization on every entry point | nstack, to write | clean ticket |
+| Operability | `principle-config` | no hard-coded environment values, one place for config | nstack, to write | wave |
+| Tests | `test-behavior-not-implementation` | assert what users of the code can see | pstack | clean ticket |
+| Tests | `principle-test-structure` | one behavior per test, arrange-act-assert, test names read as a spec, no logic in tests | nstack, to write | clean ticket |
+| All | `align-code` standards | the repo's own choices per area | nstack | clean ticket |
+
+Not every principle runs on every ticket. The clean ticket picks the ones
+whose subject the diff touches: no logging rules on a diff without logs.
+
+Write them in order of need, not in table order. Step 2 below shows which
+problems come back. Those principles come first.
 
 pstack also uses the `principle-` prefix. Keep nstack names different from
 pstack names.
@@ -203,7 +220,7 @@ one. Nothing is automated before it has worked by hand.
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1 | Merge `principle-naming` (#20). Write `principle-functions`, `principle-control-flow` and `principle-errors` in the same shape, one PR each. | Each one is used by hand on a real diff and its rules hold up. |
+| 1 | Merge `principle-naming` (#20). Write `principle-functions`, `principle-control-flow` and `principle-errors` in the same shape, one PR each. The rest of the table follows when step 2 shows the need. | Each one is used by hand on a real diff and its rules hold up. |
 | 2 | Clean up by hand: after each ticket of one real feature, run the clean-ticket principles on that ticket's diff in a new chat. | One feature built this way. Notes on which principles found something and which did not. |
 | 3 | A handoff file template. Start each ticket of one feature in a new chat from its handoff file, in both Claude Code and Copilot. | Each chat could start without asking for context. |
 | 4 | Waves by hand: split one feature's tickets into waves and run the wave principles after each one. | The wave size that worked is written down here. |
