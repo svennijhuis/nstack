@@ -15,7 +15,7 @@ Check only names you add or change. Leave other names alone unless the person as
 3. **Pronounceable and searchable.** No single letters outside a tiny loop (`i`). A magic number becomes a named constant (`MAX_RETRIES`, not `5`).
 4. **Length follows scope.** Small scope, short name. Public API, module level, and fields get a descriptive name.
 5. **One word per concept.** Pick `fetch` or `get` and use it everywhere. Never use one word for two ideas.
-6. **Make real distinctions.** No `ProductData` next to `ProductInfo`, no `user1` and `user2`. Two names that differ must mean different things.
+6. **Make real distinctions.** No `ProductData` next to `ProductInfo`, no `user1` and `user2`. Two names that differ must mean different things. The name tells the reader what the difference is, so a programmer knows which function to call. When you add something next to an existing name it could be confused with, rename the existing one too so the difference is clear in both.
 7. **Do not mislead.** `accountList` that is not a list, or `isValid` that also saves, lies to the reader. A word with a fixed meaning in programming (a type or data structure name) goes in a name only when the thing really is that; otherwise use the plain plural. Avoid names that mean the same thing or differ only slightly: the reader cannot tell which one to use.
 8. **Use the domain language.** `Invoice`, not `DataRecord`. Use the terms in the project's glossary. `AGENTS.md` points to it, wherever it lives (`GLOSSARY.md`, `docs/glossary.md`). Without a pointer, look for a file with that name.
 
