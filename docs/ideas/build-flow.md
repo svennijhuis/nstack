@@ -98,7 +98,10 @@ principle. A cleanup that finds a real behavior problem files a new ticket.
 ## Two commands
 
 The agent fixes the problem first. Then it cleans up. Two commands do the
-cleanup, so nobody types one command per principle.
+cleanup, so nobody types one command per principle. Both are nstack
+skills, not saved prompts: they ship with `setup-nstack-skills`, work in
+every tool nstack supports, and a factory run can start them because they
+carry no `disable-model-invocation` flag.
 
 | Command | When | Scope | Principles |
 | --- | --- | --- | --- |
@@ -257,9 +260,9 @@ one. Nothing is automated before it has worked by hand.
 | Step | What | Done when |
 | --- | --- | --- |
 | 1 | Merge `principle-naming` (#20). Write `principle-functions`, `principle-control-flow` and `principle-errors` in the same shape, one PR each. The rest of the table follows when step 2 shows the need. | Each one is used by hand on a real diff and its rules hold up. |
-| 2 | Write `/clean-ticket` as described in [Two commands](#two-commands), and use it with the principles already installed. After each ticket of one real feature, run it in a new chat. | One feature built this way. The reports show which principles found something and which did not. |
+| 2 | Write the `clean-ticket` skill as described in [Two commands](#two-commands), and use it with the principles already installed. After each ticket of one real feature, run it in a new chat. | One feature built this way. The reports show which principles found something and which did not. |
 | 3 | A handoff file template. Start each ticket of one feature in a new chat from its handoff file, in both Claude Code and Copilot. | Each chat could start without asking for context. |
-| 4 | Write `/clean-wave`. Split one feature's tickets into waves and run it after each one. | The wave size that worked is written down here. |
+| 4 | Write the `clean-wave` skill. Split one feature's tickets into waves and run it after each one. | The wave size that worked is written down here. |
 | 5 | 00 Foundation by hand: architecture report, seams, and a TLA+ model on one feature that really has state. | The model found a bug or proved it was not worth it. |
 | 6 | Verify by hand: replay the TLA+ paths, the architecture report on the diff, `principle-prove-it-works`. | One feature verified this way. |
 | 7 | Turn what held up into one skill that runs the whole flow and calls `/clean-ticket` and `/clean-wave`. Decide what happens to open PRs #11 (`verify-flow`), #12 (`implement`) and #13 (statechart pins). | The skill runs steps 2 to 6 with subagents and without. |
