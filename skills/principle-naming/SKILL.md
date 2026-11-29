@@ -5,17 +5,17 @@ description: Use when you write, review, or refactor code in any language and ad
 
 Before you add a name, stop and check it against the rules below. Language best practice wins: casing (`snake_case`, `camelCase`, `PascalCase`), suffixes such as `Async`, and the usual names of the language and its frameworks. Existing code does not override it. Do not copy a bad name from the repo. Never invent a new convention.
 
-Check only names you add or change. Leave other names alone unless the person asks for a path.
+Check the names you add or change, an existing name your new name could be confused with (rule 6), and wrong names in the code you touch (Workflow step 4). Leave other names alone unless the person asks you to check a path (see Check a path).
 
 ## Rules
 
-1. **Reveal intent.** This holds for every name: variables, functions, classes, constants, files. A reader knows what it is, why it exists, and how it is used without reading the code, so the code is not hard to follow. A name that needs a comment needs a better name. Take care with names: when you find a better name, change it.
+1. **Reveal intent.** This holds for every name: variables, functions, classes, constants, files. A reader knows what it is, why it exists, and how it is used without reading the code, so the code is not hard to follow. A name that needs a comment needs a better name. Take care with names: when you find a better name for a name you add or change, use it.
    `d`, `list1`, `data`, `temp` become `daysSinceCreation`, `activeCustomers`, `unpaidInvoices`.
 2. **No abbreviations or encodings.** Write the words out. No type prefixes or noise words (`strName`, `m_count`, `theList`). Well-known short forms (`id`, `url`) are fine. The reader must never have to translate a name in their head to know what it means. Clarity beats cleverness: write a name others understand at once, not one that shows how smart the writer is.
 3. **Pronounceable and searchable.** Use a name you can say out loud, so people can talk about the code without spelling it. Use real words, not made-up letter strings. Use a name you can find with a search across the codebase: single letters and bare numbers match everywhere and cannot be found. The more places use a name, the easier it must be to search for. No single letters outside a tiny loop (`i`). A magic number becomes a named constant (`MAX_RETRIES`, not `5`).
 4. **Length follows scope.** Small scope, short name. Public API, module level, and fields get a descriptive name.
-5. **One word per concept.** Pick `fetch` or `get` and use it everywhere. Never use one word for two ideas.
-6. **Make real distinctions.** No `ProductData` next to `ProductInfo`, no `user1` and `user2`. Two names that differ must mean different things. The name tells the reader what the difference is, so a programmer knows which function to call. When you add something next to an existing name it could be confused with, rename the existing one too so the difference is clear in both.
+5. **One word per concept.** Pick one word for a concept (`fetch` or `get`) and use it on every name you add or change. Never use one word for two ideas.
+6. **Make real distinctions.** No `ProductData` next to `ProductInfo`, no `user1` and `user2`. Two names that differ must mean different things. The name tells the reader what the difference is, so a programmer knows which function to call. When you add something next to an existing name it could be confused with, rename the existing one too so the difference is clear in both. When the existing name is a public API or other code depends on it, ask first (Workflow step 4).
 7. **Do not mislead.** `accountList` that is not a list, or `isValid` that also saves, lies to the reader. A word with a fixed meaning in programming (a type or data structure name) goes in a name only when the thing really is that; otherwise use the plain plural. Avoid names that mean the same thing or differ only slightly: the reader cannot tell which one to use.
 8. **Use the domain language.** `Invoice`, not `DataRecord`. Use the terms in the project's glossary. `AGENTS.md` points to it, wherever it lives (`GLOSSARY.md`, `docs/glossary.md`). Without a pointer, look for a file with that name.
 
@@ -36,3 +36,7 @@ Check only names you add or change. Leave other names alone unless the person as
 2. Follow the best practice of the language. Use the words already in the code only when they are good names.
 3. After you write, read every new or changed name against the rules and rename where needed. When you later find a better name for a name you added or touched, rename it.
 4. A name that is wrong in code you touch: fix it in that area. Do not start a sweeping rename the person did not ask for. An unclear name you cannot fix without a decision (a public API, a name other code depends on): ask the person in one short question.
+
+## Check a path
+
+When the person asks to check names, or names a path, list the names there that break a rule. At most 20. For each, give the rule and the proposed name. Wait for a yes before you rename. Say how many more are not listed.
