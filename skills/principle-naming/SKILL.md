@@ -9,14 +9,14 @@ Check only names you add or change. Leave other names alone unless the person as
 
 ## Rules
 
-1. **Reveal intent.** A reader knows what it is, why it exists, and how it is used without reading the code. A name that needs a comment needs a better name.
+1. **Reveal intent.** This holds for every name: variables, functions, classes, constants, files. A reader knows what it is, why it exists, and how it is used without reading the code, so the code is not hard to follow. A name that needs a comment needs a better name. Take care with names: when you find a better name, change it.
    `d`, `list1`, `data`, `temp` become `daysSinceCreation`, `activeCustomers`, `unpaidInvoices`.
 2. **No abbreviations or encodings.** Write the words out. No type prefixes or noise words (`strName`, `m_count`, `theList`). Well-known short forms (`id`, `url`) are fine.
 3. **Pronounceable and searchable.** No single letters outside a tiny loop (`i`). A magic number becomes a named constant (`MAX_RETRIES`, not `5`).
 4. **Length follows scope.** Small scope, short name. Public API, module level, and fields get a descriptive name.
 5. **One word per concept.** Pick `fetch` or `get` and use it everywhere. Never use one word for two ideas.
 6. **Make real distinctions.** No `ProductData` next to `ProductInfo`, no `user1` and `user2`. Two names that differ must mean different things.
-7. **Do not mislead.** `accountList` that is not a list, or `isValid` that also saves, lies to the reader.
+7. **Do not mislead.** `accountList` that is not a list, or `isValid` that also saves, lies to the reader. A word with a fixed meaning in programming (a type or data structure name) goes in a name only when the thing really is that; otherwise use the plain plural. Avoid names that mean the same thing or differ only slightly: the reader cannot tell which one to use.
 8. **Use the domain language.** `Invoice`, not `DataRecord`. Use the terms in the project's glossary. `AGENTS.md` points to it, wherever it lives (`GLOSSARY.md`, `docs/glossary.md`). Without a pointer, look for a file with that name.
 
 ## By kind of name
@@ -26,7 +26,7 @@ Check only names you add or change. Leave other names alone unless the person as
 | Function, method | A verb phrase for the one thing it does (`calculateTotal`). An "and" or "or" in the name means it does too much: split it. Name what it does, not how. |
 | Boolean, predicate | Reads as a yes/no question (`isActive`, `hasPermission`, `canRetry`). Positive form: `isEnabled`, not `isNotDisabled`. |
 | Class, type | A noun (`Customer`, `PaymentProcessor`). Avoid vague words like `Manager`, `Helper`, `Util`. Role words from the language or framework (`Handler`, `Controller`, `Repository`) are fine when the class really plays that role. |
-| Collection | Plural or descriptive (`users`, `orderById`). |
+| Collection | Plural or descriptive (`users`, `orderById`). Add a type word only when the collection really is that type. |
 | Constant | The meaning, not the value (`DEFAULT_TIMEOUT_SECONDS`, not `THIRTY`). |
 | File, module | The main thing it holds. |
 
@@ -34,5 +34,5 @@ Check only names you add or change. Leave other names alone unless the person as
 
 1. At each new name, ask: does it show its intent, and would a new teammate understand it?
 2. Follow the best practice of the language. Use the words already in the code only when they are good names.
-3. After you write, read every new or changed name against the rules and rename where needed.
+3. After you write, read every new or changed name against the rules and rename where needed. When you later find a better name for a name you added or touched, rename it.
 4. A name that is wrong in code you touch: fix it in that area. Do not start a sweeping rename the person did not ask for. An unclear name you cannot fix without a decision (a public API, a name other code depends on): ask the person in one short question.
