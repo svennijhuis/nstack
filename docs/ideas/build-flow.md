@@ -95,6 +95,36 @@ the same thing. Abstracting after one ticket is too early.
 **Always:** behavior stays the same, every test stays green, one commit per
 principle. A cleanup that finds a real behavior problem files a new ticket.
 
+## Two commands
+
+The agent fixes the problem first. Then it cleans up. Two commands do the
+cleanup, so nobody types one command per principle.
+
+| Command | When | Scope | Principles |
+| --- | --- | --- | --- |
+| `/clean-ticket` | Right after a ticket is green and merged to the integration branch | The diff of that ticket | Every installed principle that judges one diff |
+| `/clean-wave` | After the last clean ticket of a wave | The diff of the whole wave | Every installed principle that compares tickets |
+
+What both commands do:
+
+1. Find the diff: the ticket's commits, or the wave's.
+2. Find every installed skill whose name starts with `principle-`, plus
+   `comment-root-cause` and the `align-code` standards. A new principle
+   joins by being installed. There is no list to keep up to date.
+3. Skip each principle whose subject the diff does not touch: no logging
+   rules on a diff without logs.
+4. Run the rest one at a time. Behavior stays the same, every test stays
+   green, one commit per principle.
+5. A finding that changes behavior becomes a new ticket, not a commit.
+6. End with a short report: per principle, what changed or "nothing found".
+
+Each principle says in its own SKILL.md whether it runs in `/clean-ticket`
+or `/clean-wave`, for example with a line `Runs in: clean-ticket`. The
+commands read that line. A principle without it runs in `/clean-ticket`.
+
+In a code factory nobody types the commands: the clean run is
+`/clean-ticket`, the wave run is `/clean-wave`.
+
 ## Principles and where they run
 
 nstack writes principles about the code itself. pstack's principles are
@@ -227,12 +257,12 @@ one. Nothing is automated before it has worked by hand.
 | Step | What | Done when |
 | --- | --- | --- |
 | 1 | Merge `principle-naming` (#20). Write `principle-functions`, `principle-control-flow` and `principle-errors` in the same shape, one PR each. The rest of the table follows when step 2 shows the need. | Each one is used by hand on a real diff and its rules hold up. |
-| 2 | Clean up by hand: after each ticket of one real feature, run the clean-ticket principles on that ticket's diff in a new chat. | One feature built this way. Notes on which principles found something and which did not. |
+| 2 | Write `/clean-ticket` as described in [Two commands](#two-commands), and use it with the principles already installed. After each ticket of one real feature, run it in a new chat. | One feature built this way. The reports show which principles found something and which did not. |
 | 3 | A handoff file template. Start each ticket of one feature in a new chat from its handoff file, in both Claude Code and Copilot. | Each chat could start without asking for context. |
-| 4 | Waves by hand: split one feature's tickets into waves and run the wave principles after each one. | The wave size that worked is written down here. |
+| 4 | Write `/clean-wave`. Split one feature's tickets into waves and run it after each one. | The wave size that worked is written down here. |
 | 5 | 00 Foundation by hand: architecture report, seams, and a TLA+ model on one feature that really has state. | The model found a bug or proved it was not worth it. |
 | 6 | Verify by hand: replay the TLA+ paths, the architecture report on the diff, `principle-prove-it-works`. | One feature verified this way. |
-| 7 | Turn what held up into one skill. Decide what happens to open PRs #11 (`verify-flow`), #12 (`implement`) and #13 (statechart pins). | The skill runs steps 2 to 6 with subagents and without. |
+| 7 | Turn what held up into one skill that runs the whole flow and calls `/clean-ticket` and `/clean-wave`. Decide what happens to open PRs #11 (`verify-flow`), #12 (`implement`) and #13 (statechart pins). | The skill runs steps 2 to 6 with subagents and without. |
 | 8 | Factory, one trigger at a time: first the clean run, with human review on every PR. Then build, then wave, then rework with a cap. | Each trigger ran a week without slop before the next one is added. |
 
 ## Open questions
