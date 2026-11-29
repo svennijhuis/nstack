@@ -51,7 +51,7 @@ each one runs.
 5. **Verify** (blocked by everything).
     - Replay each TLA+ path against the real code, one step per action.
     - The architecture report again, on the diff of the whole feature.
-    - pstack `prove-it-works`: run the feature for real.
+    - pstack `principle-prove-it-works`: run the feature for real.
 6. **Review in a fresh context.** `code-review` and pstack `blast-radius`.
    Fixes in another fresh context, then the PR.
 7. **After it ships.** `setup-agents-md` turns the decisions into ADRs.
@@ -98,8 +98,11 @@ principle. A cleanup that finds a real behavior problem files a new ticket.
 ## Principles and where they run
 
 nstack writes principles about the code itself. pstack's principles are
-mostly about how to work. What pstack already does well is pinned in
-`external-skills.md`, not rewritten. New principles follow the shape of
+mostly about how to work. What pstack already does well stays pinned in
+`skills/setup-nstack-skills/external-skills.md`, not rewritten. That file
+currently pins only `technical-writing` and `unslop`. `statechart`,
+`blast-radius`, `principle-prove-it-works`, and the pstack principles below
+are not pinned yet. New principles follow the shape of
 `principle-naming`: numbered rules, bad → good, a table per kind of name,
 only code you touch.
 
@@ -117,18 +120,18 @@ already owns.
 | Correctness | `principle-errors` | never swallow, specific error types, fail fast, no `null` as an error | nstack, to write | clean ticket |
 | Correctness | `principle-state` | immutable by default, mutation kept local, no shared mutable state | nstack, to write | clean ticket |
 | Correctness | `principle-async` | every promise awaited or owned, timeouts, cancellation, no fire and forget | nstack, to write | clean ticket |
-| Correctness | `type-system-discipline` | illegal states unrepresentable, parse at the edge | pstack | wave |
-| Correctness | `boundary-discipline` | guards at system edges, trust inside | pstack | wave |
+| Correctness | `principle-type-system-discipline` | illegal states unrepresentable, parse at the edge | pstack | wave |
+| Correctness | `principle-boundary-discipline` | guards at system edges, trust inside | pstack | wave |
 | Structure | `principle-duplication` | duplicated knowledge, rule of three, no abstraction on the first repeat | nstack, to write | wave |
 | Structure | `principle-side-effects` | pure core, effects at the edge | nstack, to write | wave |
 | Structure | `principle-file-structure` | one responsibility per file, top-down reading, colocate what changes together | nstack, to write | wave |
 | Structure | `principle-dependencies` | dependency direction, no cycles, no new library without a reason | nstack, to write | wave |
 | Structure | `principle-interfaces` | small public surface, deep modules, consistent shapes | nstack, to write, uses Matt's `codebase-design` | wave |
-| Structure | `minimize-reader-load`, `subtract-before-you-add` | fewer layers, delete first | pstack | wave |
+| Structure | `principle-minimize-reader-load`, `principle-subtract-before-you-add` | fewer layers, delete first | pstack | wave |
 | Operability | `principle-logging` | levels, structured fields, log at boundaries, no secrets or personal data | nstack, to write | clean ticket |
 | Operability | `principle-security` | secrets, injection, authorization on every entry point | nstack, to write | clean ticket |
 | Operability | `principle-config` | no hard-coded environment values, one place for config | nstack, to write | wave |
-| Tests | `test-behavior-not-implementation` | assert what users of the code can see | pstack | clean ticket |
+| Tests | `principle-test-behavior-not-implementation` | assert what users of the code can see | pstack | clean ticket |
 | Tests | `principle-test-structure` | one behavior per test, arrange-act-assert, test names read as a spec, no logic in tests | nstack, to write | clean ticket |
 | All | `align-code` standards | the repo's own choices per area | nstack | clean ticket |
 
@@ -191,8 +194,9 @@ Three ways around it:
    command, such as `/principle-minimize-reader-load` on the wave diff. This
    fits one principle per run, one commit per run. Test per tool whether a
    headless run accepts a slash command.
-2. **Read the SKILL.md as a file.** `tech-design` already does this for
-   `technical-writing` and `unslop`. The handoff file names the path, not the
+2. **Read the SKILL.md as a file.** `tech-design` reads `technical-writing`
+   (ready-gate check 27). It runs `unslop` (check 28); it does not read that
+   file. The handoff file names the path, not the
    skill. Works everywhere, but goes against what the flag means.
 3. **A human gate in the ticket tracker.** The run posts its proposal as a
    comment, labels the ticket `needs-human`, and ends. The human's answer or
@@ -205,10 +209,12 @@ The flow as a factory:
   TLA+ model with its invariants and the proposed seams, and ends on
   `needs-human`. The second, after the human approves, writes the prefactor
   tickets and the waves.
-- **Automatic:** build run (ticket `ready` and its blockers closed), clean run
-  (after the merge), wave run (last clean ticket of the wave closed), verify,
-  automated review, rework (two or three tries, then `needs-human`).
-- **Human again:** PR review before the merge.
+- **Automatic:** the build run merges to the integration branch when the
+  ticket is `ready` and its blockers are closed. The clean run happens after
+  that merge, one at a time on the integration branch. The wave run starts
+  when the last clean ticket of the wave is closed. Then verify, automated
+  review, and rework (two or three tries, then `needs-human`).
+- **Human again:** PR review before the merge to the default branch.
 
 Every nstack principle is one more reason to write it in nstack: it has no
 flag, so any run can call it.
@@ -225,7 +231,7 @@ one. Nothing is automated before it has worked by hand.
 | 3 | A handoff file template. Start each ticket of one feature in a new chat from its handoff file, in both Claude Code and Copilot. | Each chat could start without asking for context. |
 | 4 | Waves by hand: split one feature's tickets into waves and run the wave principles after each one. | The wave size that worked is written down here. |
 | 5 | 00 Foundation by hand: architecture report, seams, and a TLA+ model on one feature that really has state. | The model found a bug or proved it was not worth it. |
-| 6 | Verify by hand: replay the TLA+ paths, the architecture report on the diff, `prove-it-works`. | One feature verified this way. |
+| 6 | Verify by hand: replay the TLA+ paths, the architecture report on the diff, `principle-prove-it-works`. | One feature verified this way. |
 | 7 | Turn what held up into one skill. Decide what happens to open PRs #11 (`verify-flow`), #12 (`implement`) and #13 (statechart pins). | The skill runs steps 2 to 6 with subagents and without. |
 | 8 | Factory, one trigger at a time: first the clean run, with human review on every PR. Then build, then wave, then rework with a cap. | Each trigger ran a week without slop before the next one is added. |
 
@@ -233,9 +239,10 @@ one. Nothing is automated before it has worked by hand.
 
 - What goes in a handoff file exactly, and what does a run read for itself?
   (context engineering)
-- A clean ticket as its own ticket in a fresh context, or as a last step in
-  the build ticket's agent?
-- Waves of a fixed size, or by an area you can demo?
+- The flow proposes the clean ticket as its own ticket in a fresh context.
+  Step 2 tests that against a last step in the build ticket's agent.
+- The flow proposes waves of three or four tickets, by area or demo slice.
+  Step 4 writes down the size that worked.
 - The grilling in `improve-codebase-architecture` during 00: with the human,
   or does only the report go through?
 - Does a headless run in Copilot accept a slash command?
