@@ -59,7 +59,10 @@ each one runs.
 
 ## When to refactor
 
-Once per wave, with `clean-code`. There is no separate cleanup per ticket.
+With `clean-code`, by default once per wave. The skill works on any diff, so
+it can also run after a single ticket when that pays off. The best moment is
+after the first ticket of a feature: it sets the patterns the next tickets
+copy.
 
 ```mermaid
 flowchart TD
@@ -77,9 +80,10 @@ obvious function as it goes. It does not stop to refactor.
 one context. Agents copy the code they see, so a mess from ticket 2 shows up
 five times by ticket 9.
 
-**Why not per ticket:** duplication only shows once two tickets do the same
-thing, and the shape of a module only shows once several tickets sit in it.
-A cleanup per ticket also costs a run per ticket.
+**Why not after every ticket by default:** duplication only shows once two
+tickets do the same thing, and the shape of a module only shows once several
+tickets sit in it. A cleanup per ticket also costs a run per ticket. After
+ticket 1 is the exception worth making.
 
 **Waves**
 
@@ -103,7 +107,9 @@ flag.
 
 What it does:
 
-1. Find the diff of the wave: from the commit the wave started on to now.
+1. Find the diff. By default the wave: from the commit the wave started on to
+   now. Given a ticket or a commit range, it takes that instead, so it also
+   runs after ticket 1.
 2. Find every installed skill whose name starts with `principle-`, plus
    `comment-root-cause` and the `align-code` standards. A new principle
    joins by being installed. There is no list to keep up to date.
