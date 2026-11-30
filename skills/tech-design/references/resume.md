@@ -70,7 +70,7 @@ Do not commit, switch branch, or push. The person commits the design folder.
 3. Check `input/` for files newer than the last log line. Process each as above.
 4. Print the board from [help.md](help.md).
 5. Flag every waiting gap past its `due` date and ask the human once: chase, extend the date, or accept the risk.
-6. Start research subagents for new research gaps, see [research.md](research.md).
+6. Start research subagents for research gaps that are still `open`, see [research.md](research.md).
 7. Then choose one gap.
 
 ## More than one design
