@@ -19,7 +19,7 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 ## Commands
 
 - Package manager: <the one this repo uses>
-- Install: `<command>`
+- Install: `<install or restore command>`. Run it first in a fresh clone.
 - Start: `<command>`
 - Build: `<command>`
 - Test: `<command>`. Run it before you finish a change.
@@ -75,7 +75,7 @@ For a repo with several parts, replace Shape and Commands with Parts. Keep Pipel
 
 <What it is, in one line.> Entry: `<solution or project file>`.
 
-- Install: `<command>`
+- Install: `<install or restore command>`
 - Start: `<command>`
 - Build: `<command>`
 - Test: `<command>`
@@ -90,7 +90,7 @@ For a repo with several parts, replace Shape and Commands with Parts. Keep Pipel
 - Apply: runs through the `<pipeline>` pipeline, not from a local machine.
 ```
 
-Leave out a command the part does not have. Leave out the Package manager line unless the stack has more than one to choose from and no lockfile or manifest field pins it.
+Leave out a command the part does not have. Every command runs as written from the repo root, in a fresh clone, on Linux, macOS, and Windows, by [Commands](../SKILL.md#commands-by-default). Leave out the Package manager line unless the stack has more than one to choose from and no lockfile or manifest field pins it.
 
 Shape is the thin navigation layer: three to six lines. Name a top-level folder at most. No deeper paths and no folder trees, because those move. The agent finds the rest itself.
 

@@ -25,6 +25,9 @@
 | A deploy or apply command with no word on how it runs | medium |
 | Two instructions that contradict | high |
 | A command that no script, manifest, or pipeline defines, and that is not marked `Not in the code.` | high |
+| A command that runs on one system or shell only: a backslash in a path, a path whose case differs from the file on disk, a shell glob, pipeline task syntax or a pipeline variable, or a script for one shell called directly | high |
+| A flag that skips restore or build, on a line that does not say which line must run first, or a test that skips the build with another configuration than the Build line | high |
+| A stack with a restore or install step of its own, and no Install line | medium |
 | A path that does not exist. The `docs/adr/`, `GLOSSARY.md`, and `docs/agents/code-standards.md` that the Decisions, Terms, and Code standards sections name do not count when the file does not exist yet. | high |
 | Root file over about 60 lines, not counting the Parts section. One row. | low, medium past about 100 |
 | A folder tree or a list of file paths | medium |
