@@ -5,7 +5,7 @@ description: Use when you write, review, or refactor code in any language and ad
 
 Before you add a function, stop and check it against the rules below. Language best practice wins: how the language and its frameworks shape functions, errors, and async code. Existing code does not override it. Do not copy a bad function shape from the repo. Never invent a new convention.
 
-Check the functions you add or change, and the functions in the code you touch (Workflow step 4).
+Check the functions you add or change, and the functions in the code you touch (Workflow step 4). When the person asks you to check the functions in some code, fix the functions in that code the same way.
 
 ## Rules
 
