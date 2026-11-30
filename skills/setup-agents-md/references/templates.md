@@ -56,10 +56,10 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 
 ## Terms
 
-- When a change uses a word with a meaning special to this project, and `GLOSSARY.md` lacks it, add one line in the same change: the term, what it means here, and what it is not.
+- When a change uses a word with a meaning special to this project, and `GLOSSARY.md` lacks it, call `domain-modeling` and add the term in the same change: a `**Term**:` line, one or two sentences on what it is here, then `_Avoid_:` with the words it replaces.
 - Name new things with the glossary's words. A domain word that is new goes in the glossary.
-- When a glossary line no longer matches the code, fix it in the same change.
-- When a change settles a term or changes what one means, call `domain-modeling`, so the line follows its glossary format. When it is not installed, write the line by these rules.
+- When a glossary entry no longer matches the code, call `domain-modeling` and fix it in the same change.
+- When `domain-modeling` is not installed, write the same shape, say so once, and name `/setup-nstack-skills`.
 
 ## Code standards
 
@@ -181,7 +181,13 @@ At the repo root. Only terms whose meaning is special to this project.
 ```markdown
 # Glossary
 
-- **<Term>**: <what it means here>. Not <the meaning people might assume>.
+## Language
+
+**<Term>**:
+<One or two sentences on what it is here.>
+_Avoid_: <the words it replaces>
 ```
+
+In a repo with a `GLOSSARY-MAP.md`, a term goes in the glossary the map points at.
 
 When the repo has a `CONTEXT.md` that holds the terms, keep that name. Do not rename a file other tools or skills read.
