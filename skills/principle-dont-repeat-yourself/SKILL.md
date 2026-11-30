@@ -7,16 +7,17 @@ Duplication is the root of most evil in software: a change lands in one copy and
 
 ## Rules
 
-1. **One place.** Every piece of knowledge (rule, calculation, constant, format, mapping, decision) lives in one authoritative place. Everything else refers to it.
+1. **One place.** Every piece of knowledge (rule, calculation, constant, format, mapping, decision) lives in one authoritative place. Everything else refers to it. This holds across code, config, schemas, tests and docs: generate one from the other or point to it.
 2. **Never copy.** Search the repo for the one place first. Use it, or change it so it fits both uses. When you find only copies, make one place and point every copy at it. Never copy code and tweak it.
 3. **Know the kinds.** Identical code, near-identical code, the same algorithm on other data, repeated conditionals on the same kind, the same business rule in several places, parallel structures that change together.
-4. **Remove, do not report.** Extract a function or type, move shared logic to its one owner, decide a repeated conditional in one place, or generate parallel structures from one source.
-5. **Same knowledge, not same text.** Merge only code that must change together. Lookalike code that changes for different reasons stays apart.
-6. **Tests green.** Small steps, tests after each. A step you cannot make green: revert it and list it. No tests: say so in the summary.
+4. **Remove, do not report.** Extract a function or type, move shared logic to its one owner, decide a repeated conditional in one place, or generate parallel structures from one source. Delete every old copy in the same change.
+5. **Same knowledge, not same text.** Merge only code that must change together. Lookalike code that changes for different reasons stays apart. Repeated knowledge is merged at the second copy; do not wait for a third.
+6. **No wrong abstraction.** Never merge by adding a flag, a mode or a branch per caller. When a shared function already branches per caller, inline it into its callers, delete what each caller does not use, and extract only what is really shared.
+7. **Tests green.** Small steps, tests after each. A step you cannot make green: revert it and list it. No tests: say so in the summary.
 
 ## Workflow
 
-1. Before you write, search for the one place (rule 2).
-2. After you write, check new, changed and touched code against rules 3 and 5, and remove what you find. Do not ask, public code too. Update every caller in the repo in the same change.
+1. Before you write, search for the one place (rule 2). When the repo has a duplicate detector, run it on the code you touch.
+2. After you write, check new, changed and touched code against rules 3, 5 and 6, and remove what you find. Do not ask, public code too. Update every caller in the repo in the same change.
 3. Leave and list: copies outside the code you touch, and any change that would break code outside the repo (a published package, an external contract).
 4. Summary: what you merged and where its one place is, what you left and why.
