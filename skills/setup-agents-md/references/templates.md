@@ -42,7 +42,7 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 
 ## Docs
 
-- Do not write docs that restate the code. Improve a name, a type, or a test. A why, a decision, a business rule, or a constraint goes in an ADR in `docs/adr/`.
+- Do not write docs that restate the code. Improve a name, a type, or a test. Do not keep a why, a business rule, a constraint, or an outside fact with its source in a comment.
 - When a change makes a doc wrong, fix or delete it in the same change.
 - Delete a spec or plan once its feature ships. Keep its decisions as ADRs.
 
