@@ -59,6 +59,7 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 - When a change uses a word with a meaning special to this project, and `GLOSSARY.md` lacks it, add one line in the same change: the term, what it means here, and what it is not.
 - Name new things with the glossary's words. A domain word that is new goes in the glossary.
 - When a glossary line no longer matches the code, fix it in the same change.
+- When a change settles a term or changes what one means, call `domain-modeling`, so the line follows its glossary format. When it is not installed, write the line by these rules.
 
 ## Code standards
 
