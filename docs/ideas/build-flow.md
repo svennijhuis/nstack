@@ -62,10 +62,11 @@ each one runs.
 
 ## When to refactor
 
-With `clean-code`, by default once per wave. The skill works on any diff, so
-it can also run after a single ticket when that pays off. The best moment is
-after the first ticket of a feature: it sets the patterns the next tickets
-copy.
+With `clean-code`, once per wave, after the wave's last ticket merges. One
+extra run is allowed: after the first ticket of a feature, because that
+ticket sets the patterns the next tickets copy. Each run starts where the
+last one stopped, so no commit is cleaned twice (see step 1 of
+[The clean-code skill](#the-clean-code-skill)).
 
 ```mermaid
 flowchart TD
@@ -75,9 +76,12 @@ flowchart TD
     WC --> V[Verify] --> R[Review and PR]
 ```
 
-**While building**, the principles only work lightly. Their descriptions start
-with "Use when you write…", so the agent picks a good name or splits an
-obvious function as it goes. It does not stop to refactor.
+**While building**, nothing runs a cleanup pass and nothing refactors. A
+good name or an obvious split in the line being written is part of making
+the ticket green. nstack principles such as `principle-naming` can trigger
+on that line through their description. pstack principles start with
+`Apply when` and set `disable-model-invocation: true`, so they never fire
+during the build. Everything structural waits for `clean-code`.
 
 **Why not everything at the end:** after ten tickets the diff is too big for
 one context. Agents copy the code they see, so a mess from ticket 2 shows up
@@ -85,8 +89,8 @@ five times by ticket 9.
 
 **Why not after every ticket by default:** duplication only shows once two
 tickets do the same thing, and the shape of a module only shows once several
-tickets sit in it. A cleanup per ticket also costs a run per ticket. After
-ticket 1 is the exception worth making.
+tickets sit in it. A cleanup per ticket also costs a run per ticket. The run
+after ticket 1 is the one exception.
 
 **Waves**
 
@@ -96,6 +100,8 @@ ticket 1 is the exception worth making.
   earlier ones.
 - The next wave is blocked by the `clean-code` before it, so it builds on
   clean code.
+- 00 Foundation records the integration-branch SHA before each wave's first
+  ticket merges, on that wave's cleanup ticket.
 
 **Always:** behavior stays the same, every test stays green, one commit per
 principle. A cleanup that finds a real behavior problem files a new ticket.
@@ -103,23 +109,31 @@ principle. A cleanup that finds a real behavior problem files a new ticket.
 ## The clean-code skill
 
 The agent fixes the problem first. Then `clean-code` cleans up, so nobody
-types one command per principle. It is an nstack skill, not a saved prompt:
-it ships with `setup-nstack-skills`, works in every tool nstack supports, and
-a factory run can start it because it carries no `disable-model-invocation`
-flag.
+types one command per principle. It is an nstack skill in `skills/`, not a
+saved prompt. Install copies it with the other nstack skills
+(`cp -R nstack/skills/*`; `setup-nstack-skills` only installs the external
+ones). It works in every tool nstack supports, and a factory run can start
+it because it carries no `disable-model-invocation` flag.
 
 What it does:
 
-1. Find the diff. By default the wave: from the commit the wave started on to
-   now. Given a ticket or a commit range, it takes that instead, so it also
-   runs after ticket 1.
+1. Find the diff. Start: the SHA recorded on the wave's cleanup ticket, or
+   the SHA of the last `clean-code` run in this wave if it ran after
+   ticket 1. End: the merge commit of the last ticket it covers. Never "to
+   now": later merges are not this run's work.
 2. Find every installed skill whose name starts with `principle-`, plus
-   `comment-root-cause` and the `align-code` standards. A new principle
-   joins by being installed. There is no list to keep up to date.
+   `comment-root-cause`, `deslop`, and `unslop`. In the wave run, also
+   `codebase-design`. Apply the decided standards under `docs/align/` to the
+   diff; do not run `/align-code`. A new principle joins by being installed.
+   There is no list to keep up to date. nstack skills are called. pstack
+   skills set `disable-model-invocation: true`, so `clean-code` reads their
+   SKILL.md and follows it.
 3. Skip each principle whose subject the diff does not touch: no logging
    rules on a diff without logs.
 4. Run the rest one at a time. Behavior stays the same, every test stays
-   green, one commit per principle.
+   green, one commit per principle. A skill that would ask a person or
+   change behavior files a ticket instead, and the run goes on. It never
+   waits. `comment-root-cause` only looks at comments in the diff.
 5. A finding that changes behavior becomes a new ticket, not a commit.
 6. End with a short report: per principle, what changed or "nothing found".
 
@@ -130,8 +144,10 @@ In a code factory nobody types it: the wave run is `clean-code`.
 nstack writes principles about the code itself. pstack's principles are
 mostly about how to work. What pstack already does well stays pinned in
 `skills/setup-nstack-skills/external-skills.md`, not rewritten. That file
-currently pins only `technical-writing` and `unslop`. `statechart`,
-`blast-radius`, `principle-prove-it-works`, and the pstack principles below
+pins `technical-writing` and `unslop` from pstack, `deslop` from cursor, and
+Matt's `grilling`, `domain-modeling`, `research`, `codebase-design`,
+`code-review`, and `writing-for-agents`. `statechart`, `blast-radius`,
+`principle-prove-it-works`, and the `principle-*` pstack skills in the table
 are not pinned yet. New principles follow the shape of
 `principle-naming`: numbered rules, bad → good, a table per kind of name,
 only code you touch.
@@ -146,17 +162,16 @@ already owns.
 | Readability | `principle-functions` | one thing, one level of abstraction, few arguments, no flag arguments, command or query | nstack, to write |
 | Readability | `principle-control-flow` | guard clauses, nesting depth, positive conditions, no `else` after `return` | nstack, to write |
 | Readability | `comment-root-cause` | why a comment exists, fix the cause | nstack |
-| Readability | `deslop`, `unslop`, `no-comments` | AI noise in code and text | pstack, cursor |
+| Readability | `deslop`, `unslop` | AI noise in code and text | pstack, cursor |
 | Correctness | `principle-errors` | never swallow, specific error types, fail fast, no `null` as an error | nstack, to write |
 | Correctness | `principle-state` | immutable by default, mutation kept local, no shared mutable state | nstack, to write |
 | Correctness | `principle-async` | every promise awaited or owned, timeouts, cancellation, no fire and forget | nstack, to write |
 | Correctness | `principle-type-system-discipline` | illegal states unrepresentable, parse at the edge | pstack |
 | Correctness | `principle-boundary-discipline` | guards at system edges, trust inside | pstack |
 | Structure | `principle-duplication` | duplicated knowledge, rule of three, no abstraction on the first repeat | nstack, to write |
-| Structure | `principle-side-effects` | pure core, effects at the edge | nstack, to write |
 | Structure | `principle-file-structure` | one responsibility per file, top-down reading, colocate what changes together | nstack, to write |
 | Structure | `principle-dependencies` | dependency direction, no cycles, no new library without a reason | nstack, to write |
-| Structure | `principle-interfaces` | small public surface, deep modules, consistent shapes | nstack, to write, uses Matt's `codebase-design` |
+| Structure | `codebase-design` | small interface in front of a deep module, seams | Matt (pinned) |
 | Structure | `principle-minimize-reader-load`, `principle-subtract-before-you-add` | fewer layers, delete first | pstack |
 | Operability | `principle-logging` | levels, structured fields, log at boundaries, no secrets or personal data | nstack, to write |
 | Operability | `principle-security` | secrets, injection, authorization on every entry point | nstack, to write |
@@ -165,8 +180,12 @@ already owns.
 | Tests | `principle-test-structure` | one behavior per test, arrange-act-assert, test names read as a spec, no logic in tests | nstack, to write |
 | All | `align-code` standards | the repo's own choices per area | nstack |
 
-Every principle runs in `clean-code`, but only when the diff touches its
-subject.
+nstack principles run in `clean-code` when the diff touches their subject.
+pstack principles in this table set `disable-model-invocation: true`, so
+`clean-code` reads their SKILL.md and follows it. It does not invoke them.
+`comment-root-cause` owns comments, so pstack `no-comments` is not used.
+"Pure core, effects at the edge" is `principle-boundary-discipline`, so
+there is no `principle-side-effects`.
 
 Write them in order of need, not in table order. Step 2 below shows which
 problems come back. Those principles come first.
@@ -262,7 +281,7 @@ one. Nothing is automated before it has worked by hand.
 | 5 | 00 Foundation by hand: architecture report, seams, and a TLA+ model on one feature that really has state. | The model found a bug or proved it was not worth it. |
 | 6 | Verify by hand: replay the TLA+ paths, the architecture report on the diff, `principle-prove-it-works`. | One feature verified this way. |
 | 7 | Turn what held up into one skill that runs the whole flow and calls `clean-code`. Decide what happens to open PRs #11 (`verify-flow`), #12 (`implement`) and #13 (statechart pins). | The skill runs steps 2 to 6 with subagents and without. |
-| 8 | Factory, one trigger at a time: first the wave run, with human review on every PR. Then build, then wave, then rework with a cap. | Each trigger ran a week without slop before the next one is added. |
+| 8 | Factory, one trigger at a time: first the wave run (`clean-code`), with human review on every PR. Then build, then rework with a cap. | Each trigger ran a week without slop before the next one is added. |
 
 ## Open questions
 

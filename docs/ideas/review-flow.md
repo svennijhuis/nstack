@@ -34,17 +34,20 @@ never posts to GitHub: the human decides what to post.
 | Axis | Question | Uses | Starts when |
 | --- | --- | --- | --- |
 | Spec | Does the PR do what the issue asks? Anything missing, anything extra? | Matt's `code-review` (its spec axis) | Always |
-| Clean code | Do the changes follow our principles and standards? | Every installed `principle-*` skill in report mode, `align-code` standards, Matt's code smell baseline | Always |
-| Architecture | Is this a good pattern for the long term? | Matt's `codebase-design`, the repo's ADRs and glossary, pstack `blast-radius` | The diff changes an interface, adds a module, or crosses modules |
-| State | Can the behavior reach a bad state? | The repo's `verify-*` skills from pstack `create-formal-verification-skill` | The diff touches states, async work, retries, or concurrency |
-| Security | Is anything exposed? | `principle-security`, `principle-boundary-discipline` | The diff touches input, auth, secrets, queries, or logs |
-| Tests | Is the change proven? | `principle-test-behavior-not-implementation`, the repo's `verify-<app>` skill from pstack `create-verification-skill` | The diff changes behavior |
+| Clean code | Do the changes follow our principles and standards? | Every installed `principle-*` skill, the decided files under `docs/align/` (do not run `/align-code`), Matt's code smell baseline | Always |
+| Architecture | Is this a good pattern for the long term? | Matt's `codebase-design`, the repo's ADRs and glossary, pstack `blast-radius` (read, not invoked) | The diff changes an interface, adds a module, or crosses modules |
+| State | Can the behavior reach a bad state? | The project-local skill that pstack `create-formal-verification-skill` left for that area | The diff touches states, async work, retries, or concurrency |
+| Security | Is anything exposed? | Exposure issues the clean-code axis did not already report. It does not run `principle-security` or `principle-boundary-discipline` again | The diff touches input, auth, secrets, queries, or logs |
+| Tests | Is the change proven? | The repo's `verify-<app>` skill from pstack `create-verification-skill`. It does not run `principle-test-behavior-not-implementation` again: that finding is already in clean code | The diff changes behavior |
 
 ### Clean code in report mode
 
-The same principles as the `clean-code` skill in the build flow, so they are
-written once and used in both flows. In `clean-code` they fix and commit. In
-`review-pr` they only report.
+The same principles as the `clean-code` skill in the build flow, written
+once and used in both flows. In `clean-code` they fix and commit. In
+`review-pr` the subagent only reports. nstack principles can be called.
+pstack principles set `disable-model-invocation: true` and have no report
+mode, so the subagent reads their SKILL.md and follows it. It does not
+invoke them.
 
 ### Architecture
 
@@ -62,7 +65,10 @@ subagent checks:
   does one way?
 - **Decisions.** Does the PR go against an ADR or the glossary
   (`setup-agents-md`)?
-- **Reach.** Who else is affected? pstack `blast-radius` lists the callers.
+- **Reach.** What does this change break outside the diff? Read pstack
+  `blast-radius` and follow it; it sets `disable-model-invocation: true`, so
+  do not invoke it. It proves breakage by running code, and does not stop at
+  a list of callers.
 
 ### Architecture pass: the step a coworker may have skipped
 
@@ -97,19 +103,20 @@ suggests for routine upkeep.
 ### State
 
 pstack's `statechart` only runs by hand. `create-formal-verification-skill`
-also runs by hand, but once: it leaves a project-local skill such as
-`verify-checkout-retries` that names its area and has no manual flag. Any
-subagent can run it.
+also runs by hand, but once: it leaves a project-local skill with no fixed
+name and no `disable-model-invocation` flag. Find it the way
+`maintain-formal-verification-skill` does: a project skill that runs a model
+checker, prover, or verifier against named code. Any subagent can run it.
 
-- The PR touches code a `verify-*` skill covers: run it. A failure is a
-  blocker in the report, with the path that breaks.
-- No `verify-*` skill for that area: the subagent only reasons, and the
-  report says the area has no formal check yet.
+- The PR touches code that skill covers: run it. A failure is a blocker in
+  the report, with the path that breaks.
+- No such skill for that area: the subagent only reasons, and the report
+  says the area has no formal check yet.
 - `maintain-formal-verification-skill` keeps those skills in line with the
   code. Run it by hand after big merges.
 
-A `verify-*` skill belongs to one repo. In repos without one, the state axis
-only reasons.
+Such a skill belongs to one repo. In repos without one, the state axis only
+reasons.
 
 ## The report
 
@@ -149,11 +156,9 @@ session. Less clean, but it works.
 | 3 | Add the verify step against false alarms. | Fewer findings that turn out wrong. |
 | 4 | Add architecture with `codebase-design`, the ADRs and `blast-radius`. | It found a real long-term problem, or proved too noisy. |
 | 5 | Add security and tests. | Each found something real on at least one PR. |
-| 6 | Add state, in one repo with a `verify-*` skill. | It ran on a PR that touched the verified area. |
+| 6 | Add state, in one repo that already has a formal verification skill. | It ran on a PR that touched the verified area. |
 
 ## Open questions
 
-- Where does the report go: `.reviews/` in the repo, ignored by git, or a
-  folder outside it?
 - Should `review-pr` also review our own PRs before the human review in the
   build flow, so both flows share one review step?
