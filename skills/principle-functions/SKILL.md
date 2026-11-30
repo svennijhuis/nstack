@@ -1,0 +1,27 @@
+---
+name: principle-functions
+description: Use when you write, review, or refactor code in any language and add or change a function or method. Checks every function you write or touch against basic rules so it is small, does one thing, and is easy to read.
+---
+
+Before you add a function, stop and check it against the rules below. Language best practice wins: how the language and its frameworks shape functions, errors, and async code. Existing code does not override it. Do not copy a bad function shape from the repo. Never invent a new convention.
+
+Check the functions you add or change, and the functions in the code you touch (Workflow step 4).
+
+## Rules
+
+1. **Small.** A function fits on one screen and reads top to bottom without scrolling. When it grows, split it.
+2. **Do one thing.** A function does one thing, does it well, and does only that. If you can pull a part out and give it a name that is not a restatement of the function, it does more than one thing.
+3. **One level of abstraction.** Every line in a function sits at the same level. Do not mix the big steps with low-level details: move the details into their own function.
+4. **Few arguments.** Zero, one, or two arguments. Three needs a good reason. More than that: group them into a type.
+5. **No flag arguments.** A boolean argument means the function does two things. Split it into two functions.
+6. **No hidden side effects.** A function does what its name says and nothing else. It does not change state the caller does not expect.
+7. **Command or query.** A function either changes something or answers something, not both.
+8. **Handle errors the language's way.** Use the language's error mechanism (exceptions, result types, error values) instead of special return codes. Error handling is one thing: keep it apart from the main logic.
+9. **No duplication.** When the same logic shows up twice, pull it into one function.
+
+## Workflow
+
+1. At each new function, ask: does it do one thing, and would a new teammate understand it without reading its body?
+2. Follow the best practice of the language. Use the shapes already in the code only when they are good.
+3. After you write, read every new or changed function against the rules and split or fix where needed.
+4. When you touch code and see a function that breaks a rule, fix it: leave the code you touch cleaner than you found it. Do not change code you do not touch. A function you cannot fix without a decision (a public API, a function other code depends on): ask the person in one short question.
