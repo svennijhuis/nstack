@@ -71,6 +71,8 @@ install them. The list is in
 - `align-code` uses `grilling`, `domain-modeling`, `research`,
   `codebase-design`, `code-review`, `comment-root-cause`, and
   `writing-for-agents`.
+- `setup-agents-md` uses `domain-modeling`, in the Terms section it writes
+  into each repo.
 
 ## Install
 

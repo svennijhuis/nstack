@@ -19,7 +19,7 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 ## Commands
 
 - Package manager: <the one this repo uses>
-- Install: `<command>`
+- Install: `<install or restore command>`. Run it first in a fresh clone.
 - Start: `<command>`
 - Build: `<command>`
 - Test: `<command>`. Run it before you finish a change.
@@ -53,6 +53,19 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 - Leave an ADR's body as it was merged. To reverse a decision, add a new ADR that supersedes it and change only the old one's status line.
 - When you revert or undo a change, look in `docs/adr/` for an ADR from that change. If there is one, add an ADR that records the revert and why. A git revert deletes the old ADR too: restore it, and set its status to `Reverted by <new ADR>`.
 - Before you finish, ask: did this change contain a decision? If yes, and no ADR was written, write it.
+
+## Terms
+
+- When a change uses a word with a meaning special to this project, and the glossary lacks it, add the term in the same change: a `**Term**:` line, one or two sentences on what it is here, then `_Avoid_:` with the words it replaces.
+- Name new things with the glossary's words. A domain word that is new goes in the glossary.
+- When a glossary entry no longer matches the code, fix it in the same change.
+- Call `domain-modeling` for that shape only. When the terms live in `CONTEXT.md`, write the term there and create no `GLOSSARY.md`. When `GLOSSARY-MAP.md` exists, write the term in the glossary the map points at.
+- When `domain-modeling` is not installed, write the same shape, say so once, and name `/setup-nstack-skills`.
+
+## Code standards
+
+- When the person states a convention, or a review asks for a change because of a convention that no file states, add one line to `docs/agents/code-standards.md` in the same change. No rule that a linter or the type checker enforces.
+- Before you finish, ask: did this change follow or set a convention that is not written down? If yes, add it.
 ```
 
 For a repo with several parts, replace Shape and Commands with Parts. Keep Pipelines.
@@ -64,7 +77,7 @@ For a repo with several parts, replace Shape and Commands with Parts. Keep Pipel
 
 <What it is, in one line.> Entry: `<solution or project file>`.
 
-- Install: `<command>`
+- Install: `<install or restore command>`
 - Start: `<command>`
 - Build: `<command>`
 - Test: `<command>`
@@ -79,11 +92,11 @@ For a repo with several parts, replace Shape and Commands with Parts. Keep Pipel
 - Apply: runs through the `<pipeline>` pipeline, not from a local machine.
 ```
 
-Leave out a command the part does not have. Leave out the Package manager line unless the stack has more than one to choose from and no lockfile or manifest field pins it.
+Leave out a command the part does not have. Every command runs as written from the repo root, in a fresh clone, on Linux, macOS, and Windows, by [Commands](../SKILL.md#commands-by-default). Leave out the Package manager line unless the stack has more than one to choose from and no lockfile or manifest field pins it.
 
 Shape is the thin navigation layer: three to six lines. Name a top-level folder at most. No deeper paths and no folder trees, because those move. The agent finds the rest itself.
 
-Write the rules in plain, calm sentences. No ALL CAPS, no "IMPORTANT", no "always" or "never" where a plain sentence works. Keep the Docs and Decisions sections as they are, except for the paths.
+Write the rules in plain, calm sentences. No ALL CAPS, no "IMPORTANT", no "always" or "never" where a plain sentence works. Keep the Docs, Decisions, Terms, and Code standards sections as they are, except for the paths.
 
 ## Code standards
 
@@ -169,7 +182,13 @@ At the repo root. Only terms whose meaning is special to this project.
 ```markdown
 # Glossary
 
-- **<Term>**: <what it means here>. Not <the meaning people might assume>.
+## Language
+
+**<Term>**:
+<One or two sentences on what it is here.>
+_Avoid_: <the words it replaces>
 ```
+
+In a repo with a `GLOSSARY-MAP.md`, a term goes in the glossary the map points at.
 
 When the repo has a `CONTEXT.md` that holds the terms, keep that name. Do not rename a file other tools or skills read.
