@@ -64,9 +64,35 @@ subagent checks:
   (`setup-agents-md`)?
 - **Reach.** Who else is affected? pstack `blast-radius` lists the callers.
 
-Matt's `improve-codebase-architecture` scans the whole codebase and grills
-the human. That is too much per PR. Run it by hand now and then, not in
-`review-pr`.
+### Architecture pass: the step a coworker may have skipped
+
+In our own build flow, `improve-codebase-architecture` runs before any code
+(00 Foundation). A coworker may skip that step. So `review-pr` runs it too,
+after the fact, on the PR.
+
+- **Scoped to the PR.** Without a named area the skill looks at paths that
+  change often. Here the area is the files the PR touches and their direct
+  neighbors.
+- **No grilling.** The skill normally stops and grills the human on one
+  candidate. In `review-pr` the subagent stops at the cards. The grilling
+  happens later, by hand, if a card is worth it.
+- **Read as a file.** The skill carries `disable-model-invocation: true`, so
+  the subagent reads its `SKILL.md` and `HTML-REPORT.md` by path and follows
+  the scan steps.
+- **Strength decides severity.** Each card has a badge: Strong, Worth
+  exploring, or Speculative. Strong becomes a **should** in the report. The
+  others go in an appendix, so they do not drown the real findings.
+- **Missed-step check.** The PR adds a module, a new interface, or a second
+  pattern, and no spec, ADR, or PR text explains the choice: the report says
+  the architecture step looks skipped, and links the cards.
+- **The HTML report** goes next to the markdown report. It loads Tailwind and
+  Mermaid from CDNs, so it needs network access to render.
+
+A card is not a reason to block the PR. It is a proposal: fix it now, or turn
+it into a ticket for later.
+
+Run the full skill by hand on the whole codebase now and then, as Matt
+suggests for routine upkeep.
 
 ### State
 

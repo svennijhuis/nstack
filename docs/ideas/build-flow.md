@@ -38,8 +38,11 @@ each one runs.
    **00 Foundation**, a **wave cleanup** after each group of three or four
    tickets, and a **Verify** ticket at the end.
 2. **00 Foundation** (blocks everything).
-    - The architecture report (`improve-codebase-architecture`), scoped to
-      where the spec lands. What it finds becomes prefactor tickets.
+    - The architecture report (`improve-codebase-architecture`), pointed at
+      the spec with the question "how can we make this change easy?". Matt
+      calls that its most effective prompt. One candidate per session: the
+      chosen one becomes prefactor tickets, the rest become tickets for
+      later. The report holds no code changes, only a decision.
     - A statechart (pstack `statechart`, TLA+), only when something has three
       or more states, async work, retries, or concurrent actors. The
       acceptance criteria become invariants. TLC shows where they break,
