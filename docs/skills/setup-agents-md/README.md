@@ -40,7 +40,7 @@ When an agent explores a repo, the code is what it has to go on. So the code car
 | "Do not import from `legacy/`" | A lint rule that fails the build |
 | "Format with 2 spaces, sort imports" | A formatter, run by a hook or CI |
 | "This must stay under 100 ms" | A test that fails when it does not |
-| "This edge case exists because of a bank bug" | A short comment on that line that says **why**. A comment for why is fine. A comment for what is noise. |
+| "This edge case exists because of a bank bug" | An ADR in `docs/adr/` that records the why, with its source. The code stays clear through names and structure. |
 
 The rule: **if a compiler, a test, or a linter can check it, put it there.** A doc can only hope to be read. A check runs on every change.
 

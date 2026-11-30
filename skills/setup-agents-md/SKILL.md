@@ -7,7 +7,7 @@ A steering file loads on every request. Every line costs tokens and attention, a
 
 ## Rules that outrank the rest
 
-**Keep only what the code cannot say.** If the agent can learn it by reading the code, the config, or the tests, it does not go in a doc. Make the code clearer instead: a better name, a type, a test, or a short comment that says why. One exception: the commands and the pipelines, by [Commands](#commands-by-default). The agent needs them before it has read anything.
+**Keep only what the code cannot say.** If the agent can learn it by reading the code, the config, or the tests, it does not go in a doc. Make the code clearer instead: a better name, a type, or a test. A why, a decision, a business rule, a constraint, or an outside fact with its source goes in an ADR, by `comment-root-cause`. One exception: the commands and the pipelines, by [Commands](#commands-by-default). The agent needs them before it has read anything.
 
 **Read only until the plan is approved.** Explore, then show the plan table and the drafted files. Before a yes, write nothing and run no project command. A missing child repo is cloned only after its own yes, by [home-repo.md](references/home-repo.md). Advise never writes, runs a project command, or clones.
 
