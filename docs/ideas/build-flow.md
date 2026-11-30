@@ -158,17 +158,18 @@ already owns.
 
 | Family | Principle | Covers | From |
 | --- | --- | --- | --- |
-| Readability | `principle-naming` | intent, no abbreviations, one word per concept, domain language | nstack, #20 |
-| Readability | `principle-functions` | one thing, one level of abstraction, few arguments, no flag arguments, command or query | nstack, to write |
+| Readability | `principle-naming` | intent, no abbreviations, one word per concept, domain language | nstack, merged |
+| Readability | `principle-functions` | small, one thing, one level of abstraction, few arguments, no flag arguments | nstack, #23 |
 | Readability | `principle-control-flow` | guard clauses, nesting depth, positive conditions, no `else` after `return` | nstack, to write |
-| Readability | `comment-root-cause` | why a comment exists, fix the cause | nstack |
+| Readability | `comment-root-cause` | our no-comments rule: delete by default, keep only business information, fix the shortcut a comment covers | nstack, merged |
 | Readability | `deslop`, `unslop` | AI noise in code and text | pstack, cursor |
 | Correctness | `principle-errors` | never swallow, specific error types, fail fast, no `null` as an error | nstack, to write |
 | Correctness | `principle-state` | immutable by default, mutation kept local, no shared mutable state | nstack, to write |
 | Correctness | `principle-async` | every promise awaited or owned, timeouts, cancellation, no fire and forget | nstack, to write |
 | Correctness | `principle-type-system-discipline` | illegal states unrepresentable, parse at the edge | pstack |
 | Correctness | `principle-boundary-discipline` | guards at system edges, trust inside | pstack |
-| Structure | `principle-duplication` | duplicated knowledge, rule of three, no abstraction on the first repeat | nstack, to write |
+| Structure | `principle-dont-repeat-yourself` | duplicated code and knowledge, one place per rule, no wrong abstraction | nstack, merged |
+| Structure | `principle-data-abstraction` | a type is an object that hides its data or a data structure that only holds data, never both | nstack, #29 |
 | Structure | `principle-file-structure` | one responsibility per file, top-down reading, colocate what changes together | nstack, to write |
 | Structure | `principle-dependencies` | dependency direction, no cycles, no new library without a reason | nstack, to write |
 | Structure | `codebase-design` | small interface in front of a deep module, seams | Matt (pinned) |
@@ -183,7 +184,18 @@ already owns.
 nstack principles run in `clean-code` when the diff touches their subject.
 pstack principles in this table set `disable-model-invocation: true`, so
 `clean-code` reads their SKILL.md and follows it. It does not invoke them.
-`comment-root-cause` owns comments, so pstack `no-comments` is not used.
+`comment-root-cause` is our no-comments rule and owns comments, so pstack
+`no-comments` is not used. It deletes a comment by default and never asks
+whether it may. It keeps only business information the code cannot show: a
+business rule or decision, a fact outside our code with its source, or true
+docs and tool markers. A comment that covers a shortcut gets its root cause
+fixed. It runs in three places:
+
+- **While building**, on every comment the agent writes. Its description
+  starts with "Use when you write a code comment", so it fires on its own.
+- **In `clean-code`**, on the comments in the diff.
+- **In `review-pr`**, on the comments in the PR, report only: which comments
+  should go, and which shortcut sits behind one.
 "Pure core, effects at the edge" is `principle-boundary-discipline`, so
 there is no `principle-side-effects`.
 
@@ -274,7 +286,7 @@ one. Nothing is automated before it has worked by hand.
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 1 | Merge `principle-naming` (#20). Write `principle-functions`, `principle-control-flow` and `principle-errors` in the same shape, one PR each. The rest of the table follows when step 2 shows the need. | Each one is used by hand on a real diff and its rules hold up. |
+| 1 | Done: `principle-naming`, `principle-dont-repeat-yourself`, `comment-root-cause`. Open: `principle-functions` (#23), `principle-data-abstraction` (#29). Next: `principle-control-flow` and `principle-errors` in the same shape, one PR each. The rest of the table follows when step 2 shows the need. | Each one is used by hand on a real diff and its rules hold up. |
 | 2 | Write the `clean-code` skill as described in [The clean-code skill](#the-clean-code-skill), and use it with the principles already installed. Split one real feature into waves and run it after each one, in a new chat. | One feature built this way. The reports show which principles found something and which did not. |
 | 3 | A handoff file template. Start each ticket of one feature in a new chat from its handoff file, in both Claude Code and Copilot. | Each chat could start without asking for context. |
 | 4 | Tune the waves on a second feature: try other wave sizes and splits. | The wave size that worked is written down here. |

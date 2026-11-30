@@ -49,6 +49,10 @@ pstack principles set `disable-model-invocation: true` and have no report
 mode, so the subagent reads their SKILL.md and follows it. It does not
 invoke them.
 
+`comment-root-cause`, our no-comments rule, runs here too, on the comments in
+the PR. It reports which comments should go and which shortcut sits behind
+one. It does not delete them: the subagent is read-only.
+
 ### Architecture
 
 The code works, but is it a good pattern for the long term? Matt's
