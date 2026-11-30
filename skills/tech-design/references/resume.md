@@ -45,7 +45,7 @@ Move a question from Open to Answered when its gap closes.
 The human pastes the answer, or drops a file. Then:
 
 1. Save it under `input/<yyyy-mm-dd>-<person>-<gap id>.md`, word for word, with who said it and when.
-2. If it answers the question, write the answer on the row, set `decided`, and clear `waiting on`, `asked`, and `due`.
+2. If it answers the question, write the answer on the row, set `decided`, and clear `owner`, `waiting on`, `asked`, and `due`. Replace that section's `n/a:` or `Pending:` line with the result. When the answer is a decision, add a Decisions row: decision, choice, why. Move its question sheet from Open to Answered.
 3. Close every other gap this answer states in full, by the close pass in Work step 6 of the skill.
 4. If it answers part, close what it answers and add a new gap for the rest.
 5. If it raises new questions, add them as gaps.

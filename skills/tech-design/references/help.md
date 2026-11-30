@@ -46,7 +46,7 @@ On `/tech-design <name> status`, print the board, then the to-do list, and stop.
 Created 2026-03-02   Updated 2026-03-09   Owner: <person>
 
 Gaps: 14 total. 8 decided, 1 accepted-risk, 3 open, 2 waiting.
-Fog:  2 lines under Open questions.
+Fog:  2 rows under Open questions.
 Sections filled: 9 of 15.
 ```
 
@@ -80,9 +80,9 @@ On `/tech-design <name> close <gap>`, the human closes a gap directly.
 1. Find the row. If the words match more than one, list them and ask which.
 2. If the human gave no answer with the command, ask for it once.
 3. Write the answer on the row. Set `decided`. Clear `owner` and the waiting fields.
-4. Write the result into the `design.md` section its category names, and add a Decisions row: decision, choice, why.
+4. Replace that section's `n/a:` or `Pending:` line with the result. When the answer is a decision, add a Decisions row: decision, choice, why. A research fact does not. Move its question sheet from Open to Answered.
 5. Add any gap the answer opens.
-6. Close every other gap in `open` or `waiting-on-input` whose outcome this answer states in full: set it `decided`, set `answer or source` to `<gist> (from <id>)`, clear `owner`, `waiting on`, `asked`, and `due`, move its question sheet from Open to Answered when it has one, add a Decisions row: decision, choice, why, and write the result into the section its category names. Remove its id from every other row's `blocks`. Do not infer a further answer.
+6. Close every other gap in `open` or `waiting-on-input` whose outcome this answer states in full: set it `decided`, set `answer or source` to `<gist> (from <id>)`, clear `owner`, `waiting on`, `asked`, and `due`, move its question sheet from Open to Answered when it has one, replace that section's `n/a:` or `Pending:` line with the result, and when the answer is a decision, add a Decisions row: decision, choice, why. Remove its id from every other row's `blocks`. Do not infer a further answer.
 7. Log one line. Stop.
 
 Only the human's own answer closes a gap this way. Do not fill it in for them.

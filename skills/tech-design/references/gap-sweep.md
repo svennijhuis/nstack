@@ -4,23 +4,23 @@ Grilling finds the gaps the human thinks of. The sweep finds the ones nobody tho
 
 ## The rule
 
-An unknown is a gap. Never write it as an assumption, a default, or a sentence that reads the same under two different answers. If the design needs a fact or a decision and no source gives it, add a row to `gaps.md`.
+An unknown that changes what gets built or its risk is a gap, by the materiality rule in the skill. Never write that unknown as an assumption, a default, or a sentence that reads the same under two different answers. If the design needs such a fact or a decision and no source gives it, add a row to `gaps.md`.
 
 ## How to sweep
 
 Take each category in order. Ask its question against the destination and everything said so far. Each category ends in exactly one of three ways:
 
-1. One or more gap rows, when you can phrase the question.
-2. One row under Open questions, when you can tell a question is coming but cannot phrase it yet.
-3. One `log.md` line `sweep <category>: n/a: <reason>`, when the category does not apply, or when a gap or a held answer already covers it. At chart, hold these lines until the folder exists (step 5).
+1. One or more held gaps, when you can phrase the question. At chart, hold them until step 6 adds the rows.
+2. One held Open questions row (the question in words, `-` in every other cell), when you can tell a question is coming but cannot phrase it yet. At chart, hold it until step 5.
+3. One line `sweep <category>: n/a: <reason>`, when the category does not apply, or when a gap or a held answer already covers it. At chart, hold it until step 5 writes `log.md`.
 
-Find facts yourself before you add a gap. Read the code and the docs in the repo. A fact you can read is not a gap. Do not assume the code is aligned: if the code does one thing in two ways, that fact stands. Which unknowns are gaps, and where a term is written, is the materiality rule in the skill. A fact that needs a wide read or a source outside the repo is a research gap, see [research.md](research.md).
+Find facts yourself before you add a gap. Read the code and the docs in the repo. A fact you can read is not a gap. Do not assume the code is aligned: if the code does one thing in two ways, that fact stands. A fact that needs a wide read or a source outside the repo is a research gap, see [research.md](research.md).
 
 The sweep is done when all 18 categories have one of the three endings.
 
 ## The sweep at ready
 
-This is the only ready sweep. At ready it is a check, not a new search. Do not invent questions beyond the 18. For each category except terminology, read the sections in its `Answers land in` column in the finished `design.md`. The category passes when those sections state an answer to its Ask, or hold `n/a: <reason>` that matches the `sweep <category>: n/a` line in `log.md`. It fails when a section is silent on the question or its `n/a` has no matching log line. Category 18 passes when `glossary.md` has one line per held term, or the log line is `sweep terminology: n/a: no new terms`. A fail's gap question is that category's Ask. Print one line per category with the section you read.
+This is the only ready sweep. At ready it is a check, not a new search. Do not invent questions beyond the 18. For each category except terminology, read the heading the `Answers land in` cell names. `Design, Data model` is `### Data model`. `Design, Flows` is `### Flows`. `Design, Boundaries and contracts` is `### Boundaries and contracts`. `Design, State` is `### State`. A comma means every heading named: `Failure modes, Requirements` is `## Failure modes` and `## Requirements`. For `Cross-cutting`, security and privacy is `### Security` and `### Privacy`, rollout is `### Rollout and rollback`, observability is `### Observability`, and testing is `### Testing`. The category passes when those headings state an answer to its Ask, or hold `n/a: <reason>` that matches the `sweep <category>: n/a` line in `log.md`. It fails when a heading is silent on the question or its `n/a` has no matching log line. Category 18 passes only when the log line is `sweep terminology: n/a: no new terms` and `glossary.md` has no term lines, or the log line is `sweep terminology: n/a: recorded in glossary` and `glossary.md` has one line per term named there. A terminology fail names the missing glossary line and does not add a gap. Every other fail adds a gap whose question is that category's Ask. Print one line per category with the heading you read.
 
 ## Categories
 

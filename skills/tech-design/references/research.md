@@ -18,7 +18,7 @@ Set type `research` when any trigger holds:
 A gap is not research when:
 
 - The answer is a preference or a business decision. That is `grilling`.
-- Only a person can answer. That is `waiting-on-input`, see [resume.md](resume.md).
+- Only a person can answer. Set type `grilling`. When the human must ask that person, also set status `waiting-on-input` and fill `waiting on`, `asked`, and `due` by [resume.md](resume.md).
 - Someone must do something first, such as request access. That is `task`.
 
 A fact you can read in one or two files is not a gap at all. Read it and write it down.
@@ -42,7 +42,7 @@ Destination: <the Destination lines from state.md>
 Why it matters: <the decision that waits on this fact>
 Look in: <repo paths, or the kind of outside source>
 Write: docs/design/<folder>/research/<gap-id>-<topic>.md
-Do not: decide, recommend a product choice as final, call a live system, edit design.md
+Do not: decide, recommend a product choice as final, call a live system, or add a link or a path to design.md
 ```
 
 Both paths are from the working directory. When the design sits in another repo, write the full path of that repo before `docs/design/`, so the subagent finds `gaps.md` and writes beside it.
@@ -78,7 +78,7 @@ Date: <yyyy-mm-dd>
 
 ## Closing a research gap
 
-- When the Answer is backed by a source, the subagent writes the Answer on the row, links the file, and sets `decided`. Without a new human answer, this is the only way an agent closes a gap besides the cascade.
-- Each line under Still unknown becomes a new gap. A person named there makes it `waiting-on-input`.
+- When the Answer is backed by a source, the subagent writes the Answer on the row, links the file from that row only, and sets `decided`. It writes the fact into the section the category names, with no link and no path. It adds a Decisions row (decision, choice, why) only when the answer picks one option. A measured fact stays in that section and off the Decisions table. Without a new human answer, this is the only way an agent closes a gap besides the cascade.
+- Each line under Still unknown becomes a new gap. When a person is named there, set status `waiting-on-input` and fill `waiting on`, `asked`, and `due` by [resume.md](resume.md).
 - A decision that waited on the fact stays `open`. Research feeds the advice. The human still decides.
 - Confidence `low` on the Answer does not close the gap. Leave it `research` and say what is missing.

@@ -8,7 +8,7 @@ Walk every check below, in order. Print one line per check: `pass` or `fail`, an
 
 A check with nothing to check is a fail, not a pass. No requirements, no acceptance criteria, or a required diagram that is not drawn fails every check that reads them. Write `fail: nothing to check`. A section marked `n/a: <reason>` where the size allows it is not nothing to check.
 
-Any fail stops ready. Leave the status unchanged. Each fail that is a missing fact or decision becomes a gap row. End by saying how many checks failed and what to run next.
+On a strict ready, any fail stops ready and leaves the status unchanged. `ready anyway` is the exception in the section below: only checks 6, 8, and 9 can be accepted. Each fail that is a missing fact or decision becomes a gap row. End by saying how many checks failed and what to run next.
 
 ## Checks
 
@@ -25,7 +25,7 @@ Any fail stops ready. Leave the status unchanged. Each fail that is a missing fa
 6. No row in `gaps.md` is `open`, `research`, or `waiting-on-input`.
 7. Every `accepted-risk` row has an owner and names the risk.
 8. Open questions reads `None.` On `ready anyway` only, it may hold rows the human accepted.
-9. The sweep re-check in [gap-sweep.md](gap-sweep.md) passes. For each of the 18 categories, print one line with the section it read. It passes when every `Answers land in` section for that category states an answer to the category's Ask question, or holds `n/a: <reason>` that matches a logged `sweep <category>: n/a` line. It fails when a section is silent on the question, or its `n/a` has no matching log line. Each fail becomes a gap row. Do not look for questions beyond the 18. Category 18 passes when `glossary.md` has one line per held term, or the log line is `sweep terminology: n/a: no new terms`.
+9. The sweep re-check under "The sweep at ready" in [gap-sweep.md](gap-sweep.md) passes. Print one line per category with the heading it read.
 
 ### Wording
 
@@ -67,9 +67,9 @@ When the skill a check needs is not installed, that check fails: `fail: <skill> 
 
 1. Run the whole gate first and print it.
 2. Checks 1 to 5, 7, and 10 to 29 still stop ready. Only the gap checks 6, 8, and 9 can be accepted. If any other check fails, stop here: accept nothing and leave the status unchanged. Keep the gap rows the gate added for missing facts. Do not write Sign-off, Open questions, or `Open at ready`. Steps 3 to 7 run only when every other check passes.
-3. For each open, research, or waiting gap, and each fog line, show: the question, what a builder would have to guess, what goes wrong if the guess is wrong, the possible answers (the options from the advice or research), and the follow-up action that would settle it, with who does it.
+3. For each open, research, or waiting gap, and each fog row, show: the question, what a builder would have to guess, what goes wrong if the guess is wrong, the possible answers (the options from the advice or research), and the follow-up action that would settle it, with who does it.
 4. Ask the human to accept each one by name, one at a time. "Accept all" is not an answer.
-5. For each accepted gap, set `accepted-risk`, with the human who accepted it as owner on that row (the Open questions owner is whoever must settle it), today's date, and the risk in the answer cell. A fog line they accept becomes a gap row first.
+5. For each accepted gap, set `accepted-risk`, with the human who accepted it as owner on that row (the Open questions owner is whoever must settle it), today's date, and the risk in the answer cell. A fog row they accept becomes a gap row first.
 6. A gap they do not accept stops ready.
 7. Add `Open at ready: <n>` to `state.md`. Fill `## Open questions` with one table row per accepted gap, written for a business reader like the rest of `design.md`, with no gap ids, in the columns of [structure.md](structure.md). The owner is who must settle it. Log who accepted the risk in `log.md`.
 
