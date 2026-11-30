@@ -33,7 +33,7 @@ Check the names you add or change, an existing name your new name could be confu
 
 ## Workflow
 
-1. At each new name, ask: does it show its intent, and would a new teammate understand it? For a function, do the name and its arguments together show the intent of each argument and the order they go in, without the reader opening the signature?
+1. At each new name, ask: does it show its intent, and would a new teammate understand it?
 2. Follow the best practice of the language. Use the words already in the code only when they are good names.
 3. After you write, read every new or changed name against the rules and rename where needed. When you later find a better name for a name you added or touched, rename it.
 4. When you touch code and see a wrong name in it, fix it: leave the code you touch cleaner than you found it. Fix wrong names right away, public names too (public types, methods, fields, properties): do not ask, apply the rules. Update every use of the renamed name in the repo in the same change. Do not change any other code you do not touch. Only when a rename would break code outside the repo (a published package, an external contract), leave the name and list it in your summary.
