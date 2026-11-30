@@ -24,7 +24,7 @@ Check the names you add or change, an existing name your new name could be confu
 
 | Kind | Do |
 | --- | --- |
-| Function, method | A verb or verb phrase for the one thing it does (`calculateTotal`). Accessors and mutators are named for the value they read or set, with `get` or `set` in front where the language does that. Predicates follow the Boolean row. Where the language uses properties, follow its property naming instead. An "and" or "or" in the name means it does too much: split it. Name what it does, not how. |
+| Function, method | A verb or verb phrase for the one thing it does (`calculateTotal`). Accessors and mutators are named for the value they read or set, with `get` or `set` in front where the language does that. Predicates follow the Boolean row. Where the language uses properties, follow its property naming instead. An "and" or "or" in the name means it does too much: split it. Name what it does, not how. The name states the intent of the function. The name and its arguments together tell the reader the intent of each argument and the order they go in. The caller must never have to open the signature to know what to pass or in which order. If the name does not make that clear, it is wrong: rename it. |
 | Boolean, predicate | Reads as a yes/no question (`isActive`, `hasPermission`, `canRetry`). Positive form: `isEnabled`, not `isNotDisabled`. |
 | Class, type, object | A noun or noun phrase (`Customer`), never a verb. Avoid vague words like `Manager`, `Processor`, `Helper`, `Util`, `Data`, `Info`. The language's best practice wins: role words from the language or framework (`Handler`, `Controller`, `Repository`) are fine when the class really plays that role. |
 | Collection | Plural or descriptive (`users`, `orderById`). Add a type word only when the collection really is that type. |
@@ -33,7 +33,7 @@ Check the names you add or change, an existing name your new name could be confu
 
 ## Workflow
 
-1. At each new name, ask: does it show its intent, and would a new teammate understand it?
+1. At each new name, ask: does it show its intent, and would a new teammate understand it? For a function, do the name and its arguments together show the intent of each argument and the order they go in, without the reader opening the signature?
 2. Follow the best practice of the language. Use the words already in the code only when they are good names.
 3. After you write, read every new or changed name against the rules and rename where needed. When you later find a better name for a name you added or touched, rename it.
-4. When you touch code and see a wrong name in it, fix it: leave the code you touch cleaner than you found it. Do not rename in code you do not touch. Fix wrong names right away, public names too (public types, methods, fields, properties): do not ask, apply the rules. Update every use of the renamed name in the repo in the same change. Only when a rename would break code outside the repo (a published package, an external contract), leave the name and list it in your summary.
+4. When you touch code and see a wrong name in it, fix it: leave the code you touch cleaner than you found it. Fix wrong names right away, public names too (public types, methods, fields, properties): do not ask, apply the rules. Update every use of the renamed name in the repo in the same change. Do not change any other code you do not touch. Only when a rename would break code outside the repo (a published package, an external contract), leave the name and list it in your summary.
