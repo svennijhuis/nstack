@@ -24,4 +24,4 @@ Check the functions you add or change, and the functions in the code you touch (
 1. At each new function, ask: does it do one thing, and would a new teammate understand it without reading its body?
 2. Follow the best practice of the language. Use the shapes already in the code only when they are good.
 3. After you write, read every new or changed function against the rules and split or fix where needed.
-4. When you touch code and see a function that breaks a rule, fix it: leave the code you touch cleaner than you found it. Do not change code you do not touch. A function you cannot fix without a decision (a public API, a function other code depends on): ask the person in one short question.
+4. When you touch code and see a function that breaks a rule, fix it: leave the code you touch cleaner than you found it. Do not change code you do not touch. Private and local functions: fix them right away. A public API (a public type, method or property) or a function other code depends on: do not change its signature, but propose the change and ask. Put all these asks together at the end of your answer, in one short question.
