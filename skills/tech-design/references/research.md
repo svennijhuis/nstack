@@ -44,7 +44,7 @@ Look in: <repo paths, or the kind of outside source>
 Write: docs/design/<folder>/research/<gap-id>-<topic>.md
 Do not: decide, recommend a product choice as final, call a live system, or add a link or a path to design.md
 Section: <resolved design.md heading or headings for this gap, from its Answers land in cell and the heading rules in gap-sweep.md>
-Also: when every Facts line the Answer rests on has a source and none of them has Confidence `low`, write the Answer on the gap row and into the Section above, with no link and no path. Do not pick an option. Do not add a Decisions row. Set the gap `decided` and link this file from the gap row only. Otherwise do not set `decided`. Write what is missing under Still unknown. Set status `open` and clear `owner`.
+Also: when every Facts line the Answer rests on has a source and none of them has Confidence `low`, write the Answer on the gap row and into the Section above, with no link and no path. Do not pick an option. Do not add a Decisions row. Set the gap `decided` and link this file from the gap row only. Otherwise do not set `decided` and do not add a Still unknown line. Set status `open` and clear `owner`.
 ```
 
 Both paths are from the working directory. When the design sits in another repo, write the full path of that repo before `docs/design/`, so the subagent finds `gaps.md` and writes beside it.
@@ -81,6 +81,6 @@ Date: <yyyy-mm-dd>
 ## Closing a research gap
 
 - When every Facts line the Answer rests on has a source and none of them has Confidence `low`, the subagent writes the Answer on the row, links the file from that row only, and sets `decided`. It writes the fact into the heading or headings the Answers land in cell and the heading rules in [gap-sweep.md](gap-sweep.md) name for its category, with no link and no path. It does not pick an option and it does not add a Decisions row. The fact stays in those headings. Without a new human answer, this is the only way an agent closes a gap besides the cascade.
-- Each line under Still unknown becomes a new gap. When a person is named there, set status `waiting-on-input` and fill `waiting on`, `asked`, and `due` by [resume.md](resume.md).
+- When this gap was set `decided`, each line under Still unknown becomes a new gap. When a person is named there, set that new gap's status to `waiting-on-input` and fill `waiting on`, `asked`, and `due` by [resume.md](resume.md).
 - A decision that waited on the fact stays `open`. Research feeds the advice. The human still decides.
-- Confidence `low` on a Facts line the Answer rests on does not close the gap. Write what is missing under Still unknown. Set status `open` and clear `owner`.
+- Confidence `low` on a Facts line the Answer rests on does not close the gap. Do not add a Still unknown line. Set status `open` and clear `owner`.
