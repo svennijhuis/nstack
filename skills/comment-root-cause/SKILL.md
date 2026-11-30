@@ -8,7 +8,7 @@ When you write a comment, ask two questions:
 1. **Why is this comment here?**
 2. **Can the code be better, or is this the best it can be?**
 
-Delete by default. Keep a comment only for business information the code cannot show: a business rule or decision, a fact outside our code with its source, or true docs and markers a tool needs. Never ask whether a comment may be deleted: decide and delete.
+Delete by default. Keep a comment only for business information the code cannot show: a business rule or decision, a fact outside our code with its source, a license header, docs that tell what the signature cannot, or a true tool marker. A tool marker you cannot confirm stays, marked as unverified. The only shortcut comment that stays is one waiting on an answer from step 1 or step 4 of Fix the root cause. Never ask whether a comment may be deleted: decide and delete.
 
 Check only comments in lines you change, unless the person asks for a path. A comment on a line you edited, or directly above it, counts as changed. Leave other comments alone.
 
@@ -20,7 +20,7 @@ Check only comments in lines you change, unless the person asks for a path. A co
 | It only restates code that is already clear | `// add the three together` | No root-cause steps. Delete it. Rename only if a name hides what the code does; `a, b, c` in a one-line sum do not. |
 | It covers a shortcut, a workaround, or an unfixed cause | `// sometimes undefined`, `// retry because flaky`, `as any`, `@ts-ignore`, `TODO`, `eslint-disable` with no rule name | Fix the root cause. This includes a suppression with no reason on the same line, and an `eslint-disable` that names no rule. A reason on the same line does not move `as any`, `@ts-ignore`, `TODO`, or that `eslint-disable` to the keep row. |
 | A business rule or decision | `// orders over €500 need a manual check by finance` | Keep it. |
-| A fact outside our code | `// the bank API returns 200 on failure: <link>` | Keep it, with its source: a link, or the file path if the source is code in the repo. No link and no file path: delete it. A fact that also carries a marker (`no idea why`, `HACK`, `TODO`): keep the fact, drop the marker. |
+| A fact outside our code | `// the bank API returns 200 on failure: <link>` | Keep it, with its source: a link, or the file path if the source is code in the repo. No link and no file path: delete it, marker or not. A fact you keep that also carries a marker (`no idea why`, `HACK`, `TODO`): keep the fact, drop the marker. |
 | Docs or a marker a tool needs | API docs on an exported function, a license header, `// generated`, `@ts-expect-error` in a test of that error | Keep true docs and true tool markers. API docs that only repeat the name, the arguments, or the return type add nothing: delete them. Keep API docs that tell what the signature cannot. A license header stays. A suppression you keep needs a reason on the same line. A reason that only restates the shortcut (`as any // we trust the caller`) is no reason. A false marker is not this row: `// generated` on a hand-written file is wrong: delete the marker. If you cannot tell whether the file is generated, leave the marker and say it is unverified. |
 
 Unsure if it is a business rule? Check it: a business rule says what the business wants or decided, not what the code does. When it does not say that, delete it.
@@ -34,4 +34,4 @@ Unsure if it is a business rule? Check it: a business rule says what the busines
 
 ## Check a path
 
-`/comment-root-cause <path>` checks the comments already in a file, folder, or repo. Delete and fix right away, without asking. Ask only for a choice from step 4 of Fix the root cause. Then list what you deleted, kept and fixed, each with its reason.
+`/comment-root-cause <path>` checks the comments already in a file, folder, or repo. Delete and fix right away, without asking. Ask only when step 1 of Fix the root cause cannot reproduce the case, or for a choice from step 4, and leave that comment until the person answers. Then list what you deleted, kept, fixed and left pending, each with its reason.
