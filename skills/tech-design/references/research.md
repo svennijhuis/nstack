@@ -43,6 +43,7 @@ Why it matters: <the decision that waits on this fact>
 Look in: <repo paths, or the kind of outside source>
 Write: docs/design/<folder>/research/<gap-id>-<topic>.md
 Do not: decide, recommend a product choice as final, call a live system, or add a link or a path to design.md
+Also: write the Answer on the gap row and into the design.md section this gap's category names, with no link and no path. Do not add a Decisions row. Set the gap `decided` and link this file from the gap row only.
 ```
 
 Both paths are from the working directory. When the design sits in another repo, write the full path of that repo before `docs/design/`, so the subagent finds `gaps.md` and writes beside it.
@@ -78,7 +79,7 @@ Date: <yyyy-mm-dd>
 
 ## Closing a research gap
 
-- When the Answer is backed by a source, the subagent writes the Answer on the row, links the file from that row only, and sets `decided`. It writes the fact into the section the category names, with no link and no path. It adds a Decisions row (decision, choice, why) only when the answer picks one option. A measured fact stays in that section and off the Decisions table. Without a new human answer, this is the only way an agent closes a gap besides the cascade.
+- When the Answer is backed by a source, the subagent writes the Answer on the row, links the file from that row only, and sets `decided`. It writes the fact into the section the category names, with no link and no path. It does not pick an option and it does not add a Decisions row. The fact stays in that section. Without a new human answer, this is the only way an agent closes a gap besides the cascade.
 - Each line under Still unknown becomes a new gap. When a person is named there, set status `waiting-on-input` and fill `waiting on`, `asked`, and `due` by [resume.md](resume.md).
 - A decision that waited on the fact stays `open`. Research feeds the advice. The human still decides.
 - Confidence `low` on the Answer does not close the gap. Leave it `research` and say what is missing.
