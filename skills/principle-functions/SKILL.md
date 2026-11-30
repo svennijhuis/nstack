@@ -10,7 +10,7 @@ Check the functions you add or change, and the functions in the code you touch (
 ## Rules
 
 1. **Small.** A function fits on one screen and reads top to bottom without scrolling. When it grows, split it. The block inside an `if`, `else` or loop is short, ideally one call to a function with a good name: that name documents what the block does. Keep nesting to one or two levels.
-2. **Do one thing.** A function does one thing, does it well, and does only that. If you can pull a part out and give it a name that is not a restatement of the function, it does more than one thing.
+2. **Do one thing.** A function does one thing, does it well, and does only that. The test: a function that does one thing has no part left that you can extract into another function. If you can pull a part out and give it a name that is not a restatement of the function, it does more than one thing: extract it.
 3. **One level of abstraction.** Every line in a function sits at the same level. Do not mix the big steps with low-level details: move the details into their own function.
 4. **Few arguments.** Zero, one, or two arguments. Three needs a good reason. More than that: group them into a type.
 5. **No flag arguments.** A boolean argument means the function does two things. Split it into two functions.
