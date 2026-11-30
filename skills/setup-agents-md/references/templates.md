@@ -59,6 +59,7 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 - When a change uses a word with a meaning special to this project, and `GLOSSARY.md` lacks it, call `domain-modeling` and add the term in the same change: a `**Term**:` line, one or two sentences on what it is here, then `_Avoid_:` with the words it replaces.
 - Name new things with the glossary's words. A domain word that is new goes in the glossary.
 - When a glossary entry no longer matches the code, call `domain-modeling` and fix it in the same change.
+- Call `domain-modeling` for that shape only. When the terms live in `CONTEXT.md`, write the term there and create no `GLOSSARY.md`. When `GLOSSARY-MAP.md` exists, write the term in the glossary the map points at.
 - When `domain-modeling` is not installed, write the same shape, say so once, and name `/setup-nstack-skills`.
 
 ## Code standards
