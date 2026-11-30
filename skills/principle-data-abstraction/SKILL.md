@@ -1,0 +1,30 @@
+---
+name: principle-data-abstraction
+description: Use when you write, review, or refactor code in any language and add or change a class, type, record, struct, or interface. Checks every type you write or touch so it is either an object that hides its data behind behavior or a data structure that only holds data, never both.
+---
+
+A type that shows how it stores its data ties every caller to that storage: change the storage and every caller breaks. Before you add a type, stop and check it against the rules below. Language best practice wins: how the language and its frameworks shape objects, records, structs, properties, interfaces, and access modifiers. Existing code does not override it. Do not copy a bad type shape from the repo. Never invent a new convention.
+
+Check the types you add or change, the code that uses them, and the types in the code you touch (Workflow step 4). When the person asks you to check the types in some code, fix the types in that code the same way.
+
+## Rules
+
+1. **Hide the implementation.** A type shows what it means, not how it stores it. Its public surface is abstract behavior or an interface that lets callers work with the essence of the data without knowing its representation. Never add a getter and a setter for every field by reflex: a private field with a public getter and setter is a public field. The worst choice is to expose every field blindly. Before you make a field or an accessor public, ask what the caller needs to do, and offer that as behavior.
+2. **Object or data structure: choose.** Objects and data structures are opposites. An object hides its data and exposes behavior that works on it. A data structure exposes its data and has no meaningful behavior. Code built on data structures makes it easy to add new functions and hard to add new types: every function must change for a new type. Code built on objects makes it easy to add new types and hard to add new functions: every type must change for a new function. For every type you add or change, decide which one it is, based on which change the code needs to stay easy, and build it as that one only.
+3. **No hybrids.** Never write a type that is half object and half data structure: public data and significant behavior on the same type. A hybrid makes both new functions and new types hard. When a type you add, change or touch is a hybrid, split it: the data goes into a data structure, the behavior goes into an object that owns or receives that data.
+4. **Talk only to friends.** A method of a type calls methods only on: its own type, objects it creates, its arguments, and objects held in its own fields. Never call a method on an object returned by one of those calls: no chains of calls that walk through the inside of other objects. A chain makes the method depend on the structure of every object it walks through. This rule is for objects. Reading the public data of a pure data structure is not a chain. Fix a chain by telling the object that owns the data to do the work, not by asking it for its insides. Never hide a chain behind a wrapper method that only passes the call through.
+5. **Data transfer types hold data only.** A data transfer object, a record, a row type, a message or a request or response type is pure data: fields and the language's own construction, equality and conversion, and no business logic. Business rules live in separate types that receive this data. Never put business rules in a data transfer type, and never treat a type that mirrors a database row as an object with business behavior.
+6. **Follow the language.** Use the language's own forms for each kind of type: records, structs, data classes, properties or plain fields for data structures, and classes, interfaces or traits with private state for objects. Give every field, accessor and method the narrowest access the language offers (private, internal, public) that its callers can use, the same way `principle-functions` Workflow step 3 does. Do not narrow access that a published package or an external contract needs.
+
+## How this works with other skills
+
+`principle-functions` decides the shape of the methods on a type, and `principle-naming` decides the names of the types, fields and methods. Follow both for every type and method this skill creates or splits, and give each split type its own file as `principle-functions` Workflow step 3 says. When the same behavior or the same data shows up in more than one type, `principle-dont-repeat-yourself` gives it one owner.
+
+## Workflow
+
+1. At each new type, ask: is this an object or a data structure, and does a caller need to know how it stores its data to use it?
+2. Follow the best practice of the language. Use the type shapes already in the code only when they are good.
+3. After you write, read every new or changed type and every new or changed call against the rules and fix every one that breaks a rule. Do the fix in the code; do not only report that it could be fixed. Hide exposed fields behind behavior, remove getters and setters no caller needs, split hybrids, replace chains with a call that tells the owner to do the work, and move business logic out of data transfer types.
+4. When you touch code and see a type or a call that breaks a rule, fix it: leave the code you touch cleaner than you found it. Fix it right away, public types too: do not ask, apply the rules and split where a rule says so. In the same change, update every caller in the repo. Do not change any other code you do not touch. Only when a change would break code outside the repo (a published package, an external contract, a serialized format), leave it and list it in your summary.
+5. Run the repo's tests after every step and keep them passing. When the repo has no tests, do not add a test framework: run the checks the repo has (build, type check, lint) and say in your summary that no tests ran.
+6. End with a summary that lists each type you changed and what it is now (object or data structure), and what you left with the file and the reason.

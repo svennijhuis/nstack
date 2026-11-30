@@ -14,6 +14,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
 | `comment-root-cause` | "check the comments" | Asks why a comment is there and whether the code can be better. A comment that covers a shortcut means: fix the root cause. A business rule, a decision, an outside fact with its source, docs the signature cannot show, or a true tool marker stay. Other comments go. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
 | `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
+| `principle-data-abstraction` | "check the types" | Checks every type you write or touch: an object hides its data behind behavior, a data structure only holds data, never a hybrid of both. No getters and setters by reflex, no call chains through other objects, no business logic in data transfer types. Works in any language and follows that language's best practice: [SKILL.md](skills/principle-data-abstraction/SKILL.md). |
 
 ## How they work together
 
