@@ -17,11 +17,11 @@ Check the functions you add or change, and the functions in the code you touch (
 6. **No hidden side effects.** A function does what its name says and nothing else. It does not change state the caller does not expect.
 7. **Command or query.** A function either changes something or answers something, not both. Returning the language's error or result type is part of the command, not a second answer.
 8. **Handle errors the language's way.** Use its error mechanism (exceptions, result types, error values), in the shape that language uses. Do not invent a second error style or special return codes. Error handling is one thing: keep it apart from the main logic.
-9. **No duplication.** When the same logic shows up twice in code you add, change or touch, pull it into one function. A copy outside that code: ask before changing it.
+9. **No duplication.** When the same logic shows up twice in code you add, change or touch, pull it into one function. A copy outside that code: leave it and list it in your summary.
 
 ## Workflow
 
 1. At each new function, ask: does it do one thing, and would a new teammate understand it without reading its body?
 2. Follow the best practice of the language. Use the shapes already in the code only when they are good.
-3. After you write, read every new or changed function against the rules and split or fix where needed.
-4. When you touch code and see a function that breaks a rule, fix it: leave the code you touch cleaner than you found it. Do not change code you do not touch. Fix them right away, public functions too: do not ask, apply the rules. Update every caller in the repo in the same change. Only when a change would break code outside the repo (a published package, an external contract), leave it and list it in your summary.
+3. After you write, read every new or changed function against the rules and split or fix every function that breaks one. Do the split in the code; do not only report that it could be split. When a split creates new classes or types, give each its own file the way the language does it; do not put many classes or types in one file.
+4. When you touch code and see a function that breaks a rule, fix it: leave the code you touch cleaner than you found it. Do not change code you do not touch. Fix them right away, public functions too: do not ask, apply the rules and split where a rule says so. Update every caller in the repo in the same change. Only when a change would break code outside the repo (a published package, an external contract), leave it and list it in your summary.
