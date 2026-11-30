@@ -5,7 +5,7 @@ description: Use when you write, review, or refactor code in any language and ad
 
 Before you add a name, stop and check it against the rules below. Language best practice wins: casing (`snake_case`, `camelCase`, `PascalCase`), suffixes such as `Async`, and the usual names of the language and its frameworks. Existing code does not override it. Do not copy a bad name from the repo. Never invent a new convention.
 
-Check the names you add or change, an existing name your new name could be confused with (rule 6), and wrong names in every file you touch (Workflow step 4).
+Check the names you add or change, an existing name your new name could be confused with (rule 6), and wrong names in the code you touch (Workflow step 4).
 
 ## Rules
 
@@ -36,4 +36,4 @@ Check the names you add or change, an existing name your new name could be confu
 1. At each new name, ask: does it show its intent, and would a new teammate understand it?
 2. Follow the best practice of the language. Use the words already in the code only when they are good names.
 3. After you write, read every new or changed name against the rules and rename where needed. When you later find a better name for a name you added or touched, rename it.
-4. When you touch a file and see a wrong name in it, fix it: leave every file you touch cleaner than you found it. Do not rename in files you do not touch. An unclear name you cannot fix without a decision (a public API, a name other code depends on): ask the person in one short question.
+4. When you touch code and see a wrong name in it, fix it: leave the code you touch cleaner than you found it. Do not rename in code you do not touch. An unclear name you cannot fix without a decision (a public API, a name other code depends on): ask the person in one short question.
