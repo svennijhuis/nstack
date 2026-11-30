@@ -15,9 +15,9 @@ Check the functions you add or change, and the functions in the code you touch (
 4. **Few arguments.** Zero, one, or two arguments. Three needs a good reason. More than that: group them into a type.
 5. **No flag arguments.** A boolean argument means the function does two things. Split it into two functions.
 6. **No hidden side effects.** A function does what its name says and nothing else. It does not change state the caller does not expect.
-7. **Command or query.** A function either changes something or answers something, not both.
-8. **Handle errors the language's way.** Use the language's error mechanism (exceptions, result types, error values) instead of special return codes. Error handling is one thing: keep it apart from the main logic.
-9. **No duplication.** When the same logic shows up twice, pull it into one function.
+7. **Command or query.** A function either changes something or answers something, not both. Returning the language's error or result type is part of the command, not a second answer.
+8. **Handle errors the language's way.** Use its error mechanism (exceptions, result types, error values), in the shape that language uses. Do not invent a second error style or special return codes. Error handling is one thing: keep it apart from the main logic.
+9. **No duplication.** When the same logic shows up twice in code you add, change or touch, pull it into one function. A copy outside that code: ask before changing it.
 
 ## Workflow
 
