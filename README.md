@@ -14,6 +14,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
 | `comment-root-cause` | "check the comments" | Asks why a comment is there and whether the code can be better. A comment that covers a shortcut means: fix the root cause. A business rule, a decision, an outside fact with its source, docs the signature cannot show, or a true tool marker stay. Other comments go. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
 | `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
+| `principle-dont-repeat-yourself` | "remove the duplication" | Treats duplication as the root of most evil in software. Finds every kind of duplication in the code you touch, from copied lines to the same business rule in two places, and removes it so every piece of knowledge has one single place. Copies outside that code are listed in the summary: [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
 
 ## How they work together
 
