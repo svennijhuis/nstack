@@ -1,6 +1,6 @@
 ---
 name: principle-functions
-description: Apply when writing, changing, refactoring, or reviewing functions or methods in source code. Checks every function you write or touch against strict rules so it is small, does one thing, and is easy to read. Not for CI/CD pipelines, builds, deployments, infrastructure, ticket or repo admin, or status checks.
+description: Apply when writing, changing, refactoring, or reviewing functions or methods in source code. Checks every function you write or touch against strict rules so it is small, does one thing, and is easy to read. Do not use for status or admin work (pipeline runs, build or deploy status, ticket or repo admin).
 ---
 
 Every function is small, does one thing, and reads without a double take. Language best practice wins over the habits of the repo: how the language and its frameworks shape functions, errors and async code; never copy a bad function shape, never invent a convention. Check and fix the functions you add, change or touch, and any code the person asks you to check.

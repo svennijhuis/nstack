@@ -1,6 +1,6 @@
 ---
 name: principle-dont-repeat-yourself
-description: Apply when writing, changing, refactoring, or reviewing source code for duplicated code or knowledge. Removes duplicated code and duplicated knowledge in the code you add, change, touch or review, so every piece of knowledge has one place. Not for CI/CD pipelines, builds, deployments, infrastructure, ticket or repo admin, or status checks.
+description: Apply when writing, changing, refactoring, or reviewing source code for duplicated code or knowledge. Removes duplicated code and duplicated knowledge in the code you add, change, touch or review, so every piece of knowledge has one place. Do not use for status or admin work (pipeline runs, build or deploy status, ticket or repo admin).
 ---
 
 Duplication is the root of most evil in software: a change lands in one copy and misses the others. Follow the language's way of sharing code, not the habits of the repo.
