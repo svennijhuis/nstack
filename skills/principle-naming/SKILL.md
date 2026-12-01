@@ -1,6 +1,6 @@
 ---
 name: principle-naming
-description: Use when you write, review, or refactor code in any language and add or change a name for a variable, function, class, constant, or file. Checks every new name against naming rules so it shows its intent.
+description: Apply when writing, changing, refactoring, or reviewing names of variables, functions, classes, constants, or files in source code. Checks every new name against naming rules so it shows its intent. Not for CI/CD pipelines, builds, deployments, infrastructure, ticket or repo admin, or status checks.
 ---
 
 Before you add a name, stop and check it against the rules below. Language best practice wins: casing (`snake_case`, `camelCase`, `PascalCase`), suffixes such as `Async`, and the usual names of the language and its frameworks. Existing code does not override it. Do not copy a bad name from the repo. Never invent a new convention.
