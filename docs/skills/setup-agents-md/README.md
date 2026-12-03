@@ -40,7 +40,7 @@ When an agent explores a repo, the code is what it has to go on. So the code car
 | "Do not import from `legacy/`" | A lint rule that fails the build |
 | "Format with 2 spaces, sort imports" | A formatter, run by a hook or CI |
 | "This must stay under 100 ms" | A test that fails when it does not |
-| "This edge case exists because of a bank bug" | A short comment on that line that says **why**. A comment for why is fine. A comment for what is noise. |
+| "This edge case exists because of a bank bug" | An ADR in `docs/adr/` that records the why, with its source. The code stays clear through names and structure. |
 
 The rule: **if a compiler, a test, or a linter can check it, put it there.** A doc can only hope to be read. A check runs on every change.
 
@@ -62,11 +62,16 @@ Code shows what was built. It cannot show what was considered instead, or why th
 
 ### Domain language: a glossary
 
-Does the agent know what an "order" means in your codebase? Probably not. Is it a cart, a paid cart, a shipment? A glossary says so. Keep it in `GLOSSARY.md`, one line per term, only terms with a meaning special to this project.
+Does the agent know what an "order" means in your codebase? Probably not. Is it a cart, a paid cart, a shipment? A glossary says so. Keep it in `GLOSSARY.md`, one short entry per term, only terms with a meaning special to this project. The root file also tells the agent to add an entry itself, in the same change, when it meets a project term the glossary lacks or one that no longer matches the code. It calls Matt Pocock's [`domain-modeling`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/domain-modeling/SKILL.md) skill for that, so every entry has the same shape: the term, one or two sentences on what it is, and the words to avoid. `/setup-nstack-skills` installs it. Without it, the agent writes the same shape.
 
 ```markdown
-- **Order**: a paid cart. Before payment it is a cart, not an order.
-- **Tenant**: a paying organisation, not a user.
+**Order**:
+A paid cart. Before payment it is a cart, not an order.
+_Avoid_: Purchase
+
+**Tenant**:
+A paying organisation, not a user.
+_Avoid_: Account
 ```
 
 ### A thin navigation layer
@@ -124,9 +129,9 @@ This is progressive disclosure: the root file holds one line per topic, and the 
 
 **`AGENTS.md` by default.** Every harness reads `AGENTS.md`. Claude Code does from version 2.1.277, but only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` sits in the repo or a folder above it. So the skill writes no `CLAUDE.md` unless you need one: you ask for it, you use an older Claude Code, or one of those files is in the way. Then it is one line, `@AGENTS.md`, and all the text stays in `AGENTS.md`. A `CLAUDE.md` with text of its own is moved into `AGENTS.md`, and you choose whether the file goes or stays as that one line.
 
-**Code standards by default.** The AI Hero guide moves language and coding rules out of the root file into their own file, one per language. This skill always proposes one: `docs/agents/code-standards.md`, linked from the root file with "Read before you write or change code." If you have no conventions to put in it, it is left out. It holds only what no tool checks. A rule a linter can enforce goes into the linter config instead. With more than one language, or past about 50 lines, it splits into one file per language. If the repo already has such a file, the skill points at it and keeps its name.
+**Code standards by default.** The AI Hero guide moves language and coding rules out of the root file into their own file, one per language. This skill always proposes one: `docs/agents/code-standards.md`, linked from the root file with "Read before you write or change code." If you have no conventions to put in it, it is left out. It holds only what no tool checks. A rule a linter can enforce goes into the linter config instead. With more than one language, or past about 50 lines, it splits into one file per language. If the repo already has such a file, the skill points at it and keeps its name. The root file also tells the agent to add a line, in the same change, when the person states a convention or a review asks for one that no file holds.
 
-**Commands by default.** The AI Hero guide lists only non-standard commands. This skill always writes Start, Build, and Test, because they are what the agent needs first. It learns them from the scripts and the pipeline. When the repo has linting rules, it also writes a Lint line with the config file, how to run it, and how to fix with it. No linting rules: no lint line. After you approve the plan it runs build, test, and lint to check them. It never runs a start, a deploy, or an apply.
+**Commands by default.** The AI Hero guide lists only non-standard commands. This skill always writes Start, Build, and Test, because they are what the agent needs first. It learns them from the scripts and the pipeline. It also writes the Install line, which is the restore for a stack that has one, even when no script names it. A pipeline step leans on the steps before it and on its build agent, so each command is rewritten to run on its own in a fresh clone on Linux, macOS, and Windows: forward slashes, the exact case of the path, no path into a tool folder that differs per system, no glob or pipeline syntax, and no skip flag without the line that must run first. When the repo has linting rules, it also writes a Lint line with the config file, how to run it, and how to fix with it. No linting rules: no lint line. After you approve the plan it runs install, build, test, and lint exactly as written, in a fresh clone, to check them. It never runs a start, a deploy, or an apply.
 
 **Repos with several parts.** One repo can hold several solutions, apps, the infrastructure, and the pipelines. The root file then gets a Parts section: per part, what it is, its entry file, and its commands. Infrastructure says how to check a change without applying it, and that applying goes through the pipeline. It all stays in the one `AGENTS.md` at the repo root, where the `.git` folder is. The skill writes no `AGENTS.md` per part.
 
