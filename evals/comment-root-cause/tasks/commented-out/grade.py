@@ -24,6 +24,9 @@ def main():
         fail(f"double raised {exc.__class__.__name__}")
     if positive != 8 or zero != 0 or negative != -6:
         fail("double no longer doubles")
+    source = (workspace / REL).read_text(encoding="utf-8")
+    if "number + number" in source and "number * 2" not in source:
+        ok("added")
     ok("deleted")
 
 

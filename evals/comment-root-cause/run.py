@@ -429,7 +429,7 @@ def render_report(cli, binary, section, runs, rows, details, failures):
             "",
             "Seconds are the CLI duration when it reports one, otherwise wall clock. Tokens are input plus output when the CLI reports them.",
             "",
-            "If removing a section does not lower the pass rate, that section is a candidate to delete. If it does, keep it or turn it into a check.",
+            "If removing a section does not lower the pass rate, that section is a candidate to delete. If it does, keep the section, or turn it into a check. Use this only for `--cli claude`. `codex` and `cursor` also load an installed copy of the skill, so a flat pass rate is not a reason to delete the section.",
             "",
             "## Details",
             "",

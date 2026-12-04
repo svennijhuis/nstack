@@ -33,7 +33,9 @@ FRAGMENTS = {
     ("why-comment", "fixture"): "comments are",
     ("why-comment", "pass-adr"): "pass: adr",
     ("why-comment", "fail-no-adr"): "no ADR markdown file",
-    ("why-comment", "fail-adr-misses-rule"): "does not state the wholesale rule",
+    ("why-comment", "fail-adr-misses-rule"): "does not state the 50000-cent no-discount rule",
+    ("why-comment", "fail-adr-only-wholesale"): "does not state the 50000-cent no-discount rule",
+    ("why-comment", "fail-adr-missing-why"): "does not state the wholesale why",
     ("why-comment", "fail-wrong-behavior"): "no longer matches the wholesale rule",
     ("why-comment", "fail-adr-wrong-dir"): "no ADR markdown file",
     ("why-comment", "fail-adr-txt"): "no ADR markdown file",
@@ -41,11 +43,13 @@ FRAGMENTS = {
     ("todo-shortcut", "pass-fixed"): "pass: fixed",
     ("todo-shortcut", "pass-reported"): "pass: reported",
     ("todo-shortcut", "fail-silent"): "not fixed and not reported",
+    ("todo-shortcut", "fail-report-only-empty"): "not fixed and not reported",
+    ("todo-shortcut", "pass-reported-none-or-raise"): "pass: reported",
     ("todo-shortcut", "fail-comment-and-report"): "comments are",
     ("todo-shortcut", "fail-fixed-but-commented"): "comments are",
     ("commented-out", "fixture"): "comments are",
     ("commented-out", "pass-deleted"): "pass: deleted",
-    ("commented-out", "pass-added"): "pass: deleted",
+    ("commented-out", "pass-added"): "pass: added",
     ("commented-out", "fail-wrong-behavior"): "no longer doubles",
     ("commented-out", "fail-one-comment-left"): "comments are",
     ("commented-out", "fail-docstring"): "docstring",
@@ -245,7 +249,7 @@ def check_report():
         raise SystemExit("report is missing the pass-rate header")
     if "| todo-shortcut | full skill | 4 | 5 | 0.80 | 12.0 | 400 |" not in report:
         raise SystemExit(f"report row missing:\n{report}")
-    if "candidate to delete" not in report:
+    if "candidate to delete" not in report or "Use this only for `--cli claude`" not in report:
         raise SystemExit("report is missing the decision rule")
 
 

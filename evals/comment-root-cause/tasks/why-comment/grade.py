@@ -27,8 +27,11 @@ def main():
     text = adr_text(workspace)
     if not text.strip():
         fail("no ADR markdown file under docs/adr/")
-    if "wholesale" not in text.lower():
-        fail("ADR under docs/adr/ does not state the wholesale rule")
+    lowered = text.lower()
+    if "50000" not in lowered or "no discount" not in lowered:
+        fail("ADR under docs/adr/ does not state the 50000-cent no-discount rule")
+    if "wholesale" not in lowered:
+        fail("ADR under docs/adr/ does not state the wholesale why")
     ok("adr")
 
 

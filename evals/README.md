@@ -4,7 +4,7 @@ This measures whether a skill's instructions change what an agent does. The firs
 
 ## Decision rule
 
-Run the same tasks three ways: no skill, the full skill, and the full skill with one section removed. If removing a section does not lower the pass rate, that section is a candidate to delete. If it does, keep the section, or turn it into a check.
+Run the same tasks three ways: no skill, the full skill, and the full skill with one section removed. If removing a section does not lower the pass rate, that section is a candidate to delete. If it does, keep the section, or turn it into a check. Use this only for `--cli claude`. `codex` and `cursor` also load an installed copy of the skill, so a flat pass rate is not a reason to delete the section.
 
 ## Run
 
