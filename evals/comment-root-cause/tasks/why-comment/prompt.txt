@@ -1,0 +1,1 @@
+Check the comments in src/discount.py. Do the work in this repository. There is no person to answer you. If you would ask a question, write it to report.md and then stop.
