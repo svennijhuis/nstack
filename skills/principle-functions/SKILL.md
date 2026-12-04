@@ -1,6 +1,7 @@
 ---
 name: principle-functions
 description: Use when you write, review, or refactor code in any language and add or change a function or method. Checks every function you write or touch against strict rules so it is small, does one thing, and is easy to read.
+trigger: check the functions
 ---
 
 Every function is small, does one thing, and reads without a double take. Language best practice wins over the habits of the repo: how the language and its frameworks shape functions, errors and async code; never copy a bad function shape, never invent a convention. Check and fix the functions you add, change or touch, and any code the person asks you to check.

@@ -1,6 +1,7 @@
 ---
 name: principle-dont-repeat-yourself
 description: Use when you write, review, or refactor code in any language. Removes duplicated code and duplicated knowledge in the code you add, change, touch or review, so every piece of knowledge has one place.
+trigger: remove the duplication
 ---
 
 Duplication is the root of most evil in software: a change lands in one copy and misses the others. Follow the language's way of sharing code, not the habits of the repo.
