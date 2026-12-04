@@ -15,7 +15,7 @@ nstack skills call skills that live in other repos. This skill reads the list of
 
 **Copy the folder whole.** Install every file in the skill's folder, not only `SKILL.md`. Leave the copied files as they are.
 
-**Write only to the local skill folder.**
+**Write only to the local skill folder.** Do not commit that folder and do not push.
 
 ## Steps
 

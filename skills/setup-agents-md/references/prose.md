@@ -1,10 +1,10 @@
 # Prose
 
-`/setup-agents-md prose` audits agent-facing prose. Start here. Detect, Create, and Update are other modes. For each sentence or rule in loaded instruction text, it asks whether a check or a skill step can hold it. It shows a plan. It writes only after a yes, on one local branch. The person pushes. In a home repo, follow [home-repo.md](home-repo.md).
+`/setup-agents-md prose` audits agent-facing prose. Start here. Detect, Create, and Update are other modes. For each sentence or rule in loaded instruction text, it asks whether a check or a skill step can hold it. It shows a plan. It writes only after a yes, on one local branch in the repo it changes. The person pushes. In a home repo, follow [home-repo.md](home-repo.md).
 
 The rules that outrank the rest in the skill apply here. Advise looks for drift in the steering file and the docs. This mode looks for loaded sentences the code could hold. A finding can show up in both. Fixing it once is enough.
 
-Outside a home repo, `prose all` and `prose <repo name>` do not apply: print the help card and stop. `prose <path>` limits the audit to that file or folder when the path exists in this repo. A word that is both a repo name and a path is the path when the path exists.
+Outside a home repo, `prose all` and `prose <repo name>` do not apply: print the help card and stop. `prose <path>` limits the audit to that file or folder. If that path does not exist, report it and stop.
 
 ## What loaded means
 
@@ -58,10 +58,10 @@ Do not call it judgment when a linter could check it. That one is a Move.
 2. **Ask the question** of each loaded sentence or rule. Read the code, the linter config, the tests, the scripts, and the hooks before you say code cannot hold it. A rule the tool already enforces is Delete.
 3. **Light pass** on on-demand text. Only default-load pointers.
 4. **Show the plan.** The table below, the drafted edits, the loaded line and word counts before, the counts the edits would reach, and every open question, numbered, the recommended answer first. Wait. Write nothing and run no project command before a yes. Rewrite a line the person wrote by hand only when a row says so.
-5. **Apply.** If the repo has uncommitted changes to tracked files, other than under `docs/design/`, stop and report it. An open design there is `tech-design`'s work in progress: leave it uncommitted. A folder that is not a git repo has no branch: say so in the plan, and on a yes write in place. Otherwise work on a new local branch `agents-md/<yyyy-mm-dd>`, with `-2`, then `-3`, when that name is taken. When the current branch starts with `agents-md/` or `home-repo/` and is not pushed, commit there. Add the checks and steps the plan names, then delete or shorten the sentences. Run a check the plan added. A failure means that check is wrong: fix it once and run it again. Commit only the files the plan names. Leave uncommitted anything a run produced that the plan did not name.
+5. **Apply.** If the repo has uncommitted changes to tracked files, other than under `docs/design/`, stop and report it. An open design there is `tech-design`'s work in progress: leave it uncommitted. A folder that is not a git repo has no branch: say so in the plan, and on a yes write in place. Otherwise work on a new local branch `agents-md/<yyyy-mm-dd>`, with `-2`, then `-3`, when that name is taken. When the current branch starts with `agents-md/` or `home-repo/` and is not pushed, commit there. Add the checks and steps the plan names. When the plan added a runnable check, run it before deleting the sentence. If it fails because its own text is wrong (a bad path, or a name the tool rejects), fix that text once and run it again. If it still fails, or it fails because the code breaks the rule, stop and report the files. Do not weaken the check and do not delete the sentence. Otherwise delete or shorten the sentences the plan names. Commit only the files the plan names. Leave uncommitted anything a run produced that the plan did not name.
 6. **Report and stop.** One outcome per plan row, the loaded line and word counts before and after, and the branch to push.
 
-Done when every loaded sentence was a row, every Move row has its check or step in the same change, and the deleted sentence is not still sitting next to that check.
+Done when every loaded sentence was classed Move, Delete, Shorten, or Keep, every Move, Delete, and Shorten row has an outcome, every Move row has its check or step in the same change, and the deleted sentence is not still sitting next to that check. A Keep is a row only when the plan shows it. When there is no Move, Delete, Shorten, or pointer, say the loaded text is already as short as the code allows, give the counts, and stop.
 
 ## Evals
 
@@ -85,4 +85,4 @@ On demand, light: docs/adr/ (12 files), docs/design/, README.md. No other defaul
 - The Sentence cell is the rule in a few words, not the whole paragraph.
 - The last cell for keep and shorten starts with why code cannot hold it.
 - Move names the file the check or step will live in.
-- With no rows and no pointer, say the loaded text is already as short as the code allows, give the counts, and stop.
+- With no Move, Delete, Shorten, or pointer, say the loaded text is already as short as the code allows, give the counts, and stop. A Keep is a row only when the plan shows it.

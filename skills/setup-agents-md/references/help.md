@@ -11,7 +11,7 @@ On `/setup-agents-md help`, print this card and stop. Change no file.
 /setup-agents-md advise all    from a home repo: audit every child repo in one table
 /setup-agents-md prose         audit loaded agent prose. proposes moves into checks or steps
 /setup-agents-md prose <repo>  from a home repo: do that in one child repo, on a branch
-/setup-agents-md prose all     from a home repo: every child repo, one plan and one yes each
+/setup-agents-md prose all     from a home repo: every child repo, one plan, one yes, and one branch each
 /setup-agents-md prose <path>  limit the audit to that file or folder
 /setup-agents-md help          this card
 ```

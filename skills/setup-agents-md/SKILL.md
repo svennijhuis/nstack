@@ -57,7 +57,10 @@ The person types `/setup-agents-md`. Read the first word after it.
 | `<repo name>` | From a home repo: run on that child repo | After approval, on a branch in that repo |
 | `all` | From a home repo: run on every child repo, one plan and one yes each | After each approval, on a branch in each repo |
 | `advise`, `advise <repo name>`, `advise all` | Audit, see [advise.md](references/advise.md) | Never |
-| `prose`, `prose <repo name>`, `prose all`, `prose <path>` | Audit loaded agent prose, see [prose.md](references/prose.md) | After approval, on one local branch |
+| `prose` | Audit this repo. See [prose.md](references/prose.md) | After approval, on one local branch |
+| `prose <repo name>` | From a home repo: that child repo | After approval, on a branch in that repo |
+| `prose all` | From a home repo: every child repo, one plan and one yes each | After each approval, on a branch in each repo |
+| `prose <path>` | Limit the audit to that file or folder | After approval, on one local branch |
 | `help` | The card, see [help.md](references/help.md) | Never |
 
 ### Detect
