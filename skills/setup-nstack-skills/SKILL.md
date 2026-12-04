@@ -1,21 +1,21 @@
 ---
 name: setup-nstack-skills
-description: Use when the user wants to set up nstack, or an nstack skill fails because a skill it calls is missing. Installs the missing external skills at the pinned commit.
+description: Use when the user wants to set up nstack, or an nstack skill fails because a skill it calls is missing.
 ---
 
 nstack skills call skills that live in other repos. This skill reads the list of those skills in [external-skills.md](external-skills.md), checks which ones are installed, and installs the missing ones at the pinned commit.
 
 ## Rules that outrank the rest
 
-**Pin to the commit.** Install only the commit in the row. Never fetch `main` or `HEAD`. A moving branch changes the skill under the person without notice.
+**Pin to the commit.** Install only the commit in the row, not a branch tip. A moving branch changes the skill under the person without notice.
 
-**Read only until the person approves.** Check and report first. Write nothing before the person approves the plan table.
+**Read only until the person approves.** Check and report first. Write after the person approves the plan table.
 
-**Never overwrite.** An installed skill that differs from the pinned commit is `differs`. Show the diff and ask. Never replace it without a yes.
+**Ask before replacing.** An installed skill that differs from the pinned commit is `differs`. Show the diff, and replace it only on a yes.
 
-**Copy the folder whole.** Install every file in the skill's folder, not only `SKILL.md`. Never edit what you copy.
+**Copy the folder whole.** Install every file in the skill's folder, not only `SKILL.md`. Leave the copied files as they are.
 
-**Never push.** This skill writes only to the local skill folder.
+**Write only to the local skill folder.**
 
 ## Steps
 

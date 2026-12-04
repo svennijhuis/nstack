@@ -15,9 +15,9 @@ A steering file loads on every request. Every line costs tokens and attention, a
 
 **Never invent a line.** Every command comes from the code: a script, the manifest, or the pipeline. The Install line may also be the restore that the project files show. Where the code has none, it comes from the person, by [Commands](#commands-by-default). Every rule comes from the person or a doc that is already there. The only fixed text is the Docs, Decisions, Terms, and Code standards sections in [templates.md](references/templates.md).
 
-**Never push.** Commit on a local branch, one per repo. The person pushes.
+**The person pushes.** Commit on a local branch, one per repo.
 
-**Ask on a conflict.** When two instructions disagree, show both and ask which one stays. Never pick one yourself.
+**Ask on a conflict.** When two instructions disagree, show both and ask which one stays.
 
 ## The words
 

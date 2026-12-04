@@ -3,9 +3,7 @@ name: setup-home-repo
 description: Use when the user wants to create, update, audit, or clean up a home repo that holds shared skills, steering files, MCP servers, and hooks for many repos.
 ---
 
-A team with many repos copies its skills, steering files, MCP servers, and hooks into each one, or hides them in the user folder where they go stale. A home repo ends that. It is one repo that holds everything the agent needs in every session, plus a pointer to every other repo and source. The agent always starts in the home repo and reaches out from there.
-
-This skill builds that repo from what the person already has, keeps it current, audits it, and cleans it up. One command does all of it: `/setup-home-repo`. It never writes a second skill to do part of its job.
+Skills, steering files, MCP servers, and hooks copied into every repo, or left in the user folder, go stale. A home repo holds them once. The agent starts there and reaches the other repos by its pointers. This skill builds that repo from what the person already has, then keeps it current.
 
 ## Rules that outrank the rest
 
@@ -15,7 +13,7 @@ This skill builds that repo from what the person already has, keeps it current, 
 
 **Secrets stay out.** Never read `.env` or any other secret file. Never write a token, key, or password into a file in the home repo or a tracked file. Config names an environment variable instead.
 
-**Never push.** Commit in the home repo, unless it is local only. In any other repo, edit only on a new local branch, one per repo. The person pushes.
+**The person pushes.** Commit in the home repo, unless it is local only. In any other repo, edit only on a new local branch, one per repo.
 
 **Work from what was found.** Never invent a component the person does not have. Never drop one because it fits no kind. It goes in the `other` row and you ask.
 

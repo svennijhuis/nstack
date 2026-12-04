@@ -1,15 +1,15 @@
 ---
 name: align-code
-description: Use when the user wants to align a codebase on one set of code standards and principles, find where the code does the same thing in different ways, and decide which way wins.
+description: Use when the user wants to align a codebase that does the same thing in more than one way, and decide which way wins.
 ---
 
-Chart one or more standards per area in `docs/align/<yyyy-mm-dd>-<name>/`, close one gap per session, end with a report, then rewrite the code one standard at a time. Align the code to the standards. Nothing more.
+One or more standards per area, in `docs/align/<yyyy-mm-dd>-<name>/`. Close one gap per session, then the report, then rewrite the code one standard at a time. Nothing past that destination.
 
 **Destination:** one or more decided standards per area, each with one exemplar, a report of the files that do not match, and the code rewritten to match.
 
 ## Rules
 
-- **Read only until aligned.** Before `aligned`, write only the align folder. Code changes only in `apply`, on a local branch, after a yes. Never push.
+- **Read only until aligned.** Before `aligned`, write only the align folder. Code changes only in `apply`, on a local branch, after a yes. The person pushes.
 - **The majority does not win.** Count each variant, then judge it by [Judging](#judging). An anti-pattern is bad even when it is everywhere.
 - **No breaking changes.** A standard never changes a public API, schema, config name, or UI, and it never changes behavior except a hang, crash, or silent failure. Any other change goes to Out of scope. When a standard uses that exception, write `bug fix: <the wrong behavior>` in the gap's `answer or source` column.
 - **Comments follow `comment-root-cause`.** See [comments.md](references/comments.md).
@@ -63,7 +63,7 @@ A gap's name is its question. **Claim** a gap by setting `owner` first. The **fr
 
 ## Judging
 
-Every verdict cites a source: a `codebase-design` term, a smell from the `code-review` baseline, [comments.md](references/comments.md), or a section of the language's or framework's official guide. No source: call `research`, or ask the person. Never judge without one.
+Every verdict cites a source: a `codebase-design` term, a smell from the `code-review` baseline, [comments.md](references/comments.md), or a section of the language's or framework's official guide. No source: call `research`, or ask the person.
 
 - `good`: breaks nothing. Copy it.
 - `weak`: breaks nothing, but makes the next change harder. A naming or style variant that breaks no source is `weak`.
