@@ -126,6 +126,8 @@ python3 scripts/skills-table.py --check
 ln -sf ../../scripts/hooks/pre-commit .git/hooks/pre-commit
 ```
 
+The hook checks the files that will be committed. Stage `README.md`, `skills`, and `docs/skills` with the change.
+
 ## License
 
 MIT. See [LICENSE](LICENSE). Each skill's `NOTICE.md` names where its ideas
