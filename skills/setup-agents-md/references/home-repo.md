@@ -50,6 +50,8 @@ When the working directory is a home repo:
 3. **With nothing typed**: ask one question. "Which repo? The home repo itself, or one of: <names from the repo list>." With areas, show the names grouped by area. Recommend the child repo the person last named, or the home repo if none.
 4. **On the home repo itself**: trim only the steering text above `## Repos` in `AGENTS.md`. Never change `## Repos`, `## Sources`, `## Tools`, or `## Environment`. They belong to `setup-home-repo`. For problems there, name `/setup-home-repo advise`. The home `AGENTS.md` follows `setup-home-repo`'s layout, so the skill's defaults do not apply to it: add no Commands, Parts, Decisions, Terms, or Code standards section, no Docs section, and no code standards file, and run no command check. Then do the shipped designs, below.
 
+**`prose`.** `/setup-agents-md prose`, `prose <repo name>`, and `prose all` use this repo list the way advise does. Prose does not clone: a missing path is reported. On the home repo itself, audit loaded text above `## Repos` and leave `## Repos`, `## Sources`, `## Tools`, and `## Environment` unchanged. It does not turn shipped designs into ADRs. That stays with Create and Update.
+
 ## Running in a child repo
 
 Work as in any repo. Do not copy text from the home repo's `AGENTS.md`. The agent reads both.
