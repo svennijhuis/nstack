@@ -1,9 +1,9 @@
 ---
 name: setup-agents-md
-description: Use when the user wants to create, update, trim, or audit a repo's AGENTS.md, or set up its commands, code standards, decisions (ADRs), and glossary.
+description: Use when the user wants to create, update, trim, or audit a repo's AGENTS.md or other loaded agent instructions, or set up its commands, code standards, decisions (ADRs), and glossary.
 ---
 
-A steering file loads on every request. Every line costs tokens and attention, and a line that restates the code becomes a second source of truth that nothing keeps honest. This skill writes the smallest `AGENTS.md` that still makes the agent better, moves the rest to files the agent reads only when a task needs them, and gives decisions and terms a home in the repo they belong to.
+A steering file loads on every request. Every line costs tokens and attention, and a line that restates the code becomes a second source of truth that nothing keeps honest. This skill writes the smallest `AGENTS.md` that still makes the agent better, moves the rest to files the agent reads only when a task needs them, and gives decisions and terms a home in the repo they belong to. Loaded instructions other than the steering file are `/setup-agents-md prose`, in [prose.md](references/prose.md).
 
 ## Rules that outrank the rest
 
@@ -15,9 +15,9 @@ A steering file loads on every request. Every line costs tokens and attention, a
 
 **Never invent a line.** Every command comes from the code: a script, the manifest, or the pipeline. The Install line may also be the restore that the project files show. Where the code has none, it comes from the person, by [Commands](#commands-by-default). Every rule comes from the person or a doc that is already there. The only fixed text is the Docs, Decisions, Terms, and Code standards sections in [templates.md](references/templates.md).
 
-**Never push.** Commit on a local branch, one per repo. The person pushes.
+**The person pushes.** Commit on a local branch, one per repo.
 
-**Ask on a conflict.** When two instructions disagree, show both and ask which one stays. Never pick one yourself.
+**Ask on a conflict.** When two instructions disagree, show both and ask which one stays.
 
 ## The words
 
@@ -42,6 +42,7 @@ The **steering file** is `AGENTS.md`. Every harness in nstack reads it. A **part
 | How the code works, folder trees, deep file paths | Nowhere. Delete it. | Goes stale, misleads the agent |
 | Finished specs, PRDs, plans | Nowhere. Delete it. Git keeps it. | Describes a past intent, not the code |
 | Style rules a linter or formatter can check | The linter config, or a hook | Tools are faster, cheaper, and always right |
+| A rule a type, a test, a lint rule, a script, a hook, or a skill step can hold | That check or that step, proposed by prose | The sentence would only restate it |
 | Advice the agent already follows: "write clean code" | Nowhere | Spends the budget for nothing |
 
 [README.md](README.md) explains this table to people. You do not need to read it.
@@ -56,6 +57,10 @@ The person types `/setup-agents-md`. Read the first word after it.
 | `<repo name>` | From a home repo: run on that child repo | After approval, on a branch in that repo |
 | `all` | From a home repo: run on every child repo, one plan and one yes each | After each approval, on a branch in each repo |
 | `advise`, `advise <repo name>`, `advise all` | Audit, see [advise.md](references/advise.md) | Never |
+| `prose` | Audit this repo. See [prose.md](references/prose.md) | After approval, on one local branch |
+| `prose <repo name>` | From a home repo: that child repo | After approval, on a branch in that repo |
+| `prose all` | From a home repo: every child repo, one plan and one yes each | After each approval, on a branch in each repo |
+| `prose <path>` | Limit the audit to that file or folder | After approval, on one local branch |
 | `help` | The card, see [help.md](references/help.md) | Never |
 
 ### Detect
@@ -142,6 +147,7 @@ While a design is open, the root file may carry one line: `Designs in progress: 
 
 Say so before you build.
 
-- The steering file is already short, true, and free of conflicts. Say so and stop.
+- The steering file is already short, true, and free of conflicts. Say so and stop. When the question is about other loaded instructions, that is `prose`.
 - The person wants a style guide enforced. Point at the linter or a hook, not at `AGENTS.md`.
+- The person wants a blinded eval of instruction text. Prose names kept lines to leave out of an eval the repo already has. It does not run the eval.
 - The repo is a home repo and the person wants its pointers changed. That is `/setup-home-repo`.

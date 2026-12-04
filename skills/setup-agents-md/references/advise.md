@@ -1,6 +1,6 @@
 # Advise
 
-`/setup-agents-md advise` audits the steering file and the docs around it, and says what to fix. It reads. It never writes, never runs a project command, never clones, and never opens a secret file. In a home repo it asks which repo first, as in [home-repo.md](home-repo.md). With `all` it audits every repo in the repo list of that file and prints one table with the repo as the first column.
+`/setup-agents-md advise` audits the steering file and the docs around it, and says what to fix. It reads. It never writes, never runs a project command, never clones, and never opens a secret file. In a home repo it asks which repo first, as in [home-repo.md](home-repo.md). With `all` it audits every repo in the repo list of that file and prints one table with the repo as the first column. Skills, always-applied rules, and other loaded instruction text are `/setup-agents-md prose`.
 
 ## Steps
 

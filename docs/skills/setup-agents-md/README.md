@@ -17,6 +17,7 @@ How to handle docs in a repo an agent works in. The first five chapters follow M
 8. [Home repo or repo](#8-home-repo-or-repo)
 9. [With the other nstack skills](#9-with-the-other-nstack-skills)
 10. [Commands](#10-commands)
+11. [Loaded prose](#11-loaded-prose)
 
 ---
 
@@ -180,6 +181,7 @@ setup-agents-md <repo>   a lean AGENTS.md, code standards, ADRs, glossary, on th
 tech-design              one repo: start it there. Several repos: start it in the home repo
    ↓ build
 setup-agents-md advise   now and then: reports drift and shipped designs that are not ADRs yet
+setup-agents-md prose    now and then: a loaded rule becomes a check or a step, after you approve
    ↓
 setup-agents-md          once shipped: decisions → ADRs, design folder → offered for deletion
 ```
@@ -198,7 +200,32 @@ Each skill works without the others.
 /setup-agents-md all           from a home repo: every child repo, one plan and one yes each
 /setup-agents-md advise        audit the steering file, docs, and decisions. changes nothing
 /setup-agents-md advise all    from a home repo: audit every child repo in one table
+/setup-agents-md prose         audit loaded agent prose. proposes moves into checks or steps
+/setup-agents-md prose <repo>  from a home repo: do that in one child repo, on a branch
+/setup-agents-md prose all     from a home repo: every child repo, one plan, one yes, and one branch each
+/setup-agents-md prose <path>  limit the audit to that file or folder
 /setup-agents-md help          this card
 ```
 
 Nothing is written or run before you approve the plan. Nothing is pushed.
+
+## 11. Loaded prose
+
+`/setup-agents-md` keeps `AGENTS.md` to what the code cannot say. `comment-root-cause` does that for comments. The gap is the rest of the text an agent loads: skill descriptions, the body of a `SKILL.md` once that skill runs, and rules that apply on every request.
+
+`/setup-agents-md prose` asks, for each of those sentences: can this become a type, a test, a lint rule, a script, a hook, or a step in a skill the repo already runs? If yes, the plan moves it there and deletes the sentence. The sentence does not stay beside the check. If the code, the config, or the same file already holds the sentence, delete it and add nothing. If no, the plan keeps it, shortens it when words are only repeating it, and says why code cannot hold it.
+
+It is strict on text the agent already has, and light on text the agent opens only when a task needs it:
+
+| Text | How hard the audit is |
+| --- | --- |
+| Loaded: `AGENTS.md`, `CLAUDE.md`, always-applied rules, skill descriptions, `SKILL.md` bodies | Every sentence |
+| On demand: `docs/adr/`, `docs/design/`, READMEs, topic files, and a skill reference that only some steps open | Only when a loaded line makes the agent open them on every task |
+
+A reference the skill reads on every run, before any mode, counts as loaded.
+
+ADRs stay the place for why. The audit does not propose to delete one or to turn its why into code. It flags an ADR only when something loaded tells the agent to read them all up front. "Read the ADR for the thing you are changing" is a normal pointer.
+
+It reports and proposes. On a yes it writes on one local branch in that repo. `prose all` does that once per repo. It does not push. It does not run a blinded eval. When the repo already has evals, the report names kept lines worth leaving out of one run, and you run that.
+
+The idea is poteto's: unstructured text in the repo can hurt the model, and a rule that can live in code should move there. See the [notice](NOTICE.md).

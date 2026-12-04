@@ -9,7 +9,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 |---|---|---|
 | `tech-design` | "tech design" | Charts a technical design as a shared map, finds every gap, and closes them one per session until a developer or an agent can build from it without guessing. |
 | `setup-home-repo` | "set up a home repo" | Creates, updates, audits, and cleans up one repo that holds your shared skills, steering files, MCP servers, and hooks. Local only or git, and how it hands over to `setup-agents-md`: [README](docs/skills/setup-home-repo/README.md). |
-| `setup-agents-md` | "set up AGENTS.md" | Creates, trims, and audits a repo's `AGENTS.md`, keeps only what the code cannot say, and puts decisions (ADRs) and the glossary in the repo they belong to. What goes in the docs and what does not: [README](docs/skills/setup-agents-md/README.md). |
+| `setup-agents-md` | "set up AGENTS.md" | Creates, trims, and audits a repo's `AGENTS.md`, keeps only what the code cannot say, and puts decisions (ADRs) and the glossary in the repo they belong to. `/setup-agents-md prose` asks the same of every loaded instruction. What goes in the docs and what does not: [README](docs/skills/setup-agents-md/README.md). |
 | `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](docs/skills/align-code/README.md). |
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
 | `comment-root-cause` | "check the comments" | Deletes every comment in the files a change edits, the whole file, not the rest of the repo. A comment that covers a shortcut means: fix the root cause. A business rule, a why, a decision, a constraint, or an outside fact with its source goes in an ADR in `docs/adr/`. A required license header and a required tool directive may stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
@@ -31,6 +31,7 @@ flowchart TD
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
     F <-->|a comment in a touched file| R[comment-root-cause<br/>delete it, fix the cause, why to an ADR]
     F -->|now and then| G[setup-agents-md advise<br/>reports drift and shipped designs]
+    F -->|now and then| P[setup-agents-md prose<br/>a loaded rule becomes a check or a step]
     G -->|once a feature has shipped| H[setup-agents-md<br/>shipped decisions become ADRs,<br/>the design folder is offered for deletion]
     H --> E
 ```
@@ -48,7 +49,8 @@ A design from start to shipped:
 - **Each skill works alone.** A skill calls another only when it is installed.
 - **Who owns what.** `setup-home-repo` owns the home repo and the one line in
   each child repo that points home. `setup-agents-md` owns the rest of a repo's
-  `AGENTS.md`, its ADRs, and its glossary. `tech-design` owns `docs/design/`.
+  `AGENTS.md`, its ADRs, its glossary, and the prose audit of loaded
+  instructions. `tech-design` owns `docs/design/`.
   `align-code` owns `docs/align/`.
 - **One branch per repo.** The two setup skills put every change to a repo on
   one local branch, after you approve the plan. You review and push it.

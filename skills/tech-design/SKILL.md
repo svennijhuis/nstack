@@ -1,15 +1,15 @@
 ---
 name: tech-design
-description: Use when the user wants to write, continue, review, or finish a technical design or design doc for a feature, API, integration, or data change.
+description: Use when the user wants to write, continue, review, or finish a technical design for a feature, API, integration, or data change.
 ---
 
 A technical design developers can build is too big for one session, and most of what it needs is not known yet. This skill charts that design as a shared map at `docs/design/<yyyy-mm-dd>-<name>/`, finds every gap, and closes them one per session until a developer or an agent can build from the design without guessing.
 
-Name the destination first. The destination is that design. It fixes the scope of every gap.
+Name the destination first: the design itself. It fixes the scope of every gap.
 
 ## Two rules that outrank the rest
 
-**An unknown is a gap. Never write it as an assumption.** When the design needs a fact or a decision and no source gives it, add a row to `gaps.md`. Do not fill it with a default, a guess, or wording that reads the same under two answers.
+**An unknown is a gap.** When the design needs a fact or a decision and no source gives it, add a row to `gaps.md`. A default, a guess, or wording that reads the same under two answers does not fill that row.
 
 **An outside system opens its gaps at once.** The moment a system, source, or vendor outside this codebase is named, add its row to Dependencies and one gap per empty field: owner, access, credentials, environments, contract, limits, change notice, proof. See [dependency-contract.md](references/dependency-contract.md). How to connect and how to authenticate are never left for the builder to find out.
 

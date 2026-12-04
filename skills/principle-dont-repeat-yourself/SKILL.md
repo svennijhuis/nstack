@@ -1,13 +1,13 @@
 ---
 name: principle-dont-repeat-yourself
-description: Use when you write, review, or refactor code in any language. Removes duplicated code and duplicated knowledge in the code you add, change, touch or review, so every piece of knowledge has one place.
+description: Use when you write, review, or refactor code in any language and the code you add, change, touch, or review repeats knowledge.
 ---
 
-Duplication is the root of most evil in software: a change lands in one copy and misses the others. Follow the language's way of sharing code, not the habits of the repo.
+A change that lands in one copy and misses the others is the failure this skill stops. Follow the language's way of sharing code, not the habits of the repo.
 
 ## Rules
 
-1. **One place.** Every piece of knowledge (rule, calculation, constant, format, mapping, decision) lives in one authoritative place. Everything else refers to it. This holds across code, config, schemas, tests and docs: generate one from the other or point to it.
+1. **One place.** Every piece of knowledge (rule, calculation, constant, format, mapping, decision) lives in one authoritative place. Across code, config, schemas, tests, and docs, generate the other copies from it or point at it.
 2. **Never copy.** Search the repo for the one place first. Use it, or change it so it fits both uses. When you find only copies, make one place and point every copy in the code you add, change or touch at it. Other copies follow workflow step 3. Never copy code and tweak it.
 3. **Know the kinds.** Identical code, near-identical code, the same algorithm on other data, repeated conditionals on the same kind, the same business rule in several places, parallel structures that change together.
 4. **Remove, do not report.** Extract a function or type, move shared logic to its one owner, decide a repeated conditional in one place, put a repeated rule, limit, format or mapping in one named place, or generate parallel structures from one source. Delete the replaced copies in the same change.
