@@ -5,17 +5,19 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 
 ## Skills
 
+<!-- skills-table:start -->
 | Skill | Say | What it does |
 |---|---|---|
-| `tech-design` | "tech design" | Charts a technical design as a shared map, finds every gap, and closes them one per session until a developer or an agent can build from it without guessing. |
-| `setup-home-repo` | "set up a home repo" | Creates, updates, audits, and cleans up one repo that holds your shared skills, steering files, MCP servers, and hooks. Local only or git, and how it hands over to `setup-agents-md`: [README](docs/skills/setup-home-repo/README.md). |
-| `setup-agents-md` | "set up AGENTS.md" | Creates, trims, and audits a repo's `AGENTS.md`, keeps only what the code cannot say, and puts decisions (ADRs) and the glossary in the repo they belong to. What goes in the docs and what does not: [README](docs/skills/setup-agents-md/README.md). |
-| `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](docs/skills/align-code/README.md). |
-| `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
-| `comment-root-cause` | "check the comments" | Deletes every comment in the files a change edits, the whole file, not the rest of the repo. A comment that covers a shortcut means: fix the root cause. A business rule, a why, a decision, a constraint, or an outside fact with its source goes in an ADR in `docs/adr/`. A required license header and a required tool directive may stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
-| `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, errors the language's way. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
-| `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. For a function, the name and its arguments together show the intent of each argument and the order they go in. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
-| `principle-dont-repeat-yourself` | "remove the duplication" | Removes duplicated code and knowledge in the code you add, change or touch, so every piece of knowledge has one place. Copies elsewhere are listed: [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
+| `align-code` | "align the code" | Use when the user wants to align a codebase on one set of code standards and principles, find where the code does the same thing in different ways, and decide which way wins. [README](docs/skills/align-code/README.md). |
+| `comment-root-cause` | "check the comments" | Use when you write a code comment, a TODO or HACK, or a lint or type suppression, or when the user asks to check the comments in a path. Deletes every comment in the files a change edits, fixes the root cause when the comment covers a shortcut or a problem, and writes anything worth keeping as an ADR. [SKILL.md](skills/comment-root-cause/SKILL.md). |
+| `principle-dont-repeat-yourself` | "remove the duplication" | Use when you write, review, or refactor code in any language. Removes duplicated code and duplicated knowledge in the code you add, change, touch or review, so every piece of knowledge has one place. [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
+| `principle-functions` | "check the functions" | Use when you write, review, or refactor code in any language and add or change a function or method. Checks every function you write or touch against strict rules so it is small, does one thing, and is easy to read. [SKILL.md](skills/principle-functions/SKILL.md). |
+| `principle-naming` | "check the names" | Use when you write, review, or refactor code in any language and add or change a name for a variable, function, class, constant, or file. Checks every new name against naming rules so it shows its intent. [SKILL.md](skills/principle-naming/SKILL.md). |
+| `setup-agents-md` | "set up AGENTS.md" | Use when the user wants to create, update, trim, or audit a repo's AGENTS.md, or set up its commands, code standards, decisions (ADRs), and glossary. [README](docs/skills/setup-agents-md/README.md). |
+| `setup-home-repo` | "set up a home repo" | Use when the user wants to create, update, audit, or clean up a home repo that holds shared skills, steering files, MCP servers, and hooks for many repos. [README](docs/skills/setup-home-repo/README.md). |
+| `setup-nstack-skills` | "set up nstack" | Use when the user wants to set up nstack, or an nstack skill fails because a skill it calls is missing. Installs the missing external skills at the pinned commit. [SKILL.md](skills/setup-nstack-skills/SKILL.md). |
+| `tech-design` | "tech design" | Use when the user wants to write, continue, review, or finish a technical design or design doc for a feature, API, integration, or data change. [SKILL.md](skills/tech-design/SKILL.md). |
+<!-- skills-table:end -->
 
 ## How they work together
 
@@ -108,6 +110,23 @@ it, after you approve the plan.
 These are starting points. Edit them. Put personal settings in your
 user-level instructions file or in a repo's `AGENTS.md`, so you can update the
 skills without losing them.
+
+## Skills table
+
+The skills table is generated from each `skills/*/SKILL.md` frontmatter. `description` is the text. `trigger` is the Say phrase. With no `trigger`, a `Say "..."` line in that skill is the phrase. Rows are in name order. The link is `docs/skills/<name>/README.md` when that file exists, and `skills/<name>/SKILL.md` otherwise.
+
+```bash
+python3 scripts/skills-table.py
+python3 scripts/skills-table.py --check
+```
+
+`--check` exits non-zero when the table is stale. To run that check before each commit:
+
+```bash
+ln -sf ../../scripts/hooks/pre-commit .git/hooks/pre-commit
+```
+
+The hook checks the files that will be committed. Stage `README.md`, `skills`, and `docs/skills` with the change.
 
 ## License
 

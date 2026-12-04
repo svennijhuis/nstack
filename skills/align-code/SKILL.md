@@ -1,6 +1,7 @@
 ---
 name: align-code
 description: Use when the user wants to align a codebase on one set of code standards and principles, find where the code does the same thing in different ways, and decide which way wins.
+trigger: align the code
 ---
 
 Chart one or more standards per area in `docs/align/<yyyy-mm-dd>-<name>/`, close one gap per session, end with a report, then rewrite the code one standard at a time. Align the code to the standards. Nothing more.

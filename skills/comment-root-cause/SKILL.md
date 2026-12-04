@@ -1,6 +1,7 @@
 ---
 name: comment-root-cause
 description: Use when you write a code comment, a TODO or HACK, or a lint or type suppression, or when the user asks to check the comments in a path. Deletes every comment in the files a change edits, fixes the root cause when the comment covers a shortcut or a problem, and writes anything worth keeping as an ADR.
+trigger: check the comments
 ---
 
 When you write a comment, ask two questions:

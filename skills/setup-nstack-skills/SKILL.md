@@ -1,6 +1,7 @@
 ---
 name: setup-nstack-skills
 description: Use when the user wants to set up nstack, or an nstack skill fails because a skill it calls is missing. Installs the missing external skills at the pinned commit.
+trigger: set up nstack
 ---
 
 nstack skills call skills that live in other repos. This skill reads the list of those skills in [external-skills.md](external-skills.md), checks which ones are installed, and installs the missing ones at the pinned commit.
