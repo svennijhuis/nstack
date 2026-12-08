@@ -1,6 +1,6 @@
 ---
 name: principle-naming
-description: Use when you add or rename a variable, parameter, field, property, function, class, type, constant, or file in source code or tests, or when the user asks to check the names in a path. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Edits that add no new name do not need it. Checks every new name against naming rules so it shows its intent.
+description: Use when you add or rename a variable, parameter, field, property, function, method, class, type, constant, or file in source code or tests, or when the user asks to check the names in a path. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Edits that add no new name do not need it. Checks every new name against naming rules so it shows its intent.
 ---
 
 Before you add a name, stop and check it against the rules below. Language best practice wins: casing (`snake_case`, `camelCase`, `PascalCase`), suffixes such as `Async`, and the usual names of the language and its frameworks. Existing code does not override it. Do not copy a bad name from the repo. Never invent a new convention.
