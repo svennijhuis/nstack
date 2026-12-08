@@ -1,6 +1,6 @@
 ---
 name: principle-dont-repeat-yourself
-description: Use when you add logic, a rule, a constant, a format or a mapping to source code or tests that may already exist in the repo, when you copy code, or when the user asks to remove the duplication in a path. Not for aligning a whole codebase on one standard. A one-line fix that adds no new rule, constant or mapping does not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Removes duplicated code and duplicated knowledge in the code you add, change or touch, so every piece of knowledge has one place.
+description: Use when you add logic, a rule, a constant, a format or a mapping to source code or tests that may already exist in the repo, when you copy code, or when the user asks to remove the duplication in a path. Not for aligning a whole codebase on one standard. A small edit that adds no new rule, constant or mapping (a one-line fix, a guard clause) does not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Removes duplicated code and duplicated knowledge in the code you add, change or touch, so every piece of knowledge has one place.
 ---
 
 Duplication is the root of most evil in software: a change lands in one copy and misses the others. Follow the language's way of sharing code, not the habits of the repo.
