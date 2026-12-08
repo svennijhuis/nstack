@@ -1,6 +1,6 @@
 ---
 name: principle-dont-repeat-yourself
-description: Use when you write, review, or refactor code in any language. Removes duplicated code and duplicated knowledge in the code you add, change, touch or review, so every piece of knowledge has one place.
+description: Use when you add a rule, a constant, a format, a mapping, or more than three lines of logic to source code or tests, when you copy code, or when the user asks to remove the duplication in a path. Not for aligning a whole codebase on one standard. A one-line fix or a guard clause does not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Removes duplicated code and duplicated knowledge in the code you add, change or touch, so every piece of knowledge has one place.
 ---
 
 Duplication is the root of most evil in software: a change lands in one copy and misses the others. Follow the language's way of sharing code, not the habits of the repo.
@@ -19,5 +19,5 @@ Duplication is the root of most evil in software: a change lands in one copy and
 
 1. Before you write, search for the one place (rule 2). When the repo has a duplicate detector, run it on the code you touch.
 2. After you write, and on code you are asked to review, check new, changed, touched and reviewed code against rules 3, 5 and 6, and remove what you find. Do not ask, public code too. Update every caller in the repo in the same change.
-3. Leave and list: copies outside the code you add, change, touch or review, and any change that would break code outside the repo (a published package, an external contract).
+3. Leave and list copies outside the code you add, change, touch or review. Leave and list in your summary a change that would break code outside the repo, or that needs code you cannot see or may not edit. Code outside the repo counts only when the repo is published (a package manifest set up for publishing, a release config, or `AGENTS.md` says so) or the code is an external contract (a public API, a serialized format).
 4. Summary: what you merged and where its one place is, what you left and why.
