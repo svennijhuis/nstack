@@ -7,7 +7,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 
 | Skill | Say | What it does |
 |---|---|---|
-| `tech-design` | "tech design" | Charts a technical design as a shared map, finds every gap, and closes them one per session until a developer or an agent can build from it without guessing. |
+| `tech-design` | "tech design" | Charts a technical design as a shared map, finds every gap, claims one per session, and closes any other `open` or `waiting-on-input` gap whose outcome that answer states in full, until a developer or an agent can build from it without guessing. |
 | `setup-home-repo` | "set up a home repo" | Creates, updates, audits, and cleans up one repo that holds your shared skills, steering files, MCP servers, and hooks. Local only or git, and how it hands over to `setup-agents-md`: [README](docs/skills/setup-home-repo/README.md). |
 | `setup-agents-md` | "set up AGENTS.md" | Creates, trims, and audits a repo's `AGENTS.md`, keeps only what the code cannot say, and puts decisions (ADRs) and the glossary in the repo they belong to. What goes in the docs and what does not: [README](docs/skills/setup-agents-md/README.md). |
 | `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](docs/skills/align-code/README.md). |
@@ -16,6 +16,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, error handling in its own function. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
 | `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. For a function, the name and its arguments together show the intent of each argument and the order they go in. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
 | `principle-dont-repeat-yourself` | "remove the duplication" | Removes duplicated code and knowledge in the code you add, change or touch, so every piece of knowledge has one place. Copies elsewhere are listed: [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
+| `principle-data-abstraction` | "check the type design" | Checks every type you write or touch: an object hides its data behind behavior, a data structure only holds data, never a hybrid of both. No getters and setters by reflex, no call chains through other objects, no business logic in data transfer types or active records. Works in any language and follows that language's best practice: [SKILL.md](skills/principle-data-abstraction/SKILL.md). |
 | `principle-error-handling` | "check the error handling" | Checks every error path you add, change or touch: exceptions rather than return codes, try-catch-finally first, context with each exception, exception classes defined for the caller, the special case pattern, no null returned or passed. Any language: [SKILL.md](skills/principle-error-handling/SKILL.md). |
 
 ## How they work together
@@ -39,9 +40,9 @@ flowchart TD
 A design from start to shipped:
 
 1. `/tech-design new <name>` charts the design and lists its gaps.
-2. `/tech-design <name>` closes one gap per session.
-3. `/tech-design <name> ready` runs the gate and writes the tickets.
-4. `/tech-design <name> committed` records the sign-off. Builders start.
+2. `/tech-design <name>` claims one gap per session, and closes any other `open` or `waiting-on-input` gap whose outcome that answer states in full. `/tech-design <name> batch` claims and closes every answered frontier grilling gap in that turn.
+3. `/tech-design <name> ready` runs the gate. The design goes to its approvers for review. A rejected design goes back to discussion.
+4. `/tech-design <name> approved` records the sign-off. Builders start.
 5. After the feature ships, `/setup-agents-md` in the repo that holds the
    design asks if it shipped, turns its decisions into ADRs, and offers to
    delete the folder.
