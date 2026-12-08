@@ -3,7 +3,7 @@ name: principle-error-handling
 description: Use when you write, review, or refactor code in any language and add or change error handling, an exception, a try-catch, or code that returns or passes null. Checks every error path you write or touch so it uses exceptions rather than return codes, defines its scope with try-catch-finally, gives each exception enough context, defines exception classes for the caller, uses the special case pattern, and never returns or passes null.
 ---
 
-Error handling decides what a caller can expect when something fails. Before you write code that can fail, stop and check it against the rules below. Language best practice wins: how the language and its frameworks raise, catch and report errors. Existing code does not override it. Do not copy a bad error-handling shape from the repo. Never invent a new convention.
+Error handling decides what a caller can expect when something fails. Before you write code that can fail, stop and check it against the rules below. Language best practice wins for how exceptions, handlers and cleanup are written. It does not replace exceptions with return codes or error flags (rule 1). Existing code does not override it. Do not copy a bad error-handling shape from the repo. Never invent a new convention.
 
 Check the error handling you add or change, the code that calls it, and the error handling in the code you touch (Workflow step 4). When the person asks you to check the error handling in some code, fix it the same way.
 
@@ -24,5 +24,5 @@ Check the error handling you add or change, the code that calls it, and the erro
 2. Write the try-catch-finally statement first (rule 2). Then use TDD to build the rest of the logic (rule 3).
 3. After you write, read every new or changed error path against the rules and fix every one that breaks a rule. Do the fix in the code; do not only report that it could be fixed. Replace return codes and error flags with exceptions, add context to exceptions, translate third-party exceptions into one type, replace returned null and passed null, and use a special case object where the client deals with exceptional behavior.
 4. When you touch code and see error handling that breaks a rule, fix it: leave the code you touch cleaner than you found it. Fix it right away, public code too: do not ask, apply the rules. In the same change, update every caller in the repo. Do not change any other code you do not touch. Only when a change would break code outside the repo (a published package, an external contract), leave it and list it in your summary.
-5. Run the repo's tests after every step and keep them passing, including the tests that force the exceptions (rule 3). When the repo has no tests, do not add a test framework: run the checks the repo has (build, type check, lint) and say in your summary that no tests ran.
+5. Run the tests after every step, including the tests that force the exceptions (rule 3), and keep them passing. When the repo has no tests, say in your summary that no tests ran.
 6. End with a summary that lists each error path you changed and what you changed in it, and what you left with the file and the reason.
