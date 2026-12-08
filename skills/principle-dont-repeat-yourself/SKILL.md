@@ -19,5 +19,5 @@ Duplication is the root of most evil in software: a change lands in one copy and
 
 1. Before you write, search for the one place (rule 2). When the repo has a duplicate detector, run it on the code you touch.
 2. After you write, and on code you are asked to review, check new, changed, touched and reviewed code against rules 3, 5 and 6, and remove what you find. Do not ask, public code too. Update every caller in the repo in the same change.
-3. Leave and list: copies outside the code you add, change, touch or review, and any change that would break code outside the repo (a published package, an external contract).
+3. Leave and list: copies outside the code you add, change, touch or review, any change that would break code outside the repo (a published package, an external contract), a change whose callers you cannot see or may not edit, and one where you cannot tell whether code outside the repo uses it.
 4. Summary: what you merged and where its one place is, what you left and why.
