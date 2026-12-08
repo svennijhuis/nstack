@@ -1,6 +1,6 @@
 ---
 name: principle-data-abstraction
-description: Apply when writing, changing, refactoring, or reviewing classes, types, records, structs, or interfaces in source code. Checks every type you write or touch so it is either an object that hides its data behind behavior or a data structure that only holds data, never both. Do not use for status or admin work (pipeline runs, build or deploy status, ticket or repo admin).
+description: Use when you write, review, or refactor code in any language and add or change a class, type, record, struct, or interface. Checks every type you write or touch so it is either an object that hides its data behind behavior or a data structure that only holds data, never both.
 ---
 
 A type that shows how it stores its data ties every caller to that storage: change the storage and every caller breaks. Before you add a type, stop and check it against the rules below. Language best practice wins: how the language and its frameworks shape objects, records, structs, properties, interfaces, and access modifiers. Existing code does not override it. Do not copy a bad type shape from the repo. Never invent a new convention.
