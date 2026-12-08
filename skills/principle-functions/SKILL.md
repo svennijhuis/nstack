@@ -1,6 +1,6 @@
 ---
 name: principle-functions
-description: Use when you add a function or method, or change the body or signature of one, in source code or tests, or when the user asks to check the functions in a path. A one-line change, a guard clause, a type annotation, a rename, or another edit of a few lines that adds no other branch, loop, function or parameter does not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Checks every function you add, change or touch against strict rules so it is small, does one thing, and is easy to read.
+description: Use when you add a function or method, or change the body or signature of one, in source code or tests, or when the user asks to check the functions in a path. A one-line change, a guard clause, a type annotation, a rename, or another edit of at most three lines that adds no other branch, loop, function or parameter does not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Checks every function you add, change or touch against strict rules so it is small, does one thing, and is easy to read.
 ---
 
 Every function is small, does one thing, and reads without a double take. Language best practice wins over the habits of the repo: how the language and its frameworks shape functions, errors and async code; never copy a bad function shape, never invent a convention. Check and fix the functions you add, change or touch, and any code the person asks you to check.
