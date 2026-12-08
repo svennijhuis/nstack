@@ -16,6 +16,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, errors the language's way. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
 | `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. For a function, the name and its arguments together show the intent of each argument and the order they go in. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
 | `principle-dont-repeat-yourself` | "remove the duplication" | Removes duplicated code and knowledge in the code you add, change or touch, so every piece of knowledge has one place. Copies elsewhere are listed: [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
+| `principle-error-handling` | "check the error handling" | Checks every error path you write or touch: exceptions rather than return codes, try-catch-finally first, context with each exception, exception classes defined for the caller, the special case pattern, no null returned or passed. Any language: [SKILL.md](skills/principle-error-handling/SKILL.md). |
 
 ## How they work together
 
