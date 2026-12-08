@@ -1,6 +1,6 @@
 ---
 name: principle-functions
-description: Use when you add a function or method, or change the body or signature of one, in source code or tests, or when the user asks to check the functions in a path. A one-line fix or a local rename that leaves a function's shape as it is does not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Checks every function you add, change or touch against strict rules so it is small, does one thing, and is easy to read.
+description: Use when you add a function or method, or change the body or signature of one, in source code or tests, or when the user asks to check the functions in a path. A small fix that leaves a function's shape as it is (a one-line change, a guard clause) or a local rename does not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Checks every function you add, change or touch against strict rules so it is small, does one thing, and is easy to read.
 ---
 
 Every function is small, does one thing, and reads without a double take. Language best practice wins over the habits of the repo: how the language and its frameworks shape functions, errors and async code; never copy a bad function shape, never invent a convention. Check and fix the functions you add, change or touch, and any code the person asks you to check.
@@ -20,6 +20,6 @@ Every function is small, does one thing, and reads without a double take. Langua
 ## Workflow
 
 1. At each new function, ask: does it do one thing, and would a new teammate understand it without reading its body?
-2. After you write, check every new or changed function against the rules and split or fix it in the code; never only report. Give every new function the narrowest access the language offers (private, internal, public) that its callers need.
+2. After you write, check every new or changed function against the rules and split or fix it in the code; never only report. Give every new function the narrowest access the language offers (private, internal, public) that its callers need; a function you move keeps its access.
 3. Leave the code you touch cleaner than you found it: fix every function in it that breaks a rule right away, public ones too, without asking, and update every caller in the repo in the same change. Leave other code alone, except to move a function to a better place in the file or part you are already working in (rule 3) and update its callers. Leave and list in your summary a change that would break code outside the repo, or that needs code you cannot see or may not edit. Code outside the repo counts only when the repo is published (a package manifest set up for publishing, a release config, or `AGENTS.md` says so) or the code is an external contract (a public API, a serialized format).
 4. Refine in steps: the first draft may be long; then split out functions, change names, shrink and reorder the functions, and break out whole classes. Run the tests after every step and keep them passing. No tests: do not add a framework; run the checks the repo has and say in your summary that no tests ran.
