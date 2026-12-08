@@ -16,10 +16,6 @@ Check the types you add or change, the code that uses them, and the types in the
 5. **Data transfer types hold data only.** A data transfer object (data that crosses a boundary: a database, an API, a message, a parse result), a record, a row type, a message or a request or response type is a pure data structure: fields and the language's own construction, equality and conversion, and no business logic. An active record is a special form of data transfer object: a data structure with persistence methods, and it stays a data structure. Persistence methods are plain access (rule 2), not business behavior. Adding business-rule methods to an active record is a common mistake that makes it a hybrid (rule 3). Business rules live in separate objects that receive this data and hide their internal data, which is often instances of the active record (rule 3). Never put business rules in a data transfer type, and never treat a type that mirrors a database row as an object with business behavior.
 6. **Follow the language.** Use the language's own forms for each kind of type: records, structs, data classes, properties or plain fields for data structures, and classes, interfaces or traits with private state for objects. Give every field, accessor and method the narrowest access the language offers (private, internal, public) that its callers can use, the same way `principle-functions` Workflow step 2 does. Do not narrow access that a published package or an external contract needs.
 
-## How this works with other skills
-
-`principle-functions` decides the shape of the methods on a type, and `principle-naming` decides the names of the types, fields and methods. Follow both for every type and method this skill creates or splits, and give each split type its own file as `principle-functions` Workflow step 2 says. When the same behavior or the same data shows up in more than one type, `principle-dont-repeat-yourself` gives it one owner.
-
 ## Workflow
 
 1. At each new type, ask: is this an object or a data structure, and does a caller need to know how it stores its data to use it?
@@ -28,3 +24,7 @@ Check the types you add or change, the code that uses them, and the types in the
 4. When you touch code and see a type or a call that breaks a rule, fix it: leave the code you touch cleaner than you found it. Fix it right away, public types too: do not ask, apply the rules and split where a rule says so. In the same change, update every caller in the repo. Do not change any other code you do not touch. Only when a change would break code outside the repo (a published package, an external contract, a serialized format), leave it and list it in your summary.
 5. Run the repo's tests after every step and keep them passing. When the repo has no tests, do not add a test framework: run the checks the repo has (build, type check, lint) and say in your summary that no tests ran.
 6. End with a summary that lists each type you changed and what it is now (object or data structure), and what you left with the file and the reason.
+
+## How this works with other skills
+
+`principle-functions` decides the shape of the methods on a type, and `principle-naming` decides the names of the types, fields and methods. Follow both for every type and method this skill creates or splits, and give each split type its own file as `principle-functions` Workflow step 2 says. When the same behavior or the same data shows up in more than one type, `principle-dont-repeat-yourself` gives it one owner.
