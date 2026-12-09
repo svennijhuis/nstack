@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,32 +34,36 @@ public final class ModelCheck {
 
     private record Arrival<S>(S from, String step) {}
 
-    private record Options(Path chartFolder, int stateLimit) {}
+    private record Options(Path chartFolder, int stateLimit, int pathsPerRule, boolean verbose) {}
 
     private static final int EXIT_ALL_RULES_HOLD = 0;
     private static final int EXIT_RULE_BROKEN = 1;
     private static final int EXIT_INCOMPLETE = 2;
     private static final String NO_STUCK_STATE = "NoStuckState";
     private static final int CHART_STATE_BUDGET = 40;
-    private static final int CHART_ARROW_TARGET = 20;
+    private static final int CHART_ARROW_WARNING = 30;
 
     public static void main(String[] arguments) throws Exception {
         Options options = parseOptions(arguments);
         Spec<Object> spec = loadModel();
-        System.exit(new ModelCheck().run(spec, options));
+        System.exit(new ModelCheck(spec, options).run());
     }
 
     private static Options parseOptions(String[] arguments) {
         Path chartFolder = null;
         int stateLimit = 1_000_000;
+        int pathsPerRule = 3;
+        boolean verbose = false;
         for (int index = 0; index < arguments.length; index++) {
             switch (arguments[index]) {
                 case "--out" -> chartFolder = Path.of(arguments[++index]);
                 case "--max-states" -> stateLimit = Integer.parseInt(arguments[++index]);
+                case "--paths" -> pathsPerRule = Integer.parseInt(arguments[++index]);
+                case "--verbose" -> verbose = true;
                 default -> throw new IllegalArgumentException("unknown option: " + arguments[index]);
             }
         }
-        return new Options(chartFolder, stateLimit);
+        return new Options(chartFolder, stateLimit, pathsPerRule, verbose);
     }
 
     @SuppressWarnings("unchecked")
@@ -66,24 +71,35 @@ public final class ModelCheck {
         return (Spec<Object>) Class.forName("Model").getDeclaredConstructor().newInstance();
     }
 
-    private final Map<Object, Arrival<Object>> arrivals = new HashMap<>();
-    private final Map<String, Object> firstBreak = new LinkedHashMap<>();
+    private final Spec<Object> spec;
+    private final Options options;
+    private final Map<Object, Arrival<Object>> arrivals = new LinkedHashMap<>();
+    private final Map<String, List<Object>> pathEnds = new LinkedHashMap<>();
+    private final Map<String, Set<String>> pathEndKinds = new HashMap<>();
+    private final Map<String, Integer> brokenStateCounts = new HashMap<>();
     private final Map<Object, Set<String>> rulesBrokenIn = new HashMap<>();
     private final List<Object> initialStates = new ArrayList<>();
 
-    private int run(Spec<Object> spec, Options options) throws IOException {
-        boolean complete = explore(spec, options.stateLimit());
-        printReport(spec, complete);
+    private ModelCheck(Spec<Object> spec, Options options) {
+        this.spec = spec;
+        this.options = options;
+    }
+
+    private int run() throws IOException {
+        long startedAt = System.nanoTime();
+        boolean complete = explore();
+        long milliseconds = (System.nanoTime() - startedAt) / 1_000_000;
+        printReport(complete, milliseconds);
         if (options.chartFolder() != null) {
-            writeChart(spec, options.chartFolder());
+            writeChart(options.chartFolder());
         }
         if (!complete) {
             return EXIT_INCOMPLETE;
         }
-        return firstBreak.isEmpty() ? EXIT_ALL_RULES_HOLD : EXIT_RULE_BROKEN;
+        return pathEnds.isEmpty() ? EXIT_ALL_RULES_HOLD : EXIT_RULE_BROKEN;
     }
 
-    private boolean explore(Spec<Object> spec, int stateLimit) {
+    private boolean explore() {
         ArrayDeque<Object> queue = new ArrayDeque<>();
         for (Object state : spec.initialStates()) {
             if (arrivals.putIfAbsent(state, new Arrival<>(null, null)) == null) {
@@ -94,7 +110,7 @@ public final class ModelCheck {
         while (!queue.isEmpty()) {
             Object state = queue.poll();
             List<Step<Object>> steps = spec.nextSteps(state);
-            recordBrokenRules(spec, state);
+            recordBrokenRules(state);
             if (steps.isEmpty() && !spec.isFinished(state)) {
                 recordBreak(NO_STUCK_STATE, state);
             }
@@ -102,7 +118,7 @@ public final class ModelCheck {
                 if (arrivals.containsKey(step.to())) {
                     continue;
                 }
-                if (arrivals.size() >= stateLimit) {
+                if (arrivals.size() >= options.stateLimit()) {
                     return false;
                 }
                 arrivals.put(step.to(), new Arrival<>(state, step.label()));
@@ -112,7 +128,7 @@ public final class ModelCheck {
         return true;
     }
 
-    private void recordBrokenRules(Spec<Object> spec, Object state) {
+    private void recordBrokenRules(Object state) {
         spec.rules().forEach((rule, holds) -> {
             if (!holds.test(state)) {
                 recordBreak(rule, state);
@@ -121,41 +137,52 @@ public final class ModelCheck {
     }
 
     private void recordBreak(String rule, Object state) {
-        firstBreak.putIfAbsent(rule, state);
         rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>()).add(rule);
+        brokenStateCounts.merge(rule, 1, Integer::sum);
+        List<Object> ends = pathEnds.computeIfAbsent(rule, ignored -> new ArrayList<>());
+        Object previous = arrivals.get(state).from();
+        if (previous != null && rulesBrokenIn.getOrDefault(previous, Set.of()).contains(rule)) {
+            return;
+        }
+        String kind = arrivals.get(state).step() + " -> " + spec.chartLabel(state);
+        boolean newKind = pathEndKinds.computeIfAbsent(rule, ignored -> new HashSet<>()).add(kind);
+        if (newKind && ends.size() < options.pathsPerRule()) {
+            ends.add(state);
+        }
     }
 
-    private List<String> allRules(Spec<Object> spec) {
+    private List<String> allRules() {
         List<String> rules = new ArrayList<>(spec.rules().keySet());
         rules.add(NO_STUCK_STATE);
         return rules;
     }
 
-    private void printReport(Spec<Object> spec, boolean complete) {
-        System.out.println(arrivals.size() + " states explored.");
+    private void printReport(boolean complete, long milliseconds) {
+        System.out.println(arrivals.size() + " states explored in " + milliseconds + " ms.");
         if (!complete) {
             System.out.println("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
         }
-        for (String rule : allRules(spec)) {
-            Object broken = firstBreak.get(rule);
-            if (broken == null) {
+        for (String rule : allRules()) {
+            List<Object> ends = pathEnds.get(rule);
+            if (ends == null) {
                 System.out.println((complete ? "HOLDS   " : "UNKNOWN ") + rule);
-            } else {
-                System.out.println("BROKEN  " + rule + ", shortest path:");
-                printPath(spec, broken);
+                continue;
+            }
+            System.out.println("BROKEN  " + rule + " in " + brokenStateCounts.get(rule) + (brokenStateCounts.get(rule) == 1 ? " state." : " states.") + " Shortest path to each place it starts breaking:");
+            for (int index = 0; index < ends.size(); index++) {
+                System.out.println("  path " + (index + 1) + ":");
+                printPath(ends.get(index));
             }
         }
     }
 
-    private void printPath(Spec<Object> spec, Object last) {
-        List<String> lines = new ArrayList<>();
-        for (Object state : pathTo(last)) {
-            Arrival<Object> arrival = arrivals.get(state);
-            String how = arrival.step() == null ? "start" : arrival.step();
-            lines.add(how + "  ->  " + state + "  [" + spec.chartLabel(state) + "]");
-        }
-        for (int index = 0; index < lines.size(); index++) {
-            System.out.println("  " + (index + 1) + ". " + lines.get(index));
+    private void printPath(Object last) {
+        List<Object> path = pathTo(last);
+        for (int index = 0; index < path.size(); index++) {
+            Object state = path.get(index);
+            String step = arrivals.get(state).step();
+            String shown = options.verbose() ? spec.chartLabel(state) + "  " + state : spec.chartLabel(state);
+            System.out.println("    " + (index + 1) + ". " + (step == null ? "start" : step) + "  ->  " + shown);
         }
     }
 
@@ -167,38 +194,40 @@ public final class ModelCheck {
         return path;
     }
 
-    private Set<Object> statesToDraw(Spec<Object> spec) {
+    private Set<Object> statesToDraw() {
         Set<String> labels = new LinkedHashSet<>();
         arrivals.keySet().forEach(state -> labels.add(spec.chartLabel(state)));
         if (labels.size() <= CHART_STATE_BUDGET) {
             return arrivals.keySet();
         }
         Set<Object> onBugPaths = new LinkedHashSet<>();
-        firstBreak.values().forEach(last -> onBugPaths.addAll(pathTo(last)));
+        pathEnds.values().forEach(ends -> ends.forEach(last -> onBugPaths.addAll(pathTo(last))));
         System.out.println("Chart: " + labels.size() + " labels is over the budget of " + CHART_STATE_BUDGET
-                + ", so it draws only the bug paths. Coarsen chartLabel to see the whole flow.");
+                + (onBugPaths.isEmpty() ? ", and no rule breaks, so no chart is written." : ", so it draws only the bug paths.")
+                + " Coarsen chartLabel to draw the whole flow.");
         return onBugPaths;
     }
 
-    private void writeChart(Spec<Object> spec, Path folder) throws IOException {
-        Set<Object> drawn = statesToDraw(spec);
+    private void writeChart(Path folder) throws IOException {
+        Set<Object> drawn = statesToDraw();
+        if (drawn.isEmpty()) {
+            return;
+        }
         Map<String, String> chartIds = new LinkedHashMap<>();
-        Map<String, Set<String>> brokenByLabel = new HashMap<>();
-        Map<String, Boolean> everyStateBreaks = new HashMap<>();
-        Set<String> arrows = new LinkedHashSet<>();
-        Set<String> starts = new LinkedHashSet<>();
+        Map<String, Integer> statesPerLabel = new HashMap<>();
+        Map<String, Map<String, Integer>> breaksPerLabel = new HashMap<>();
         for (Object state : drawn) {
             String label = spec.chartLabel(state);
             chartIds.computeIfAbsent(label, ignored -> "s" + chartIds.size());
-            brokenByLabel.computeIfAbsent(label, ignored -> new LinkedHashSet<>())
-                    .addAll(rulesBrokenIn.getOrDefault(state, Set.of()));
-            everyStateBreaks.merge(label, rulesBrokenIn.containsKey(state), Boolean::logicalAnd);
+            statesPerLabel.merge(label, 1, Integer::sum);
+            Map<String, Integer> breaks = breaksPerLabel.computeIfAbsent(label, ignored -> new LinkedHashMap<>());
+            rulesBrokenIn.getOrDefault(state, Set.of()).forEach(rule -> breaks.merge(rule, 1, Integer::sum));
         }
+        Set<String> arrows = new LinkedHashSet<>();
         for (Object state : initialStates) {
-            if (!drawn.contains(state)) {
-                continue;
+            if (drawn.contains(state)) {
+                arrows.add("[*] --> " + chartIds.get(spec.chartLabel(state)));
             }
-            starts.add("[*] --> " + chartIds.get(spec.chartLabel(state)));
         }
         for (Object state : drawn) {
             String from = chartIds.get(spec.chartLabel(state));
@@ -211,21 +240,20 @@ public final class ModelCheck {
         }
         List<String> lines = new ArrayList<>(List.of("stateDiagram-v2", "classDef breaks fill:#fdd,stroke:#c00"));
         chartIds.forEach((label, id) -> {
-            Set<String> broken = brokenByLabel.get(label);
-            String verb = everyStateBreaks.get(label) ? "breaks " : "may break ";
-            String marked = broken.isEmpty() ? label : label + " (" + verb + String.join(", ", broken) + ")";
-            lines.add(id + " : " + marked);
-            if (!broken.isEmpty()) {
+            List<String> marks = new ArrayList<>();
+            breaksPerLabel.get(label).forEach((rule, count) ->
+                    marks.add((count.equals(statesPerLabel.get(label)) ? "breaks " : "may break ") + rule));
+            lines.add(id + " : " + label + (marks.isEmpty() ? "" : " (" + String.join("; ", marks) + ")"));
+            if (!marks.isEmpty()) {
                 lines.add("class " + id + " breaks");
             }
         });
-        lines.addAll(starts);
         lines.addAll(arrows);
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);
         System.out.println("Chart: " + chartIds.size() + " states, " + arrows.size() + " arrows, in " + folder.resolve("chart.mmd"));
-        if (arrows.size() > CHART_ARROW_TARGET) {
-            System.out.println("Chart: more than " + CHART_ARROW_TARGET + " arrows is hard to read. Coarsen chartLabel.");
+        if (arrows.size() > CHART_ARROW_WARNING) {
+            System.out.println("Chart: more than " + CHART_ARROW_WARNING + " arrows is hard to read. Coarsen chartLabel.");
         }
     }
 }

@@ -9,11 +9,11 @@ Check one resource at a time: the entity, not the endpoint. Its statuses are the
 
 ## Triage
 
-Always first, and cheap. Read the plan or the diff, and search the code for every other writer of the same resource: endpoints, jobs, queue consumers, caches. The first match decides:
+Always first, and cheap. Read the plan or the diff, and search the code for every other code path that writes the same resource: endpoints, jobs, queue consumers, caches. The first match decides:
 
-1. Does the change write stored state, or read a resource that other code writes? No: `skip`. This covers pure UI, static data, formatting, copy, and renames.
-2. Does it add or change a status, a concurrency path, a retry or timeout, an ordering rule, or a multi-step flow? Or does another writer touch the same fields or status? Yes: `full`. Name the other writer.
-3. Otherwise: `partial`.
+1. Does the change alter what is written to stored state, or how a resource that other code writes is read? No: `skip`. This covers pure UI, static data, formatting, copy, and renames or refactors with no behavior change.
+2. Does it add or change a status, a retry or timeout, an ordering rule, or a multi-step flow? Or does it write fields or a status that another code path also writes? Yes: `full`. Name that other code path, or say `none`.
+3. Otherwise: `partial`. This includes a new read or cache of data that other code writes.
 
 A test that already exists never lowers the level. It covers one path, not the orderings.
 
@@ -21,9 +21,9 @@ Write the result as one line: `triage: <skip|partial|full> | <resource> | <reaso
 
 ## The rules
 
-Check these by default. Add any rule the plan or the domain names.
+Check these by default. Add any rule the plan or the domain names. A default rule that cannot apply (no auth in the app, a single atomic write) is `not applicable`, with the reason.
 
-- No lost update when two writes overlap (version, ETag, or equivalent).
+- No lost update: when two writes to the same record overlap, the second does not silently discard the first (version, ETag, or equivalent).
 - Retrying the same request is safe.
 - No illegal status change.
 - A failure halfway leaves no half-written data.
@@ -36,27 +36,27 @@ No model. Check only the rules the change touches: a new create checks retry, a 
 
 ## Full
 
-The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 or newer), no network. Like TLC, it visits every reachable state breadth-first, so each broken path it prints is the shortest one.
+The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 or newer), no network. Like TLC, it visits every reachable state breadth-first, so each path it prints is the shortest one.
 
-1. Make a new scratch folder outside the repo. Write `Model.java` there: a class `Model` that implements `ModelCheck.Spec`. A state is a `record`, so two equal states count as one. Start from `references/example-model.java`.
+1. Make a new scratch folder outside the repo. Copy `references/example-model.java` into it as `Model.java`, and change it: a class `Model` that implements `ModelCheck.Spec`. A state is a `record`, so two equal states count as one. Give records `withX` helpers to copy them with one field changed.
    - `initialStates()`: the starting states.
-   - `nextSteps(state)`: every step possible from this state. Split each write into its separate steps (read, check, write), so the checker can interleave them. Model failures and retries as steps too ("the payment call times out").
-   - `rules()`: one named check per rule. If the model has no field for a rule, add the field.
-   - `isFinished(state)`: true for a correct end state. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever.
+   - `nextSteps(state)`: every step possible from this state. Split a write into its separate steps (read, check, write), so the checker can interleave them. A write that is one atomic statement or transaction (a version-checked `UPDATE`) stays one step. Model failures, timeouts, and retries as steps too ("the bank call times out").
+   - `rules()`: one named check per rule. If the model has no field for a rule, add the field. A rule that only makes sense once the flow ends checks `!isFinished(state) || ...`. Give each suspected bug its own narrow rule, so one bug does not hide another.
+   - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
    - `chartLabel(state)`: see Chart below.
-   - Two clients and small numbers: enough to break a rule, small enough to finish in seconds. Every method depends only on its arguments.
-2. Run it from the scratch folder:
+   - Size: two clients and small numbers. A retry limit of N needs N+1 clashing writers, or the give-up path is never reached. A stale read needs two reads. Read sizes with `Integer.getInteger("clients", 2)`, so a bigger run is `java -Dclients=3 ...`. Every method depends only on its arguments.
+2. Run it from the scratch folder, with the skill's real path:
 
    ```sh
-   javac -d classes <skill dir>/scripts/ModelCheck.java Model.java
+   javac -d classes /path/to/model-check/scripts/ModelCheck.java Model.java
    java -cp classes ModelCheck --out chart
    ```
 
-   Exit 0: every rule holds. Exit 1: a rule breaks, with its shortest path. Exit 2: it hit the state limit (`--max-states`, default 1,000,000), so a rule marked `UNKNOWN` is not proven: make the model smaller.
-3. Replay each shortest path against the real code, in a test or with commands, one step at a time:
-   - It reproduces: a real bug. Add a regression test beside the resource's existing tests. Do not commit it unless the person asks.
+   Exit 0: every rule holds. Exit 1: a rule breaks. Exit 2: it hit the state limit (`--max-states`, default 1,000,000), so a rule marked `UNKNOWN` is not proven: make the model smaller. For each broken rule it prints the shortest path to each place the rule starts breaking, up to 3 (`--paths N`). `--verbose` adds the full state to each line.
+3. Replay each path against the real code, one step at a time, in a test or with commands. To force an interleaving, wrap the function that does the read, and run the other client's steps inside the wrapper before it returns.
+   - It reproduces: a real bug. Add a regression test beside the resource's existing tests. It fails until the bug is fixed: say so. Do not commit it unless the person asks.
    - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
-4. Run until every broken rule is a real bug or holds.
+4. Run until every path is a real bug or the rule holds.
 
 No JDK: say so once, then do `partial` for every rule instead, and write `not model-checked` in `notes.md`.
 
@@ -66,21 +66,27 @@ If the plan has no code yet, model the plan, skip the replay, and list each brok
 
 The chart is for the person who decides whether the behavior is right. Write it in their words.
 
-- `chartLabel(state)` is what they can see or care about, such as "Paying" or "Saved, email pending". No field names. States with one label share one box. A box marked `may break` holds both states that break a rule and states that do not.
+- `chartLabel(state)` is what they can see or care about, such as "Paying" or "Saved, email pending". No field names. States with one label share one box. `breaks X` means every state in the box breaks rule X; `may break X` means only some do.
 - Label each step as the user sees it happen ("you press pay", "the bank call fails"), not the code. When a step happens only under a condition, end the label with it in brackets: "Bob saves [after Alice saved]". Two steps that end the same get the same label, so they share one arrow.
-- Aim for about 20 arrows. Give one label to states that act the same, and drop detail the reader does not need. Keep every state on a bug path, and never merge two states that break different rules: the reader must see which rule breaks where.
-- Over 40 labels, the checker draws only the bug paths. The checker goes past a broken state, so the chart shows what happens after a bug.
+- A step that stays in one box is not drawn. Split the label when the reader must see that step, such as a retry.
+- Aim for about 20 arrows; the checker warns above 30. Give one label to states that act the same, and drop detail the reader does not need. Keep every state on a bug path, and never merge two states that break different rules: the reader must see which rule breaks where.
+- Over 40 labels, the checker draws only the bug paths, or no chart when nothing breaks. The checker goes past a broken state, so the chart shows what happens after a bug.
 
 ## Output
 
-Write only to `docs/model-check/<resource>/`. Copy in from the scratch folder only:
+Docs go only in `docs/model-check/<resource>/`; regression tests go beside the resource's existing tests. Copy in from the scratch folder only:
 
 - `Model.java`: the model (`full` only).
-- `chart.mmd`: the mermaid chart the checker writes (`full` only).
-- `notes.md`: the triage line, the rules checked, what the model leaves out, each broken path with `bug`, `model fixed`, or `test planned`, and whether the model matches the code: `matches`, `plan only`, or `differs`.
+- `chart.mmd`: the mermaid chart the checker writes (`full` only, when it writes one).
+- `notes.md`, in this order:
+  - the triage line
+  - `model: matches`, `plan only`, `differs`, or `not model-checked`
+  - each rule: `holds`, `broken`, or `not applicable`, with its reason
+  - each path: the rule, its steps as the checker printed them, and `bug`, `model fixed`, or `test planned`
+  - what the model leaves out, and which give-up ends you accepted
 
 Leave `classes/` in the scratch folder.
 
 ## Hand off
 
-Show `chart.mmd` as a `mermaid` code block. Then one line per broken rule: the rule, the rule as the reader would say it, the path as the checker numbers it, and `bug`, `model fixed`, or `test planned`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.
+Show `chart.mmd` as a `mermaid` code block, if there is one. Then one line per path: the rule, the rule as the reader would say it, the steps in the reader's words, and `bug`, `model fixed`, or `test planned`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.
