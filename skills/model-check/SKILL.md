@@ -40,10 +40,11 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
 
 1. Make a new scratch folder outside the repo. Write `Model.java` there: a class `Model` that implements `ModelCheck.Spec`. A state is a `record`, so two equal states count as one. Start from `references/example-model.java`.
    - `initialStates()`: the starting states.
-   - `nextSteps(state)`: every step possible from this state, each with a label in the product's words ("Bob saves"). Split each write into its separate steps (read, check, write), so the checker can interleave them.
-   - `rules()`: one named check per rule. Never weaken one to make it pass.
-   - `chartLabel(state)`: what the reader sees or cares about, in the product's words. States with the same label share one box in the chart.
-   - Two clients and small numbers: enough to break a rule, small enough to finish in seconds.
+   - `nextSteps(state)`: every step possible from this state. Split each write into its separate steps (read, check, write), so the checker can interleave them. Model failures and retries as steps too ("the payment call times out").
+   - `rules()`: one named check per rule. If the model has no field for a rule, add the field.
+   - `isFinished(state)`: true for a correct end state. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever.
+   - `chartLabel(state)`: see Chart below.
+   - Two clients and small numbers: enough to break a rule, small enough to finish in seconds. Every method depends only on its arguments.
 2. Run it from the scratch folder:
 
    ```sh
@@ -61,12 +62,25 @@ No JDK: say so once, then do `partial` for every rule instead, and write `not mo
 
 If the plan has no code yet, model the plan, skip the replay, and list each broken path as a test to write.
 
+## Chart
+
+The chart is for the person who decides whether the behavior is right. Write it in their words.
+
+- `chartLabel(state)` is what they can see or care about, such as "Paying" or "Saved, email pending". No field names. States with one label share one box. A box marked `may break` holds both states that break a rule and states that do not.
+- Label each step as the user sees it happen ("you press pay", "the bank call fails"), not the code. When a step happens only under a condition, end the label with it in brackets: "Bob saves [after Alice saved]". Two steps that end the same get the same label, so they share one arrow.
+- Aim for about 20 arrows. Give one label to states that act the same, and drop detail the reader does not need. Keep every state on a bug path, and never merge two states that break different rules: the reader must see which rule breaks where.
+- Over 40 labels, the checker draws only the bug paths. The checker goes past a broken state, so the chart shows what happens after a bug.
+
 ## Output
 
 Write only to `docs/model-check/<resource>/`. Copy in from the scratch folder only:
 
 - `Model.java`: the model (`full` only).
-- `chart.mmd`: the mermaid chart the checker writes (`full` only). Show it to the person as a `mermaid` code block.
+- `chart.mmd`: the mermaid chart the checker writes (`full` only).
 - `notes.md`: the triage line, the rules checked, what the model leaves out, each broken path with `bug`, `model fixed`, or `test planned`, and whether the model matches the code: `matches`, `plan only`, or `differs`.
 
-Leave `classes/` in the scratch folder. If a PR is open, offer `notes.md` as its body section.
+Leave `classes/` in the scratch folder.
+
+## Hand off
+
+Show `chart.mmd` as a `mermaid` code block. Then one line per broken rule: the rule, the rule as the reader would say it, the path as the checker numbers it, and `bug`, `model fixed`, or `test planned`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.

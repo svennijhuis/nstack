@@ -49,6 +49,11 @@ public final class Model implements ModelCheck.Spec<Model.State> {
     }
 
     @Override
+    public boolean isFinished(State state) {
+        return state.alice().phase() == Phase.SAVED && state.bob().phase() == Phase.SAVED;
+    }
+
+    @Override
     public String chartLabel(State state) {
         return "Alice " + state.alice().phase() + ", Bob " + state.bob().phase();
     }
