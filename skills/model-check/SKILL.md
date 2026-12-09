@@ -1,6 +1,6 @@
 ---
 name: model-check
-description: Use when you plan or write code that creates, updates, or deletes stored state, changes a status, or runs a flow with retries, timeouts, ordering, or concurrent writes, or when the user asks to model-check a resource. Triages the change, then writes tests for the rules it touches, or models the resource in TLA+, runs TLC, and turns each broken path into a regression test.
+description: Use when you plan or write code that creates, updates, or deletes stored state, changes a status, or runs a flow with retries, timeouts, ordering, or concurrent writes, or when the user asks to model-check a resource. Triages the change, then writes tests for the rules it touches, or models the resource in Java, runs the bundled model checker, and turns each broken path into a regression test.
 ---
 
 Check one resource at a time: the entity, not the endpoint. Its statuses are the states, and its write endpoints are the steps between them. Finish one resource before you start the next.
@@ -36,15 +36,28 @@ No model. Check only the rules the change touches: a new create checks retry, a 
 
 ## Full
 
-1. Write `SPEC.tla` and `SPEC.cfg` in a new scratch folder outside the repo. Model each write as its separate steps (read, check, write), so TLC can interleave them. Use two clients and small sets: enough to break a rule, small enough to finish in seconds. Each rule is an `INVARIANT` in `SPEC.cfg`. Label states in the words the product uses.
-2. Get TLC: `tla2tools.jar` from `https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar`, sha256 `28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b`. Keep it in `~/.cache/model-check/`. Check the hash before every run.
-3. Run it from the scratch folder: `java -jar ~/.cache/model-check/tla2tools.jar -workers auto -deadlock SPEC.tla`. `-deadlock` is there because a finished flow has no next step, which is not a bug.
-4. For each broken rule, TLC prints the shortest path that breaks it. Replay that path against the real code, in a test or with commands:
-   - It reproduces: a real bug. Add a regression test beside the resource's existing tests. Do not commit it unless the person asks.
-   - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run TLC again. If you cannot show the model matches the code, stop and say so.
-5. Run until TLC finds no broken rule that the model gets wrong.
+The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 or newer), no network. Like TLC, it visits every reachable state breadth-first, so each broken path it prints is the shortest one.
 
-No Java, or the download fails: say so once, then do `partial` for every rule instead, and write `not model-checked` in `notes.md`.
+1. Make a new scratch folder outside the repo. Write `Model.java` there: a class `Model` that implements `ModelCheck.Spec`. A state is a `record`, so two equal states count as one. Start from `references/example-model.java`.
+   - `initialStates()`: the starting states.
+   - `nextSteps(state)`: every step possible from this state, each with a label in the product's words ("Bob saves"). Split each write into its separate steps (read, check, write), so the checker can interleave them.
+   - `rules()`: one named check per rule. Never weaken one to make it pass.
+   - `chartLabel(state)`: what the reader sees or cares about, in the product's words. States with the same label share one box in the chart.
+   - Two clients and small numbers: enough to break a rule, small enough to finish in seconds.
+2. Run it from the scratch folder:
+
+   ```sh
+   javac -d classes <skill dir>/scripts/ModelCheck.java Model.java
+   java -cp classes ModelCheck --out chart
+   ```
+
+   Exit 0: every rule holds. Exit 1: a rule breaks, with its shortest path. Exit 2: it hit the state limit (`--max-states`, default 1,000,000), so a rule marked `UNKNOWN` is not proven: make the model smaller.
+3. Replay each shortest path against the real code, in a test or with commands, one step at a time:
+   - It reproduces: a real bug. Add a regression test beside the resource's existing tests. Do not commit it unless the person asks.
+   - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
+4. Run until every broken rule is a real bug or holds.
+
+No JDK: say so once, then do `partial` for every rule instead, and write `not model-checked` in `notes.md`.
 
 If the plan has no code yet, model the plan, skip the replay, and list each broken path as a test to write.
 
@@ -52,8 +65,8 @@ If the plan has no code yet, model the plan, skip the replay, and list each brok
 
 Write only to `docs/model-check/<resource>/`. Copy in from the scratch folder only:
 
-- `SPEC.tla`, `SPEC.cfg`: the model (`full` only).
-- `chart.mmd`: a mermaid `stateDiagram-v2` of the statuses and steps, written by you (`full` only).
+- `Model.java`: the model (`full` only).
+- `chart.mmd`: the mermaid chart the checker writes (`full` only). Show it to the person as a `mermaid` code block.
 - `notes.md`: the triage line, the rules checked, what the model leaves out, each broken path with `bug`, `model fixed`, or `test planned`, and whether the model matches the code: `matches`, `plan only`, or `differs`.
 
-Leave TLC's trace files and `states/` folder in the scratch folder. If a PR is open, offer `notes.md` as its body section.
+Leave `classes/` in the scratch folder. If a PR is open, offer `notes.md` as its body section.
