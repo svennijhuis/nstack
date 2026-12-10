@@ -45,12 +45,12 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. A state from which no finished state can be reached breaks `CanAlwaysFinish`, such as a retry loop with no way out. A retry with no limit, where success stays possible, passes `CanAlwaysFinish`: if the code retries without a limit, that is a finding by itself. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
    - `chartLabel(state)`: see Chart below.
    - Size: two clients and small numbers, enough to break a rule. A retry limit of N needs N+1 attempts, or the give-up path is never reached: N+1 timeouts for one client on a timeout retry, N+1 clashing writers on a conflict retry. A stale read needs two reads. Read each size once into a `static final` field, such as `static final int CLIENTS = Integer.getInteger("clients", 2);`, so a bigger run is `java -Dclients=3 -cp classes ModelCheck --out chart`. Apart from those fields, every method depends only on its arguments.
-2. Check that the model covers the code, before you run it. Search the code again, not only the triage; with no code yet, check against the plan:
-   - every code path that writes the resource (endpoint, job, queue consumer, webhook, admin tool), with file and line, maps to at least one step label;
-   - every status value in the code (enum, constants, database check) is a state the model can reach;
-   - every failure the code handles (timeout, conflict, an exception it catches) is a step.
+2. Check that the model covers the code, before you run it. Search the code again, not only the triage; with no code yet, check against the plan. When you have a subagent tool, start three subagents in parallel, on the smallest model tier, one per list below. Each returns only facts with file and line, never a verdict; a result without file and line does not count. Without a subagent tool, search yourself.
+   - every code path that writes the resource (endpoint, job, queue consumer, webhook, admin tool, migration), and the fields and status each one sets;
+   - every status value in the code (enum, constants, database check), and every place that sets or compares it;
+   - every failure the code handles or can hit while writing (timeout, conflict, an exception it catches, a retry).
 
-   Anything missing: add it to the model, or list it in `notes.md` under what the model leaves out, with the reason. A missing writer is the most common reason a model passes while the code has a bug.
+   You keep the judgment: each writer maps to at least one step label, each status is a state the model can reach, each failure is a step. A subagent's finding can only add to the model, never remove from it. Anything missing: add it to the model, or list it in `notes.md` under what the model leaves out, with the reason. A missing writer is the most common reason a model passes while the code has a bug.
 3. Run it from the scratch folder, with the skill's real path:
 
    ```sh
@@ -63,6 +63,20 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    - It reproduces: a real bug. Add a regression test beside the resource's existing tests. It fails until the bug is fixed: say so. Do not commit it unless the person asks.
    - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
 5. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
+
+## Fix and check again
+
+Fix a bug only when the person or the run asks for it. Then check again:
+
+1. Fix the code. Do not change the model to match the fix yet.
+2. Run the regression test for that path: it passes now.
+3. Update `Model.java` in the scratch folder to match the fixed code, and only where the fix changed it. Redo step 2 of Full (coverage) for the files the fix touched.
+4. Run the checker again. The rule the path broke holds, or it breaks on a new path: replay that one as in step 4 of Full.
+5. Copy the updated `Model.java` and `chart.mmd` to `docs/check-state-flow/<resource>/`, and add a section to `notes.md` with each path now `fixed`.
+
+Repeat until every rule holds. In a run with no person, stop after three rounds on the same rule, and leave it `broken` in `notes.md` for a person.
+
+A later run on the same resource starts from the stored `Model.java`: copy it to a new scratch folder, redo the coverage step against the current code, and run.
 
 No JDK: say so once, follow Partial as a fallback from `full`, and write `model: no JDK` in `notes.md`.
 
@@ -87,11 +101,11 @@ On `skip`, the triage line is the whole output: write no files. On `partial` and
   - `model: matches`, `plan only`, `differs`, `no JDK`, or `not modeled` (`partial`)
   - each rule: `holds`, `broken`, `not applicable`, or `not checked`, with its reason; add `assumed` to a rule you inferred
   - with a model only: the coverage table, one row per writer, status, and handled failure, with file and line and the step or state that models it
-  - each path, if any: the rule, its steps as the checker printed them, and `bug`, `model fixed`, or `test planned`
+  - each path, if any: the rule, its steps as the checker printed them, and `bug`, `model fixed`, `test planned`, or `fixed`
   - with a model only: what it leaves out, and which give-up ends you accepted
 
 Leave `classes/` in the scratch folder.
 
 ## Hand off
 
-On `partial`, and on a `full` that fell back to Partial, one line per test: the rule, and pass or fail. On `full`, show `chart.mmd` as a `mermaid` code block, if there is one. Then one line per path: the rule, the rule as the reader would say it, the steps in the reader's words, and `bug`, `model fixed`, or `test planned`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.
+On `partial`, and on a `full` that fell back to Partial, one line per test: the rule, and pass or fail. On `full`, show `chart.mmd` as a `mermaid` code block, if there is one. Then one line per path: the rule, the rule as the reader would say it, the steps in the reader's words, and `bug`, `model fixed`, `test planned`, or `fixed`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.
