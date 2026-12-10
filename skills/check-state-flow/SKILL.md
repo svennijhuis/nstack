@@ -1,6 +1,6 @@
 ---
-name: model-check
-description: Use when you plan or write code that creates, updates, or deletes stored state, changes a status, or runs a flow with retries, timeouts, ordering, or concurrent writes, or when the user asks to model-check a resource. Triages the change, then writes tests for the rules it touches, or models the resource in Java, runs the bundled model checker, and turns each broken path into a regression test.
+name: check-state-flow
+description: Use when you plan or write code that creates, updates, or deletes stored state, changes a status, or runs a flow with retries, timeouts, ordering, or concurrent writes, or when the user asks to check a state flow. Triages the change, then writes tests for the rules it touches, or models the resource in Java, runs the bundled model checker, and turns each broken path into a regression test.
 ---
 
 Check one resource at a time: the entity, not the endpoint. Its statuses are the states, and its write endpoints are the steps between them. Finish one resource before you start the next.
@@ -48,7 +48,7 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
 2. Run it from the scratch folder, with the skill's real path:
 
    ```sh
-   javac -d classes /path/to/model-check/scripts/ModelCheck.java Model.java
+   javac -d classes /path/to/check-state-flow/scripts/ModelCheck.java Model.java
    java -cp classes ModelCheck --out chart
    ```
 
@@ -58,7 +58,7 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
 4. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
 
-No JDK: say so once, follow Partial as a fallback from `full`, and write `model: not model-checked` in `notes.md`.
+No JDK: say so once, follow Partial as a fallback from `full`, and write `model: no JDK` in `notes.md`.
 
 ## Chart
 
@@ -72,13 +72,13 @@ The chart is for the person who decides whether the behavior is right. Write it 
 
 ## Output
 
-On `skip`, the triage line is the whole output: write no files. On `partial` and `full`, tests go beside the resource's existing tests, and everything else goes only in `docs/model-check/<resource>/`:
+On `skip`, the triage line is the whole output: write no files. On `partial` and `full`, tests go beside the resource's existing tests, and everything else goes only in `docs/check-state-flow/<resource>/`:
 
 - `Model.java`: the model, copied from the scratch folder (`full` only).
 - `chart.mmd`: the chart the checker wrote, copied from the scratch folder (`full` only, when it wrote one).
 - `notes.md`, which you write. If it exists from an earlier run, add a new section headed by the date and the triage line, and keep the older sections. Each section, in this order:
   - the triage line
-  - `model: matches`, `plan only`, `differs`, `not model-checked` (no JDK), or `not modeled` (`partial`)
+  - `model: matches`, `plan only`, `differs`, `no JDK`, or `not modeled` (`partial`)
   - each rule: `holds`, `broken`, `not applicable`, or `not checked`, with its reason
   - each path, if any: the rule, its steps as the checker printed them, and `bug`, `model fixed`, or `test planned`
   - with a model only: what it leaves out, and which give-up ends you accepted
