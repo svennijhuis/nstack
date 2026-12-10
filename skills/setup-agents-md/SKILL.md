@@ -129,6 +129,8 @@ Each one is optional. This skill works alone in any repo.
 
 **`setup-home-repo`.** It owns the home repo and the one line in each child repo that points home. This skill owns everything else a child repo's steering file says. `setup-home-repo` calls `/setup-agents-md <repo>` after its setup and after `add <repo>`, for the repos the person picks. What this skill may change in a home repo is in [home-repo.md](references/home-repo.md).
 
+**`align-code`.** Its `apply` keeps each standard it applies: a lint rule, or else one line in the code standards file that the root file points at, under the area's heading. Those lines are conventions the person confirmed. Keep them, and check them like any other line. `apply` stops when the root file has no line that points at a standards file, and names this skill.
+
 **`tech-design`.** A design folder `docs/design/<yyyy-mm-dd>-<name>/` is a live doc while its status in `state.md` is `draft`, `discussion`, or `ready`, and while it is `approved` and the feature has not shipped. Leave it alone. `tech-design` has no status for shipped, so ask the person, one question per `approved` design. Never infer it.
 
 - **Shipped.** The design is a finished plan. Lift each line of its Decisions table that is a real decision (one row each), by the Decisions section in [templates.md](references/templates.md), into an ADR, with the design folder and the pull request in `Change`. A line that only records a fact is not lifted. List those lines in the plan, so the person can add one back. Lift each term in its `glossary.md` that has a project meaning into the repo's glossary. Then offer to delete the folder, as its own plan row. When the folder holds uncommitted files, git does not keep them: say so in the row.

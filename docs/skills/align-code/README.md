@@ -15,11 +15,13 @@ It follows wayfinder: a map, a list of gaps, one decision per session.
 3. `/align-code <name> report`: the report gate checks every area on the list. On pass, the report lists each standard, its exemplar, and the files that do not match.
 4. `/align-code <name> apply`: rewrites one standard per session on a local branch `align/<name>`. You approve the file list first. If the repo's linter can enforce the standard, the rule goes in at `error` first, the linter fixes what it can, and the rest is fixed by hand. If it cannot, it is all fixed by hand. Build and test must pass, and lint too when the repo has one. Never pushes.
 
+Every applied standard is kept, so the next change does not bring back the old way. A lint rule at `error` that covers the whole scope keeps it. Otherwise, apply writes one line in the code standards file that `AGENTS.md` points at (`docs/agents/code-standards.md` by default, made by `setup-agents-md`): the standard in one sentence and its exemplar. A rule that covers only part of the standard, or only some files, gets a line for the rest. `align.md` records `Kept by` for each standard. With no pointer to a standards file in `AGENTS.md`, apply stops and names `/setup-agents-md`.
+
 The majority does not win. Every variant is judged, even a variant used everywhere, and questions come in order of danger: bad and common first, then bad, then only inconsistent.
 
 ## Output
 
-`docs/align/<yyyy-mm-dd>-<name>/`: `align.md` (the report), `gaps.md`, `log.md`, `survey/`. Code changes only in `apply`, on a local branch.
+`docs/align/<yyyy-mm-dd>-<name>/`: `align.md` (the report), `gaps.md`, `log.md`, `survey/`. Code, linter config, and the code standards file change only in `apply`, on a local branch.
 
 ## With the other nstack skills
 

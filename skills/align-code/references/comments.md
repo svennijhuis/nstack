@@ -11,4 +11,4 @@ The comments standard is the `comment-root-cause` skill. Call it by name. Never 
 
 ## In the report
 
-Each `bad` kind is one standard. `Changes` lists the files. The fix is not done here: the person runs `/comment-root-cause <path>`.
+Each `bad` kind is one standard. `Changes` lists the files. The fix is not done here: the person runs `/comment-root-cause <path>`. No line goes in the code standards file: `comment-root-cause` and the Docs section of `AGENTS.md` keep this standard.

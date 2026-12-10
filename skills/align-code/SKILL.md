@@ -5,11 +5,12 @@ description: Use when the user wants to align a codebase on one set of code stan
 
 Chart one or more standards per area in `docs/align/<yyyy-mm-dd>-<name>/`, close one gap per session, end with a report, then rewrite the code one standard at a time. Align the code to the standards. Nothing more.
 
-**Destination:** one or more decided standards per area, each with one exemplar, a report of the files that do not match, and the code rewritten to match.
+**Destination:** one or more decided standards per area, each with one exemplar, a report of the files that do not match, and the code rewritten to match. Each applied standard is kept by a linter rule, or else by a line in the code standards file that `AGENTS.md` points at, so the next change follows it.
 
 ## Rules
 
-- **Read only until aligned.** Before `aligned`, write only the align folder. Code changes only in `apply`, on a local branch, after a yes. Never push.
+- **Read only until aligned.** Before `aligned`, write only the align folder. Code, linter config, and the code standards file change only in `apply`, on a local branch, after a yes. Never push.
+- **Every applied standard is kept.** A linter rule when the repo's linter can enforce it. Otherwise one line in the code standards file. See [apply.md](references/apply.md).
 - **The majority does not win.** Count each variant, then judge it by [Judging](#judging). An anti-pattern is bad even when it is everywhere.
 - **No breaking changes.** A standard never changes a public API, schema, config name, or UI, and it never changes behavior except a hang, crash, or silent failure. Any other change goes to Out of scope. When a standard uses that exception, write `bug fix: <the wrong behavior>` in the gap's `answer or source` column.
 - **Comments follow `comment-root-cause`.** See [comments.md](references/comments.md).

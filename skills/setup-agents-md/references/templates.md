@@ -100,7 +100,7 @@ Write the rules in plain, calm sentences. No ALL CAPS, no "IMPORTANT", no "alway
 
 ## Code standards
 
-`docs/agents/code-standards.md`. Each line is a convention the person confirmed or that came from an existing doc. No rule a linter or the type checker already enforces.
+`docs/agents/code-standards.md`. Each line is a convention the person confirmed, came from an existing doc, or is a standard that `align-code` applied. No rule a linter or the type checker already enforces.
 
 ```markdown
 # Code standards
