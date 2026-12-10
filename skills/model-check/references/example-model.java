@@ -55,6 +55,14 @@ public final class Model implements ModelCheck.Spec<Model.State> {
 
     @Override
     public String chartLabel(State state) {
-        return "Alice " + state.alice().phase() + ", Bob " + state.bob().phase();
+        return "Alice " + inWords(state.alice()) + ", Bob " + inWords(state.bob());
+    }
+
+    private String inWords(Client client) {
+        return switch (client.phase()) {
+            case IDLE -> "has not opened it";
+            case READ -> "is editing";
+            case SAVED -> "saved";
+        };
     }
 }

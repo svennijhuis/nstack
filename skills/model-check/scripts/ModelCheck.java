@@ -251,7 +251,7 @@ public final class ModelCheck {
         lines.addAll(arrows);
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);
-        System.out.println("Chart: " + chartIds.size() + " states, " + arrows.size() + " arrows, in " + folder.resolve("chart.mmd"));
+        System.out.println("Chart: " + chartIds.size() + " boxes, " + arrows.size() + " arrows, in " + folder.resolve("chart.mmd"));
         if (arrows.size() > CHART_ARROW_WARNING) {
             System.out.println("Chart: more than " + CHART_ARROW_WARNING + " arrows is hard to read. Coarsen chartLabel.");
         }

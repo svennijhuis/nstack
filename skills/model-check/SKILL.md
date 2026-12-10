@@ -12,7 +12,7 @@ Check one resource at a time: the entity, not the endpoint. Its statuses are the
 Always first, and cheap. Read the plan or the diff, and search the code for every other code path that writes the same resource: endpoints, jobs, queue consumers, caches. The first match decides:
 
 1. Does the change alter what is written to stored state, or how a resource that other code writes is read? No: `skip`. This covers pure UI, static data, formatting, copy, and renames or refactors with no behavior change.
-2. Does it add or change a status, a retry or timeout, an ordering rule, or a multi-step flow? Or does it write fields or a status that another code path also writes? Yes: `full`. Name that other code path, or say `none`.
+2. Does it add or change a status, a retry or timeout, an ordering rule, or a multi-step flow? Or does it write the same stored fields or status that another code path also writes? A cache copy is question 3, not this one. Yes: `full`. Name that other code path, or say `none`.
 3. Otherwise: `partial`. This includes a new read or cache of data that other code writes.
 
 A test that already exists never lowers the level. It covers one path, not the orderings.
@@ -32,7 +32,7 @@ Check these by default. Add any rule the plan or the domain names. A default rul
 
 ## Partial
 
-No model. Check only the rules the change touches: a new create checks retry, a single-field update checks lost update and permission, a read checks stale data. Write one test per rule beside the resource's existing tests, and run it. A failing test is a finding: report it, and fix it only if the person asks.
+No model. After a `partial` triage, check only the rules the change touches. As a fallback from `full`, check every rule in The rules. Examples, not a complete list: a new create checks retry, permission, and half-written data; a single-field update checks lost update and permission; a read checks stale data. Write one test per rule beside the resource's existing tests, and run it. A failing test is a finding: report it, and fix it only if the person asks. Do not commit the tests unless the person asks.
 
 ## Full
 
@@ -44,7 +44,7 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    - `rules()`: one named check per rule. If the model has no field for a rule, add the field. A rule that only makes sense once the flow ends checks `!isFinished(state) || ...`. Give each suspected bug its own narrow rule, so one bug does not hide another.
    - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
    - `chartLabel(state)`: see Chart below.
-   - Size: two clients and small numbers. A retry limit of N needs N+1 clashing writers, or the give-up path is never reached. A stale read needs two reads. Read sizes with `Integer.getInteger("clients", 2)`, so a bigger run is `java -Dclients=3 ...`. Every method depends only on its arguments.
+   - Size: two clients and small numbers, enough to break a rule. A retry limit of N needs N+1 attempts, or the give-up path is never reached: N+1 timeouts for one client on a timeout retry, N+1 clashing writers on a conflict retry. A stale read needs two reads. Read each size once into a `static final` field, such as `static final int CLIENTS = Integer.getInteger("clients", 2);`, so a bigger run is `java -Dclients=3 -cp classes ModelCheck --out chart`. Apart from those fields, every method depends only on its arguments.
 2. Run it from the scratch folder, with the skill's real path:
 
    ```sh
@@ -56,11 +56,9 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
 3. Replay each path against the real code, one step at a time, in a test or with commands. To force an interleaving, wrap the function that does the read, and run the other client's steps inside the wrapper before it returns.
    - It reproduces: a real bug. Add a regression test beside the resource's existing tests. It fails until the bug is fixed: say so. Do not commit it unless the person asks.
    - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
-4. Run until every path is a real bug or the rule holds.
+4. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
 
-No JDK: say so once, then do `partial` for every rule instead, and write `not model-checked` in `notes.md`.
-
-If the plan has no code yet, model the plan, skip the replay, and list each broken path as a test to write.
+No JDK: say so once, follow Partial as a fallback from `full`, and write `model: not model-checked` in `notes.md`.
 
 ## Chart
 
@@ -74,19 +72,19 @@ The chart is for the person who decides whether the behavior is right. Write it 
 
 ## Output
 
-Docs go only in `docs/model-check/<resource>/`; regression tests go beside the resource's existing tests. Copy in from the scratch folder only:
+On `skip`, the triage line is the whole output: write no files. On `partial` and `full`, tests go beside the resource's existing tests, and everything else goes only in `docs/model-check/<resource>/`:
 
-- `Model.java`: the model (`full` only).
-- `chart.mmd`: the mermaid chart the checker writes (`full` only, when it writes one).
-- `notes.md`, in this order:
+- `Model.java`: the model, copied from the scratch folder (`full` only).
+- `chart.mmd`: the chart the checker wrote, copied from the scratch folder (`full` only, when it wrote one).
+- `notes.md`, which you write. If it exists from an earlier run, add a new section headed by the date and the triage line, and keep the older sections. Each section, in this order:
   - the triage line
-  - `model: matches`, `plan only`, `differs`, or `not model-checked`
-  - each rule: `holds`, `broken`, or `not applicable`, with its reason
-  - each path: the rule, its steps as the checker printed them, and `bug`, `model fixed`, or `test planned`
-  - what the model leaves out, and which give-up ends you accepted
+  - `model: matches`, `plan only`, `differs`, `not model-checked` (no JDK), or `not modeled` (`partial`)
+  - each rule: `holds`, `broken`, `not applicable`, or `not checked`, with its reason
+  - each path, if any: the rule, its steps as the checker printed them, and `bug`, `model fixed`, or `test planned`
+  - with a model only: what it leaves out, and which give-up ends you accepted
 
 Leave `classes/` in the scratch folder.
 
 ## Hand off
 
-Show `chart.mmd` as a `mermaid` code block, if there is one. Then one line per path: the rule, the rule as the reader would say it, the steps in the reader's words, and `bug`, `model fixed`, or `test planned`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.
+On `partial`, and on a `full` that fell back to Partial, one line per test: the rule, and pass or fail. On `full`, show `chart.mmd` as a `mermaid` code block, if there is one. Then one line per path: the rule, the rule as the reader would say it, the steps in the reader's words, and `bug`, `model fixed`, or `test planned`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.
