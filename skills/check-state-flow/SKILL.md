@@ -45,7 +45,7 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. A state from which no finished state can be reached breaks `CanAlwaysFinish`, such as a retry loop with no way out. A retry with no limit, where success stays possible, passes `CanAlwaysFinish`: if the code retries without a limit, that is a finding by itself. To check for one, keep a capped attempt counter (`Math.min(attempts + 1, LIMIT + 1)`) and add a rule that it never passes `LIMIT`. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
    - `chartLabel(state)`: see Chart below.
    - Size: two clients and small numbers, enough to break a rule. A retry limit of N needs N+1 attempts, or the give-up path is never reached: N+1 timeouts for one client on a timeout retry, N+1 clashing writers on a conflict retry. A stale read needs two reads. A counter that grows without bound (a version, an attempt count) makes the model endless: drop it, or cap it. Read each size once into a `static final` field, such as `static final int CLIENTS = Integer.getInteger("clients", 2);`, so a bigger run is `java -Dclients=3 -cp classes ModelCheck --out chart`. Apart from those fields, every method depends only on its arguments.
-2. Check that the model covers the code, before you run it. Search the code again, not only the triage; with no code yet, check against the plan. When you have a subagent tool, start three subagents in parallel, on the smallest model tier, one per list below. Each returns only facts with file and line, never a verdict; a result without file and line does not count. Without a subagent tool, search yourself.
+2. Check that the model covers the code, before you run it. Search the code again, not only the triage; with no code yet, check against the plan. When you have a tool that starts a subagent which can read this checkout, start three in parallel, on the smallest model tier, one per list below, with this prompt: "Read-only. In <repo path>, list every <list item> for the resource `<resource>`. One line each: file:line, then what it does in under 15 words. Return facts only, no opinions, nothing without file:line." A result without file and line does not count. Otherwise, search yourself.
    - every code path that writes the resource (endpoint, job, queue consumer, webhook, admin tool, migration), and the fields and status each one sets;
    - every status value in the code (enum, constants, database check), and every place that sets or compares it;
    - every failure the code handles or can hit while writing (timeout, conflict, an exception it catches, a retry).
@@ -70,11 +70,11 @@ Fix a bug only when the person or the run asks for it. Then check again:
 
 1. Fix the code. Do not change the model to match the fix yet.
 2. Run the regression test for that path: it passes now.
-3. Update `Model.java` in the scratch folder to match the fixed code, and only where the fix changed it. Redo step 2 of Full (coverage) for the files the fix touched.
-4. Run the checker again. The rule the path broke holds, or it breaks on a new path: replay that one as in step 4 of Full.
-5. Copy the updated `Model.java` and `chart.mmd` to `docs/check-state-flow/<resource>/`, and add a section to `notes.md` with each path now `fixed`.
+3. Update `Model.java` in the scratch folder to match the fixed code, and only where the fix changed it. If the run then hits the state limit, shrink the model too, and say how in `notes.md`. Redo step 2 of Full (coverage) for the files the fix touched.
+4. Run the checker again. The rule the path broke holds, or it breaks on a new path: replay that one as in step 4 of Full. If the new path needs another rule's fix, record it under that rule.
+5. Copy the updated `Model.java` and `chart.mmd` to `docs/check-state-flow/<resource>/`, and update this run's section of `notes.md` (one section per run, not per round) with each path now `fixed`.
 
-Repeat until every rule holds. In a run with no person, stop after three rounds on the same rule, and leave it `broken` in `notes.md` for a person.
+Repeat until every rule holds. In a run with no person, stop after three rounds on the same rule (a round counts for every rule whose broken paths it changes), and leave it `broken` in `notes.md` for a person.
 
 A later run on the same resource starts from the stored `Model.java`: copy it to a new scratch folder, redo the coverage step against the current code, and run.
 
