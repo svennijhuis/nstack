@@ -21,7 +21,7 @@ Write the result as one line: `triage: <skip|partial|full> | <resource> | <reaso
 
 ## The rules
 
-Check these by default. Add any rule the plan or the domain names. A default rule that cannot apply (no auth in the app, a single atomic write) is `not applicable`, with the reason.
+Check these by default. Add any rule the plan or the domain names. A rule you inferred yourself, that neither the plan nor the code states (is cancelling a paid order allowed?), is `assumed`: check it, and list it in `notes.md` for a person to confirm. Never stop to ask. A default rule that cannot apply (no auth in the app, a single atomic write) is `not applicable`, with the reason.
 
 - No lost update: when two writes to the same record overlap, the second does not silently discard the first (version, ETag, or equivalent).
 - Retrying the same request is safe.
@@ -42,10 +42,16 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    - `initialStates()`: the starting states.
    - `nextSteps(state)`: every step possible from this state. Split a write into its separate steps (read, check, write), so the checker can interleave them. A write that is one atomic statement or transaction (a version-checked `UPDATE`) stays one step. Model failures, timeouts, and retries as steps too ("the bank call times out").
    - `rules()`: one named check per rule. If the model has no field for a rule, add the field. A rule that only makes sense once the flow ends checks `!isFinished(state) || ...`. Give each suspected bug its own narrow rule, so one bug does not hide another.
-   - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
+   - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. A state from which no finished state can be reached breaks `CanAlwaysFinish`, such as a retry loop with no way out. A retry with no limit, where success stays possible, passes `CanAlwaysFinish`: if the code retries without a limit, that is a finding by itself. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
    - `chartLabel(state)`: see Chart below.
    - Size: two clients and small numbers, enough to break a rule. A retry limit of N needs N+1 attempts, or the give-up path is never reached: N+1 timeouts for one client on a timeout retry, N+1 clashing writers on a conflict retry. A stale read needs two reads. Read each size once into a `static final` field, such as `static final int CLIENTS = Integer.getInteger("clients", 2);`, so a bigger run is `java -Dclients=3 -cp classes ModelCheck --out chart`. Apart from those fields, every method depends only on its arguments.
-2. Run it from the scratch folder, with the skill's real path:
+2. Check that the model covers the code, before you run it. Search the code again, not only the triage; with no code yet, check against the plan:
+   - every code path that writes the resource (endpoint, job, queue consumer, webhook, admin tool), with file and line, maps to at least one step label;
+   - every status value in the code (enum, constants, database check) is a state the model can reach;
+   - every failure the code handles (timeout, conflict, an exception it catches) is a step.
+
+   Anything missing: add it to the model, or list it in `notes.md` under what the model leaves out, with the reason. A missing writer is the most common reason a model passes while the code has a bug.
+3. Run it from the scratch folder, with the skill's real path:
 
    ```sh
    javac -d classes /path/to/check-state-flow/scripts/ModelCheck.java Model.java
@@ -53,10 +59,10 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    ```
 
    Exit 0: every rule holds. Exit 1: a rule breaks. Exit 2: it hit the state limit (`--max-states`, default 1,000,000), so a rule marked `UNKNOWN` is not proven: make the model smaller. For each broken rule it prints the shortest path to each place the rule starts breaking, up to 3 (`--paths N`). `--verbose` adds the full state to each line.
-3. Replay each path against the real code, one step at a time, in a test or with commands. To force an interleaving, wrap the function that does the read, and run the other client's steps inside the wrapper before it returns.
+4. Replay each path against the real code, one step at a time, in a test or with commands. To force an interleaving, wrap the function that does the read, and run the other client's steps inside the wrapper before it returns.
    - It reproduces: a real bug. Add a regression test beside the resource's existing tests. It fails until the bug is fixed: say so. Do not commit it unless the person asks.
    - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
-4. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
+5. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
 
 No JDK: say so once, follow Partial as a fallback from `full`, and write `model: no JDK` in `notes.md`.
 
@@ -79,7 +85,8 @@ On `skip`, the triage line is the whole output: write no files. On `partial` and
 - `notes.md`, which you write. If it exists from an earlier run, add a new section headed by the date and the triage line, and keep the older sections. Each section, in this order:
   - the triage line
   - `model: matches`, `plan only`, `differs`, `no JDK`, or `not modeled` (`partial`)
-  - each rule: `holds`, `broken`, `not applicable`, or `not checked`, with its reason
+  - each rule: `holds`, `broken`, `not applicable`, or `not checked`, with its reason; add `assumed` to a rule you inferred
+  - with a model only: the coverage table, one row per writer, status, and handled failure, with file and line and the step or state that models it
   - each path, if any: the rule, its steps as the checker printed them, and `bug`, `model fixed`, or `test planned`
   - with a model only: what it leaves out, and which give-up ends you accepted
 

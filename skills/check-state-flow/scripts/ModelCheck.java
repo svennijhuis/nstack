@@ -40,6 +40,7 @@ public final class ModelCheck {
     private static final int EXIT_RULE_BROKEN = 1;
     private static final int EXIT_INCOMPLETE = 2;
     private static final String NO_STUCK_STATE = "NoStuckState";
+    private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
     private static final int CHART_ARROW_WARNING = 30;
 
@@ -79,6 +80,8 @@ public final class ModelCheck {
     private final Map<String, Integer> brokenStateCounts = new HashMap<>();
     private final Map<Object, Set<String>> rulesBrokenIn = new HashMap<>();
     private final List<Object> initialStates = new ArrayList<>();
+    private final Map<Object, List<Object>> predecessors = new HashMap<>();
+    private boolean anyStateFinished;
 
     private ModelCheck(Spec<Object> spec, Options options) {
         this.spec = spec;
@@ -88,6 +91,9 @@ public final class ModelCheck {
     private int run() throws IOException {
         long startedAt = System.nanoTime();
         boolean complete = explore();
+        if (complete) {
+            checkEveryStateCanFinish();
+        }
         long milliseconds = (System.nanoTime() - startedAt) / 1_000_000;
         printReport(complete, milliseconds);
         if (options.chartFolder() != null) {
@@ -115,6 +121,7 @@ public final class ModelCheck {
                 recordBreak(NO_STUCK_STATE, state);
             }
             for (Step<Object> step : steps) {
+                predecessors.computeIfAbsent(step.to(), ignored -> new ArrayList<>()).add(state);
                 if (arrivals.containsKey(step.to())) {
                     continue;
                 }
@@ -126,6 +133,34 @@ public final class ModelCheck {
             }
         }
         return true;
+    }
+
+    private void checkEveryStateCanFinish() {
+        ArrayDeque<Object> queue = new ArrayDeque<>();
+        Set<Object> canFinish = new HashSet<>();
+        for (Object state : arrivals.keySet()) {
+            if (spec.isFinished(state)) {
+                canFinish.add(state);
+                queue.add(state);
+            }
+        }
+        anyStateFinished = !canFinish.isEmpty();
+        while (!queue.isEmpty()) {
+            for (Object previous : predecessors.getOrDefault(queue.poll(), List.of())) {
+                if (canFinish.add(previous)) {
+                    queue.add(previous);
+                }
+            }
+        }
+        if (!anyStateFinished) {
+            return;
+        }
+        for (Object state : arrivals.keySet()) {
+            boolean stuck = rulesBrokenIn.getOrDefault(state, Set.of()).contains(NO_STUCK_STATE);
+            if (!canFinish.contains(state) && !stuck) {
+                recordBreak(CAN_ALWAYS_FINISH, state);
+            }
+        }
     }
 
     private void recordBrokenRules(Object state) {
@@ -154,6 +189,7 @@ public final class ModelCheck {
     private List<String> allRules() {
         List<String> rules = new ArrayList<>(spec.rules().keySet());
         rules.add(NO_STUCK_STATE);
+        rules.add(CAN_ALWAYS_FINISH);
         return rules;
     }
 
@@ -164,6 +200,10 @@ public final class ModelCheck {
         }
         for (String rule : allRules()) {
             List<Object> ends = pathEnds.get(rule);
+            if (ends == null && rule.equals(CAN_ALWAYS_FINISH) && complete && !anyStateFinished) {
+                System.out.println("UNKNOWN " + rule + ": isFinished is never true, so no state can finish. Define isFinished.");
+                continue;
+            }
             if (ends == null) {
                 System.out.println((complete ? "HOLDS   " : "UNKNOWN ") + rule);
                 continue;
