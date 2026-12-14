@@ -9,7 +9,7 @@ Check one resource at a time: the entity, not the endpoint. Its statuses are the
 
 Calling this skill means the check is needed. Never decide to skip it or check less. Pick the first that fits:
 
-- No JDK (`javac -version` fails): run No JDK, also when an earlier run left a model.
+- No JDK 17 or newer (`javac -version` fails or is older): run `bash scripts/get-jdk.sh` from this skill. It downloads a pinned JDK 21 into a cache folder outside the repo, checks its sha256, and prints its `bin` folder; put that first on `PATH` for every command of this run (`PATH="<bin>:$PATH"`), and say so once. Install nothing system-wide. Only when the download fails, or the person said not to download: run No JDK, also when an earlier run left a model.
 - `docs/check-state-flow/<resource>/Model.java` exists and `notes.md` has a sync commit: run Regenerate. Use the newest section of `notes.md` that has a regenerate command other than `none`. A sync commit with no `Model.java` (from a No JDK run): run Full.
 - Otherwise: run Full.
 
@@ -26,11 +26,11 @@ Check these by default. Add any rule the plan or the domain names. A rule you in
 
 ## No JDK
 
-Say so once, and check without a model: write one test for every rule in The rules beside the resource's existing tests, and run it. Also write one test per status that is not meant to last, showing some step leads out of it, such as a retry, a cancel, or a timeout. No step out is a stuck state, a finding. To force an interleaving, use the wrapper in step 4 of Full. Write `model: no JDK` in `notes.md`. A failing test is a finding: report it, and fix it only if the person asks. Do not commit the tests unless the person asks.
+Only when `scripts/get-jdk.sh` failed or downloading is not allowed. Say so once, with the reason, and check without a model: write one test for every rule in The rules beside the resource's existing tests, and run it. Also write one test per status that is not meant to last, showing some step leads out of it, such as a retry, a cancel, or a timeout. No step out is a stuck state, a finding. To force an interleaving, use the wrapper in step 4 of Full. Write `model: no JDK` in `notes.md`. A failing test is a finding: report it, and fix it only if the person asks. Do not commit the tests unless the person asks.
 
 ## Full
 
-The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 or newer), no network. Like TLC, it visits every reachable state breadth-first, so each path it prints is the shortest one.
+The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 or newer); the checker itself uses no network. Like TLC, it visits every reachable state breadth-first, so each path it prints is the shortest one.
 
 1. Make a new scratch folder outside the repo. Copy `references/example-model.java` into it as `Model.java`, and change it: a class `Model` that implements `ModelCheck.Spec`. A state is a `record`, so two equal states count as one. Give records `withX` helpers to copy them with one field changed.
    - `initialStates()`: the starting states.
