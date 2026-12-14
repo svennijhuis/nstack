@@ -1,0 +1,4 @@
+exit 1
+out: BROKEN  NoStuckState in 1 state.
+out:     2. charge fails  ->  past_due
+out: HOLDS   CanAlwaysFinish

@@ -1,0 +1,3 @@
+exit 1
+out: REACHED Closed
+out: NEVER   Reopened

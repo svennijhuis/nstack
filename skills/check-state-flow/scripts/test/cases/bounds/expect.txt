@@ -1,0 +1,4 @@
+args: -Dbound=10
+exit 1
+out: 1 states are past withinBounds
+out: BROKEN  BelowSeven

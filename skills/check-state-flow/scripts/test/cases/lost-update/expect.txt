@@ -1,0 +1,7 @@
+exit 1
+out: BROKEN  NoLostUpdate in 1 state.
+out:     5. Bob saves  ->  Alice saved, Bob saved
+out: HOLDS   NoStuckState
+out: HOLDS   CanAlwaysFinish
+chart: class s8 mayBreak
+chart: title: "Two people edit one order"

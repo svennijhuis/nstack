@@ -328,8 +328,15 @@ public final class ModelCheck {
     }
 
     private static String escape(String text) {
-        return text.replace("#", "#35;").replace("\"", "#34;").replace(";", "#59;").replace("%", "#37;")
-                .replace("<", "#60;").replace(">", "#62;").replace("{", "#123;").replace("}", "#125;");
+        StringBuilder escaped = new StringBuilder();
+        for (char character : text.toCharArray()) {
+            if ("#\";%<>{}".indexOf(character) >= 0) {
+                escaped.append('#').append((int) character).append(';');
+            } else {
+                escaped.append(character);
+            }
+        }
+        return escaped.toString();
     }
 
     private static String quotedTitle(String title) {
@@ -506,6 +513,9 @@ public final class ModelCheck {
                 "classDef bugPath stroke:#1680f3,stroke-width:3px",
                 "state \"" + escape(title == null ? "Flow" : title) + "\" as flow {"));
         List<String> classLines = new ArrayList<>();
+        Set<String> laneMarks = new HashSet<>();
+        Set<String> loopBoxes = new HashSet<>();
+        loopStates.forEach(state -> spec.chartRegions(state).forEach((region, label) -> loopBoxes.add(region + "\u0000" + label)));
         int arrowCount = 0;
         for (int index = 0; index < regions.size(); index++) {
             String region = regions.get(index);
@@ -528,6 +538,14 @@ public final class ModelCheck {
                 }
                 if (!marks.isEmpty()) {
                     classLines.add("class " + entry.getValue() + (anyFull ? " breaks" : " mayBreak"));
+                    laneMarks.add(anyFull ? "breaks" : "mayBreak");
+                }
+                if (loopBoxes.contains(box)) {
+                    classLines.add("class " + entry.getValue() + " repeats");
+                    laneMarks.add("repeats");
+                }
+                if (bugPathBoxes.contains(box)) {
+                    laneMarks.add("bugPath");
                 }
             }
             Set<String> starts = new LinkedHashSet<>();
@@ -547,6 +565,9 @@ public final class ModelCheck {
         }
         lines.add("}");
         lines.add("[*] --> flow");
+        lines.add("classDef repeats stroke:#9b35d6,stroke-width:3px,stroke-dasharray:6 3");
+        lines.add("classDef legend fill:#ffffff,stroke:#c9c9c9,color:#1c1c1c");
+        addLegend(lines, classLines, laneMarks, Map.of());
         lines.addAll(classLines);
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);
@@ -555,6 +576,28 @@ public final class ModelCheck {
         chartNote(regions.size() + " lanes, " + arrowCount + " arrows.");
         if (arrowCount > CHART_ARROW_WARNING) {
             chartNote("more than " + CHART_ARROW_WARNING + " arrows is hard to read. Coarsen chartRegions.");
+        }
+    }
+
+    private static void addLegend(List<String> lines, List<String> classLines, Set<String> used, Map<String, String> groupColors) {
+        List<String> legend = new ArrayList<>();
+        if (used.contains("breaks")) {
+            legend.add("red - a rule breaks in every state in the box");
+        }
+        if (used.contains("mayBreak")) {
+            legend.add("orange - a rule breaks in some states in the box");
+        }
+        if (used.contains("bugPath")) {
+            legend.add("blue border - on a shortest bug path");
+        }
+        if (used.contains("repeats")) {
+            legend.add("purple dashed - a loop the flow can never leave");
+        }
+        groupColors.forEach((group, color) -> legend.add(COLOR_NAMES.get(color) + " - " + group));
+        if (!legend.isEmpty()) {
+            lines.add("legend : Legend");
+            legend.forEach(entry -> lines.add("legend : " + escape(entry)));
+            classLines.add("class legend legend");
         }
     }
 
@@ -747,27 +790,7 @@ public final class ModelCheck {
         chartLegend = groupColors.isEmpty() ? "" : "Phases: " + String.join(", ", groupColors.keySet().stream()
                 .map(group -> group + " " + COLOR_NAMES.get(groupColors.get(group))).toList()) + ".";
         lines.addAll(arrows);
-        List<String> legend = new ArrayList<>();
-        if (used.contains("breaks")) {
-            legend.add("red - a rule breaks in every state in the box");
-        }
-        if (used.contains("mayBreak")) {
-            legend.add("orange - a rule breaks in some states in the box");
-        }
-        if (used.contains("bugPath")) {
-            legend.add("blue border - on a shortest bug path");
-        }
-        if (used.contains("repeats")) {
-            legend.add("purple dashed - a loop the flow can never leave");
-        }
-        if (used.contains("group")) {
-            groupColors.forEach((group, color) -> legend.add(COLOR_NAMES.get(color) + " - " + group));
-        }
-        if (!legend.isEmpty()) {
-            lines.add("legend : Legend");
-            legend.forEach(entry -> lines.add("legend : " + escape(entry)));
-            classLines.add("class legend legend");
-        }
+        addLegend(lines, classLines, used, used.contains("group") ? groupColors : Map.of());
         lines.addAll(classLines);
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);
