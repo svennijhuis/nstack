@@ -56,13 +56,15 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
 
 ## Fix and check again
 
-Fix a bug only when the person or the run asks for it. Then check again:
+Fix a bug only when the person or the run asks for it. Then check again, small: only what the fix touched.
 
 1. Fix the code. Do not change the model to match the fix yet.
-2. Run the regression test for that path: it passes now.
-3. Update `Model.java` in the scratch folder to match the fixed code, and only where the fix changed it. If the run then hits the state limit, shrink the model too, and say how in `notes.md`. Redo step 2 of Full (coverage) for the files the fix touched.
-4. Run the checker again. The rule the path broke holds, or it breaks on a new path: replay that one as in step 4 of Full. If the new path needs another rule's fix, record it under that rule.
-5. Copy the updated `Model.java` and `chart.mmd` to `docs/check-state-flow/<resource>/`, and update this run's section of `notes.md` (one section per run, not per round) with each path now `fixed`.
+2. Do the re-check yourself, or, when you have a tool that starts a subagent which can read and run in this checkout, hand it to one on the smallest model tier. Give it only: the scratch folder, the fixed rule and its path, the regression test, and the files the fix changed. It does steps 3 to 6 and returns only the result lines of step 6.
+3. Run the regression test for that path: it passes now.
+4. Edit `Model.java` in the scratch folder only where the fix changed the code. Check coverage (step 2 of Full) only for the files the fix changed. If the run then hits the state limit, shrink the model and say how in `notes.md`.
+5. Run the checker again, without `--verbose`. Read only the lines of the rule the path broke, and of any rule whose result changed.
+6. Report one line per changed rule or path: the rule, `holds` or `broken`, and a new path's steps if it breaks on one. Replay a new path as in step 4 of Full. If it needs another rule's fix, record it under that rule.
+7. Copy `Model.java` to `docs/check-state-flow/<resource>/`. Copy `chart.mmd` only when it changed. In this run's section of `notes.md` (one per run, not per round), change only the lines of those rules and paths, such as a path now `fixed`. Do not rewrite the rest. In the hand off, show the chart again only when it changed.
 
 Repeat until every rule holds. In a run with no person, stop after three rounds on the same rule (a round counts for every rule whose broken paths it changes), and leave it `broken` in `notes.md` for a person.
 
