@@ -9,8 +9,8 @@ Check one resource at a time: the entity, not the endpoint. Its statuses are the
 
 Calling this skill means the check is needed. Never decide to skip it or check less. Pick the first that fits:
 
+- No JDK (`javac -version` fails): run No JDK, also when an earlier run left a model.
 - `docs/check-state-flow/<resource>/notes.md` has a sync commit: run Regenerate.
-- No JDK: run No JDK.
 - Otherwise: run Full.
 
 ## The rules
@@ -56,7 +56,7 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
 4. Replay each path against the real code, one step at a time, in a test or with commands. To force an interleaving, wrap the function that does the read (or the database connection, when the read is an inline query), and run the other client's steps inside the wrapper before it returns.
    - It reproduces: a real bug. Add a regression test beside the resource's existing tests. It fails until the bug is fixed: say so. Do not commit it unless the person asks.
    - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
-5. Show that each rule that holds can fail. A pass on a model that cannot break proves nothing. For each rule that holds, break the model the way the rule guards against: remove the version check, split one atomic write into two steps, drop the permission check. Run: the rule must break. Then undo the break. A rule that does not break: the model cannot see it; add the field or the step it needs, and run again. Write the break you used for each rule in `notes.md`.
+5. Show that each rule that holds can fail. A pass on a model that cannot break proves nothing. For each rule in `rules()` that holds (not the built-in `NoStuckState` and `CanAlwaysFinish`), break the model the way the rule guards against: remove the version check, split one atomic write into two steps, drop the permission check. Run: the rule must break. Then undo the break. A rule that does not break: the model cannot see it; add the field or the step it needs, and run again. Write the break you used for each rule in `notes.md`.
 6. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
 7. Write the output (see Output), with the sync commit: the commit the model now describes, `git rev-parse HEAD` plus `uncommitted` when the working tree differs.
 
@@ -70,7 +70,7 @@ Fix a bug only when the person asks. Then check again, small: only what the fix 
 4. Edit `Model.java` in the scratch folder only where the fix changed the code. Check coverage (step 2 of Full) only for the files the fix changed. If the run then hits the state limit, shrink the model and say how in `notes.md`.
 5. Run the checker again, without `--verbose`. Read only the lines of the rules the fix repaired, and of any rule whose `HOLDS` or `BROKEN` changed, or whose broken-state count or paths changed.
 6. For each rule that now holds, do step 5 of Full once (it can fail). Report one line per changed rule or path: the rule, `holds` or `broken`, and a new path's steps if it breaks on one. Replay a new path as in step 4 of Full. If it needs another rule's fix, record it under that rule.
-7. Copy `Model.java` and `report.md` to `docs/check-state-flow/<resource>/`. Copy `chart.mmd` only when it changed. Move the sync commit to the commit with the fix. In this run's section of `notes.md` (one per run, not per round), change only the lines of those rules and paths, such as a path now `fixed`. Do not rewrite the rest. In the hand off, show the chart again only when it changed.
+7. Copy `Model.java` and `report.md` to `docs/check-state-flow/<resource>/`. Copy `chart.mmd` only when it changed. Move the sync commit to the code with the fix: `git rev-parse HEAD`, plus `uncommitted` when the fix is not committed. In this run's section of `notes.md` (one per run, not per round), change only the lines of those rules and paths, such as a path now `fixed`. Do not rewrite the rest. In the hand off, show the chart again only when it changed.
 
 Repeat until every rule holds. In a run with no person, stop after three rounds on the same rule (a round counts for every rule whose broken paths it changes), and leave it `broken` in `notes.md` for a person.
 
@@ -84,10 +84,10 @@ A later call on a resource that has a sync commit in `notes.md`. The code may ha
    - **The model no longer matches.** One atomic step is now two, a branch was added or removed, a check moved, a new writer, a new status. The model must change.
    - **The rule changed on purpose.** The change alters what the code promises, and the change itself says so: a test, the commit message, a doc. Cite it. Only then may a rule change: write the old and new wording in `notes.md`.
    - **The rule may be broken.** The code changed and nothing says the promise changed. A break that follows is a bug.
-3. Only No effect: the outcome is `in sync`. Move the sync commit and stop. Do not rerun anything else.
+3. Only No effect: the outcome is `in sync`. Add a short section to `notes.md`: the date, the new sync commit, `in sync`, and the commits you read. Then stop. Do not rerun anything else.
 4. Otherwise update `Model.java` from the code, before you rerun, and never shaped by what makes the check pass. New behavior gets new rules: for each new status, writer, or promise, add the rule it must keep, from the tests, the commit message, the ticket, or the plan, and cite where it comes from. With no source, it is `assumed`. Each new status must be a state the model reaches: one that no path reaches is a finding. Run the checker. For each rule whose result or paths changed: a path is replayed as in step 4 of Full; a rule that holds gets step 5 of Full.
 5. Give each rule one outcome: `in sync`, `updated` (the model changed and the rule holds), `new` (a rule for new behavior, and it holds), `regression` (it held at the sync commit and the code now breaks it: name the commit that broke it), `bug` (it broke at the sync commit already, or a new rule breaks), `changed` (changed on purpose, with the evidence), or `blocked` (with why). A rule can be `updated` and `regression`. Then run the resource's existing tests and the regression tests from earlier runs: one that passed at the sync commit and fails now is a `regression` too. A rule that passed in step 1 and breaks after the update: say the old pass was on a stale model.
-6. Write the output, and move the sync commit, except for a `blocked` rule: say so. Commit model updates apart from any code fix. In the hand off, give a table: rule, result at the sync commit, result now, outcome.
+6. Write the output, and move the sync commit, except for a `blocked` rule: say so. When the person asks you to commit, commit model updates apart from any code fix. In the hand off, give a table: rule, result at the sync commit, result now, outcome.
 
 ## Chart
 
