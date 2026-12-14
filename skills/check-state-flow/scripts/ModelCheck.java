@@ -41,6 +41,14 @@ public final class ModelCheck {
             return null;
         }
 
+        default List<String> chartParents(S state) {
+            return List.of();
+        }
+
+        default boolean withinBounds(S state) {
+            return true;
+        }
+
         default boolean isFinished(S state) {
             return false;
         }
@@ -106,6 +114,9 @@ public final class ModelCheck {
 
     private final Set<String> pruneRules;
     private final Set<Object> prunedStates = new HashSet<>();
+    private int outOfBounds;
+    private final Map<Object, List<Object>> loops = new HashMap<>();
+    private final Set<Object> loopStates = new HashSet<>();
     private static final List<String> REPORT = new ArrayList<>();
 
     private ModelCheck(Spec<Object> spec, Options options, Set<String> pruneRules) {
@@ -175,6 +186,11 @@ public final class ModelCheck {
                 prunedStates.add(state);
                 continue;
             }
+            if (!spec.withinBounds(state)) {
+                prunedStates.add(state);
+                outOfBounds++;
+                continue;
+            }
             if (steps.isEmpty() && !spec.isFinished(state)) {
                 recordBreak(NO_STUCK_STATE, state);
             }
@@ -224,6 +240,40 @@ public final class ModelCheck {
                 recordBreak(CAN_ALWAYS_FINISH, state);
             }
         }
+        for (Object end : pathEnds.getOrDefault(CAN_ALWAYS_FINISH, List.of())) {
+            List<Object> loop = findLoop(end, canFinish);
+            if (!loop.isEmpty()) {
+                loops.put(end, loop);
+                loopStates.addAll(loop);
+            }
+        }
+    }
+
+    private List<Object> findLoop(Object start, Set<Object> canFinish) {
+        Map<Object, Integer> indexOnPath = new HashMap<>();
+        List<Object> path = new ArrayList<>();
+        Object state = start;
+        Set<Object> seen = new HashSet<>();
+        while (state != null && !indexOnPath.containsKey(state)) {
+            indexOnPath.put(state, path.size());
+            path.add(state);
+            seen.add(state);
+            Object next = null;
+            for (Step<Object> step : spec.nextSteps(state)) {
+                if (!canFinish.contains(step.to()) && arrivals.containsKey(step.to())
+                        && (indexOnPath.containsKey(step.to()) || !seen.contains(step.to()))) {
+                    next = step.to();
+                    if (indexOnPath.containsKey(next)) {
+                        break;
+                    }
+                }
+            }
+            state = next;
+        }
+        if (state == null) {
+            return List.of();
+        }
+        return new ArrayList<>(path.subList(indexOnPath.get(state), path.size()));
     }
 
     private void recordBrokenRules(Object state) {
@@ -294,6 +344,9 @@ public final class ModelCheck {
     private void printReport(boolean complete, long milliseconds, Set<String> alreadyReported) {
         System.out.println("(" + milliseconds + " ms)");
         say(arrivals.size() + " states explored.");
+        if (outOfBounds > 0) {
+            say(outOfBounds + " states are past withinBounds: rules are checked in them, but they are not explored and not checked for being stuck.");
+        }
         if (!complete) {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
         }
@@ -317,6 +370,13 @@ public final class ModelCheck {
             for (int index = 0; index < ends.size(); index++) {
                 say("  path " + (index + 1) + ":");
                 printPath(ends.get(index));
+                List<Object> loop = loops.get(ends.get(index));
+                if (loop != null) {
+                    List<String> names = new ArrayList<>();
+                    loop.forEach(state -> names.add(spec.chartLabel(state)));
+                    names.add(spec.chartLabel(loop.get(0)));
+                    say("    then loops forever through: " + String.join("  ->  ", names));
+                }
             }
         }
     }
@@ -498,6 +558,23 @@ public final class ModelCheck {
         }
     }
 
+    private void writeNested(List<String> lines, Map<List<String>, List<String>> boxesUnder, List<String> parent, String indent) {
+        boxesUnder.getOrDefault(parent, List.of()).forEach(box -> lines.add(indent + box));
+        Set<String> children = new LinkedHashSet<>();
+        for (List<String> path : boxesUnder.keySet()) {
+            if (path.size() > parent.size() && path.subList(0, parent.size()).equals(parent)) {
+                children.add(path.get(parent.size()));
+            }
+        }
+        for (String child : children) {
+            List<String> childPath = new ArrayList<>(parent);
+            childPath.add(child);
+            lines.add(indent + "state \"" + escape(child) + "\" as p" + Math.abs(childPath.hashCode()) + " {");
+            writeNested(lines, boxesUnder, childPath, indent + "  ");
+            lines.add(indent + "}");
+        }
+    }
+
     private static Map<String, String> others(Map<String, String> labels, String region) {
         Map<String, String> rest = new LinkedHashMap<>(labels);
         rest.remove(region);
@@ -624,7 +701,18 @@ public final class ModelCheck {
         lines.addAll(List.of(
                 "classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:3px,color:#cd2834",
                 "classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:3px,color:#b85a06",
-                "classDef bugPath stroke:#1680f3,stroke-width:3px"));
+                "classDef bugPath stroke:#1680f3,stroke-width:3px",
+                "classDef repeats stroke:#9b35d6,stroke-width:3px,stroke-dasharray:6 3",
+                "classDef legend fill:#ffffff,stroke:#c9c9c9,color:#1c1c1c"));
+        Set<String> loopLabels = new HashSet<>();
+        loopStates.forEach(state -> loopLabels.add(spec.chartLabel(state)));
+        Map<String, Set<List<String>>> parentsOfLabel = new HashMap<>();
+        for (Object state : drawn) {
+            parentsOfLabel.computeIfAbsent(spec.chartLabel(state), ignored -> new HashSet<>()).add(List.copyOf(spec.chartParents(state)));
+        }
+        Map<List<String>, List<String>> boxesUnder = new LinkedHashMap<>();
+        List<String> classLines = new ArrayList<>();
+        Set<String> used = new LinkedHashSet<>();
         chartIds.forEach((label, id) -> {
             List<String> marks = new ArrayList<>();
             boolean anyFull = false;
@@ -633,21 +721,54 @@ public final class ModelCheck {
                 anyFull |= all;
                 marks.add((all ? "breaks " : "may break ") + broken.getKey());
             }
-            lines.add(id + " : " + escape(label + (marks.isEmpty() ? "" : " (" + String.join(", ", marks) + ")")));
+            Set<List<String>> parents = parentsOfLabel.get(label);
+            List<String> parent = parents.size() == 1 ? parents.iterator().next() : List.of();
+            boxesUnder.computeIfAbsent(parent, ignored -> new ArrayList<>())
+                    .add(id + " : " + escape(label + (marks.isEmpty() ? "" : " (" + String.join(", ", marks) + ")")));
             String group = groupOfLabel.get(label);
             if (group != null && !mixedGroups.contains(label)) {
-                lines.add("class " + id + " group" + groupClasses.indexOf(group));
+                classLines.add("class " + id + " group" + groupClasses.indexOf(group));
+                used.add("group");
             }
             if (bugPathLabels.contains(label)) {
-                lines.add("class " + id + " bugPath");
+                classLines.add("class " + id + " bugPath");
+                used.add("bugPath");
             }
             if (!marks.isEmpty()) {
-                lines.add("class " + id + (anyFull ? " breaks" : " mayBreak"));
+                classLines.add("class " + id + (anyFull ? " breaks" : " mayBreak"));
+                used.add(anyFull ? "breaks" : "mayBreak");
+            }
+            if (loopLabels.contains(label)) {
+                classLines.add("class " + id + " repeats");
+                used.add("repeats");
             }
         });
+        writeNested(lines, boxesUnder, List.of(), "");
         chartLegend = groupColors.isEmpty() ? "" : "Phases: " + String.join(", ", groupColors.keySet().stream()
                 .map(group -> group + " " + COLOR_NAMES.get(groupColors.get(group))).toList()) + ".";
         lines.addAll(arrows);
+        List<String> legend = new ArrayList<>();
+        if (used.contains("breaks")) {
+            legend.add("red - a rule breaks in every state in the box");
+        }
+        if (used.contains("mayBreak")) {
+            legend.add("orange - a rule breaks in some states in the box");
+        }
+        if (used.contains("bugPath")) {
+            legend.add("blue border - on a shortest bug path");
+        }
+        if (used.contains("repeats")) {
+            legend.add("purple dashed - a loop the flow can never leave");
+        }
+        if (used.contains("group")) {
+            groupColors.forEach((group, color) -> legend.add(COLOR_NAMES.get(color) + " - " + group));
+        }
+        if (!legend.isEmpty()) {
+            lines.add("legend : Legend");
+            legend.forEach(entry -> lines.add("legend : " + escape(entry)));
+            classLines.add("class legend legend");
+        }
+        lines.addAll(classLines);
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);
         chartLines = lines;
