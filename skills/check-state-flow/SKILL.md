@@ -1,6 +1,6 @@
 ---
 name: check-state-flow
-description: Use only when the user asks to check a state flow: code that creates, updates, or deletes stored state, changes a status, or runs a flow with retries, timeouts, ordering, or concurrent writes. Models the resource in Java, runs the bundled model checker, and turns each broken path into a regression test.
+description: Use only when the user asks to check, recheck, or model-check the state flow of a resource that writes stored state (statuses, retries, timeouts, ordering, concurrent writes), to find race conditions, lost updates, double charges, or stuck states in it, or to check whether a branch, feature, merge, or fix broke a flow checked before. Not while writing or reviewing code, writing ordinary tests, or for UI, navigation, or CI flows, unless the user asks for this check. Models the resource in Java, runs the bundled model checker, replays each broken path as a regression test, and on a later call regenerates from the commits since the last check.
 ---
 
 Check one resource at a time: the entity, not the endpoint. Its statuses are the states, and its write endpoints are the steps between them. Finish one resource before you start the next.
