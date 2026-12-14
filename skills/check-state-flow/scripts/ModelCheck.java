@@ -98,6 +98,7 @@ public final class ModelCheck {
         printReport(complete, milliseconds);
         if (options.chartFolder() != null) {
             writeChart(options.chartFolder());
+            writeReport(options.chartFolder());
         }
         if (!complete) {
             return EXIT_INCOMPLETE;
@@ -179,11 +180,25 @@ public final class ModelCheck {
         if (previous != null && rulesBrokenIn.getOrDefault(previous, Set.of()).contains(rule)) {
             return;
         }
-        String kind = arrivals.get(state).step() + " -> " + spec.chartLabel(state);
+        String kind = pathKind(state);
         boolean newKind = pathEndKinds.computeIfAbsent(rule, ignored -> new HashSet<>()).add(kind);
         if (newKind && ends.size() < options.pathsPerRule()) {
             ends.add(state);
         }
+    }
+
+    private String pathKind(Object last) {
+        List<String> parts = new ArrayList<>();
+        String previousLabel = null;
+        for (Object state : pathTo(last)) {
+            String label = spec.chartLabel(state);
+            if (!label.equals(previousLabel)) {
+                parts.add(label);
+                previousLabel = label;
+            }
+        }
+        parts.add(arrivals.get(last).step());
+        return String.join(" | ", parts);
     }
 
     private List<String> allRules() {
@@ -193,24 +208,31 @@ public final class ModelCheck {
         return rules;
     }
 
+    private final List<String> report = new ArrayList<>();
+
+    private void say(String line) {
+        System.out.println(line);
+        report.add(line);
+    }
+
     private void printReport(boolean complete, long milliseconds) {
-        System.out.println(arrivals.size() + " states explored in " + milliseconds + " ms.");
+        say(arrivals.size() + " states explored in " + milliseconds + " ms.");
         if (!complete) {
-            System.out.println("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
+            say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
         }
         for (String rule : allRules()) {
             List<Object> ends = pathEnds.get(rule);
             if (ends == null && rule.equals(CAN_ALWAYS_FINISH) && complete && !anyStateFinished) {
-                System.out.println("UNKNOWN " + rule + ": isFinished is never true, so no state can finish. Define isFinished.");
+                say("UNKNOWN " + rule + ": isFinished is never true, so no state can finish. Define isFinished.");
                 continue;
             }
             if (ends == null) {
-                System.out.println((complete ? "HOLDS   " : "UNKNOWN ") + rule);
+                say((complete ? "HOLDS   " : "UNKNOWN ") + rule);
                 continue;
             }
-            System.out.println("BROKEN  " + rule + " in " + brokenStateCounts.get(rule) + (brokenStateCounts.get(rule) == 1 ? " state." : " states.") + " Shortest path to each place it starts breaking:");
+            say("BROKEN  " + rule + " in " + brokenStateCounts.get(rule) + (brokenStateCounts.get(rule) == 1 ? " state." : " states.") + " Shortest path to each place it starts breaking:");
             for (int index = 0; index < ends.size(); index++) {
-                System.out.println("  path " + (index + 1) + ":");
+                say("  path " + (index + 1) + ":");
                 printPath(ends.get(index));
             }
         }
@@ -222,7 +244,7 @@ public final class ModelCheck {
             Object state = path.get(index);
             String step = arrivals.get(state).step();
             String shown = options.verbose() ? spec.chartLabel(state) + "  " + state : spec.chartLabel(state);
-            System.out.println("    " + (index + 1) + ". " + (step == null ? "start" : step) + "  ->  " + shown);
+            say("    " + (index + 1) + ". " + (step == null ? "start" : step) + "  ->  " + shown);
         }
     }
 
@@ -232,6 +254,21 @@ public final class ModelCheck {
             path.add(0, state);
         }
         return path;
+    }
+
+    private List<String> chartLines = List.of();
+
+    private void writeReport(Path folder) throws IOException {
+        List<String> lines = new ArrayList<>(List.of("# Check result", "", "```text"));
+        lines.addAll(report);
+        lines.add("```");
+        if (!chartLines.isEmpty()) {
+            lines.addAll(List.of("", "Red: every state in the box breaks the rule. Orange: some do. Blue border: on a bug path.", "", "```mermaid"));
+            lines.addAll(chartLines);
+            lines.add("```");
+        }
+        Files.createDirectories(folder);
+        Files.write(folder.resolve("report.md"), lines);
     }
 
     private Set<Object> statesToDraw() {
@@ -278,19 +315,31 @@ public final class ModelCheck {
                 }
             }
         }
-        List<String> lines = new ArrayList<>(List.of("stateDiagram-v2", "classDef breaks fill:#fdd,stroke:#c00"));
+        Set<String> bugPathLabels = new HashSet<>();
+        pathEnds.values().forEach(ends -> ends.forEach(last -> pathTo(last).forEach(state -> bugPathLabels.add(spec.chartLabel(state)))));
+        List<String> lines = new ArrayList<>(List.of("stateDiagram-v2",
+                "classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:3px,color:#cd2834",
+                "classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:3px,color:#b85a06",
+                "classDef bugPath stroke:#1680f3,stroke-width:3px"));
         chartIds.forEach((label, id) -> {
             List<String> marks = new ArrayList<>();
-            breaksPerLabel.get(label).forEach((rule, count) ->
-                    marks.add((count.equals(statesPerLabel.get(label)) ? "breaks " : "may break ") + rule));
+            boolean every = true;
+            for (Map.Entry<String, Integer> broken : breaksPerLabel.get(label).entrySet()) {
+                boolean all = broken.getValue().equals(statesPerLabel.get(label));
+                every &= all;
+                marks.add((all ? "breaks " : "may break ") + broken.getKey());
+            }
             lines.add(id + " : " + label + (marks.isEmpty() ? "" : " (" + String.join("; ", marks) + ")"));
             if (!marks.isEmpty()) {
-                lines.add("class " + id + " breaks");
+                lines.add("class " + id + (every ? " breaks" : " mayBreak"));
+            } else if (bugPathLabels.contains(label)) {
+                lines.add("class " + id + " bugPath");
             }
         });
         lines.addAll(arrows);
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);
+        chartLines = lines;
         System.out.println("Chart: " + chartIds.size() + " boxes, " + arrows.size() + " arrows, in " + folder.resolve("chart.mmd"));
         if (arrows.size() > CHART_ARROW_WARNING) {
             System.out.println("Chart: more than " + CHART_ARROW_WARNING + " arrows is hard to read. Coarsen chartLabel.");

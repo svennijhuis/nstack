@@ -7,7 +7,11 @@ Check one resource at a time: the entity, not the endpoint. Its statuses are the
 
 **Never weaken a rule to make the check pass.**
 
-Calling this skill means the check is needed: always run Full, or No JDK when there is no JDK. Never decide to skip it or check less.
+Calling this skill means the check is needed. Never decide to skip it or check less. Pick the first that fits:
+
+- `docs/check-state-flow/<resource>/notes.md` has a sync commit: run Regenerate.
+- No JDK: run No JDK.
+- Otherwise: run Full.
 
 ## The rules
 
@@ -22,7 +26,7 @@ Check these by default. Add any rule the plan or the domain names. A rule you in
 
 ## No JDK
 
-Say so once, and check without a model: write one test for every rule in The rules beside the resource's existing tests, and run it. Write `model: no JDK` in `notes.md`. A failing test is a finding: report it, and fix it only if the person asks. Do not commit the tests unless the person asks.
+Say so once, and check without a model: write one test for every rule in The rules beside the resource's existing tests, and run it. To force an interleaving, use the wrapper in step 4 of Full. Write `model: no JDK` in `notes.md`. A failing test is a finding: report it, and fix it only if the person asks. Do not commit the tests unless the person asks.
 
 ## Full
 
@@ -32,9 +36,9 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    - `initialStates()`: the starting states.
    - `nextSteps(state)`: every step possible from this state. Split a write into its separate steps (read, check, write), so the checker can interleave them. A write that is one atomic statement or transaction (a version-checked `UPDATE`) stays one step. Model failures, timeouts, and retries as steps too ("the bank call times out").
    - `rules()`: one named check per rule. If the model has no field for a rule, add the field. A rule that only makes sense once the flow ends checks `!isFinished(state) || ...`. Give each suspected bug its own narrow rule, so one bug does not hide another.
-   - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. A state from which no finished state can be reached breaks `CanAlwaysFinish`, such as a retry loop with no way out. A retry with no limit, where success stays possible, passes `CanAlwaysFinish`: if the code retries without a limit, that is a finding by itself. To check for one, keep a capped attempt counter (`Math.min(attempts + 1, LIMIT + 1)`) and add a rule that it never passes `LIMIT`. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
+   - `isFinished(state)`: true when the flow has ended, by a return or an error. Any other state with no step out breaks `NoStuckState`, such as an order left in "paying" forever. A state from which no finished state can be reached breaks `CanAlwaysFinish`, such as a retry loop with no way out. A retry with no limit, where success stays possible, passes `CanAlwaysFinish`: if the code retries without a limit, that is a finding by itself. To check for one, keep a capped attempt counter (`Math.min(attempts + 1, LIMIT + 1)`) and add a rule that it never passes `LIMIT`. `LIMIT` counts attempts, including the first; write in `notes.md` what the code's limit counts. Decide whether ending after giving up (retries used up, a reservation still held) is acceptable, and write that in `notes.md`.
    - `chartLabel(state)`: see Chart below.
-   - Size: two clients and small numbers, enough to break a rule. A retry limit of N needs N+1 attempts, or the give-up path is never reached: N+1 timeouts for one client on a timeout retry, N+1 clashing writers on a conflict retry. A stale read needs two reads. A counter that grows without bound (a version, an attempt count) makes the model endless: drop it, or cap it. Read each size once into a `static final` field, such as `static final int CLIENTS = Integer.getInteger("clients", 2);`, so a bigger run is `java -Dclients=3 -cp classes ModelCheck --out chart`. Apart from those fields, every method depends only on its arguments.
+   - Size: two clients that can write the same record, and small numbers, enough to break a rule. Two clients that never touch the same record cannot break a lost update. A retry limit of N needs N+1 attempts, or the give-up path is never reached: N+1 timeouts for one client on a timeout retry, N+1 clashing writers on a conflict retry. A stale read needs two reads. A counter that grows without bound (a version, an attempt count) makes the model endless: cap it, or keep it modulo a small number. Never drop a field a rule needs, such as the version for a lost update. Read each size once into a `static final` field, such as `static final int CLIENTS = Integer.getInteger("clients", 2);`, so a bigger run is `java -Dclients=3 -cp classes ModelCheck --out chart`. Apart from those fields, every method depends only on its arguments.
 2. Check that the model covers the code, before you run it. Search the code, not only the plan or the diff; with no code yet, check against the plan. When you have a tool that starts a subagent which can read this checkout, start three in parallel, on the smallest model tier, one per list below, with this prompt: "Read-only. In <repo path>, list every <list item> for the resource `<resource>`. One line each: file:line, then what it does in under 15 words. Return facts only, no opinions, nothing without file:line." A result without file and line does not count. Otherwise, search yourself.
    - every code path that writes the resource (endpoint, job, queue consumer, webhook, admin tool, migration), and the fields and status each one sets;
    - every status value in the code (enum, constants, database check), and every place that sets or compares it;
@@ -48,27 +52,42 @@ The checker is `scripts/ModelCheck.java` in this skill. It needs only a JDK (17 
    java -cp classes ModelCheck --out chart
    ```
 
-   Exit 0: every rule holds. Exit 1: a rule breaks. Exit 2: it hit the state limit (`--max-states`, default 1,000,000), so a rule marked `UNKNOWN` is not proven: make the model smaller. For each broken rule it prints the shortest path to each place the rule starts breaking, up to 3 (`--paths N`). `--verbose` adds the full state to each line.
-4. Replay each path against the real code, one step at a time, in a test or with commands. To force an interleaving, wrap the function that does the read, and run the other client's steps inside the wrapper before it returns.
+   Exit 0: every rule holds. Exit 1: a rule breaks. Exit 2: it hit the state limit (`--max-states`, default 1,000,000), so a rule marked `UNKNOWN` is not proven: make the model smaller. For each broken rule it prints the shortest path to each place the rule starts breaking, up to 3 (`--paths N`); two paths that pass the same boxes and end with the same step count as one. `--verbose` adds the full state to each line. It writes `chart/chart.mmd` and `chart/report.md`: the result and the chart, for a person to read in markdown.
+4. Replay each path against the real code, one step at a time, in a test or with commands. To force an interleaving, wrap the function that does the read (or the database connection, when the read is an inline query), and run the other client's steps inside the wrapper before it returns.
    - It reproduces: a real bug. Add a regression test beside the resource's existing tests. It fails until the bug is fixed: say so. Do not commit it unless the person asks.
    - It does not reproduce: the model is wrong. Find the difference with the code, fix the model, and run again. If you cannot show the model matches the code, stop and say so.
-5. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
+5. Show that each rule that holds can fail. A pass on a model that cannot break proves nothing. For each rule that holds, break the model the way the rule guards against: remove the version check, split one atomic write into two steps, drop the permission check. Run: the rule must break. Then undo the break. A rule that does not break: the model cannot see it; add the field or the step it needs, and run again. Write the break you used for each rule in `notes.md`.
+6. If there is no code yet, only a plan: skip the replay, mark each path `test planned`, and stop. Otherwise run until every path is a real bug or the rule holds.
+7. Write the output (see Output), with the sync commit: the commit the model now describes, `git rev-parse HEAD` plus `uncommitted` when the working tree differs.
 
 ## Fix and check again
 
-Fix a bug only when the person or the run asks for it. Then check again, small: only what the fix touched.
+Fix a bug only when the person asks. Then check again, small: only what the fix touched.
 
 1. Fix the code. Do not change the model to match the fix yet.
-2. Do the re-check yourself, or, when you have a tool that starts a subagent which can read and run in this checkout, hand it to one on the smallest model tier. Give it only: the scratch folder, the fixed rule and its path, the regression test, and the files the fix changed. It does steps 3 to 6 and returns only the result lines of step 6.
-3. Run the regression test for that path: it passes now.
+2. Do the re-check yourself, or, when you have a tool that starts a subagent which can read and run in this checkout, hand it to one on the smallest model tier. Give it only: the scratch folder, the fixed rules and their paths (one fix can repair more than one rule), the regression test, and the files the fix changed. It does steps 3 to 6 and returns only the result lines of step 6.
+3. Run the regression test for that path: it passes now. It must have failed before the fix; a test that passes on both proves nothing. If the fix changed a function the tests call, update the tests to call it, never to expect less.
 4. Edit `Model.java` in the scratch folder only where the fix changed the code. Check coverage (step 2 of Full) only for the files the fix changed. If the run then hits the state limit, shrink the model and say how in `notes.md`.
-5. Run the checker again, without `--verbose`. Read only the lines of the rule the path broke, and of any rule whose result changed.
-6. Report one line per changed rule or path: the rule, `holds` or `broken`, and a new path's steps if it breaks on one. Replay a new path as in step 4 of Full. If it needs another rule's fix, record it under that rule.
-7. Copy `Model.java` to `docs/check-state-flow/<resource>/`. Copy `chart.mmd` only when it changed. In this run's section of `notes.md` (one per run, not per round), change only the lines of those rules and paths, such as a path now `fixed`. Do not rewrite the rest. In the hand off, show the chart again only when it changed.
+5. Run the checker again, without `--verbose`. Read only the lines of the rules the fix repaired, and of any rule whose `HOLDS` or `BROKEN` changed, or whose broken-state count or paths changed.
+6. For each rule that now holds, do step 5 of Full once (it can fail). Report one line per changed rule or path: the rule, `holds` or `broken`, and a new path's steps if it breaks on one. Replay a new path as in step 4 of Full. If it needs another rule's fix, record it under that rule.
+7. Copy `Model.java` and `report.md` to `docs/check-state-flow/<resource>/`. Copy `chart.mmd` only when it changed. Move the sync commit to the commit with the fix. In this run's section of `notes.md` (one per run, not per round), change only the lines of those rules and paths, such as a path now `fixed`. Do not rewrite the rest. In the hand off, show the chart again only when it changed.
 
 Repeat until every rule holds. In a run with no person, stop after three rounds on the same rule (a round counts for every rule whose broken paths it changes), and leave it `broken` in `notes.md` for a person.
 
-A later run on the same resource starts from the stored `Model.java`: copy it to a new scratch folder, redo the coverage step against the current code, and run.
+## Regenerate
+
+A later call on a resource that has a sync commit in `notes.md`. The code may have changed without a check. Read only what changed, not the whole code again.
+
+1. Copy the stored `Model.java` to a new scratch folder, and run the regenerate command from `notes.md` as it is. Write down each rule's result. A pass here only says the old model still holds, not that the code is right.
+2. Read every change since the sync commit to the files in the coverage table: `git log` and `git diff <sync commit>..HEAD -- <files>`. Also look for code that moved (a covered function renamed, split, or moved) and for new code that writes the resource: `git diff --stat` since the sync commit, then search only the changed files. Sort each change into one:
+   - **No effect.** It changes nothing the model describes: formatting, a path the model does not cover. Check against `Model.java`, not against the commit message.
+   - **The model no longer matches.** One atomic step is now two, a branch was added or removed, a check moved, a new writer, a new status. The model must change.
+   - **The rule changed on purpose.** The change alters what the code promises, and the change itself says so: a test, the commit message, a doc. Cite it. Only then may a rule change: write the old and new wording in `notes.md`.
+   - **The rule may be broken.** The code changed and nothing says the promise changed. A break that follows is a bug.
+3. Only No effect: the outcome is `in sync`. Move the sync commit and stop. Do not rerun anything else.
+4. Otherwise update `Model.java` from the code, before you rerun, and never shaped by what makes the check pass. Run the checker. For each rule whose result or paths changed: a path is replayed as in step 4 of Full; a rule that holds gets step 5 of Full.
+5. Give each rule one outcome: `in sync`, `updated` (the model changed and the rule holds), `bug` (the model matches the code, and the code breaks the rule), or `blocked` (with why). A rule can be `updated` and `bug`. A rule that passed in step 1 and breaks after the update: say the old pass was on a stale model.
+6. Write the output, and move the sync commit, except for a `blocked` rule: say so. Commit model updates apart from any code fix.
 
 ## Chart
 
@@ -86,15 +105,17 @@ Tests go beside the resource's existing tests, and everything else goes only in 
 
 - `Model.java`: the model, copied from the scratch folder (not with No JDK).
 - `chart.mmd`: the chart the checker wrote, copied from the scratch folder (when it wrote one).
-- `notes.md`, which you write. If it exists from an earlier run, add a new section headed by the date and the resource, and keep the older sections. Each section, in this order:
-  - `model: matches`, `plan only`, `differs`, or `no JDK`
-  - each rule: `holds`, `broken`, `not applicable`, or `not checked`, with its reason; add `assumed` to a rule you inferred
+- `report.md`: the result and the chart, as the checker wrote them, for a person to read. Red boxes break a rule, orange boxes may, a blue border is a bug path.
+- `notes.md`, which you write. If it exists from an earlier run, add a new section headed by the date and the resource, and keep the older sections. Write it when the run ends. Each section, in this order:
+  - `sync: <commit>` and the files it covers, and the regenerate command: the two lines of step 3 of Full, with the skill's real path and any `-D` sizes
+  - `model: matches` (paths replayed), `plan only`, `differs`, or `no JDK`; on Regenerate, the outcome per rule
+  - each rule: `holds`, `broken`, `not applicable`, or `not checked`, with its reason and, when it holds, the break that showed it can fail; add `assumed` to a rule you inferred
   - with a model only: the coverage table, one row per writer, status, and handled failure, with file and line and the step or state that models it
   - each path, if any: the rule, its steps as the checker printed them, and `bug`, `model fixed`, `test planned`, or `fixed`
   - with a model only: what it leaves out, and which give-up ends you accepted
 
-Leave `classes/` in the scratch folder.
+Leave `classes/` in the scratch folder. Commit nothing unless the person asks.
 
 ## Hand off
 
-With No JDK, one line per test: the rule, and pass or fail. Otherwise show `chart.mmd` as a `mermaid` code block, if there is one. Then one line per path: the rule, the rule as the reader would say it, the steps in the reader's words, and `bug`, `model fixed`, `test planned`, or `fixed`. Say what the model leaves out. If a PR is open, offer `notes.md` as its body section.
+With No JDK, one line per test: the rule, and pass or fail. Otherwise show the chart from `report.md` as a `mermaid` code block, if there is one. Then one line per path: the rule, the rule as the reader would say it, the steps in the reader's words, and `bug`, `model fixed`, `test planned`, or `fixed`. Say what the model leaves out. Give the regenerate command. If a PR is open, offer `report.md` and `notes.md` as its body section.
