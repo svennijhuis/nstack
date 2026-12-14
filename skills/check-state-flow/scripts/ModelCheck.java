@@ -28,6 +28,10 @@ public final class ModelCheck {
         default boolean isFinished(S state) {
             return false;
         }
+
+        default Map<String, Predicate<S>> mustReach() {
+            return Map.of();
+        }
     }
 
     public record Step<S>(String label, S to) {}
@@ -82,6 +86,7 @@ public final class ModelCheck {
     private final List<Object> initialStates = new ArrayList<>();
     private final Map<Object, List<Object>> predecessors = new HashMap<>();
     private boolean anyStateFinished;
+    private final Set<String> reached = new HashSet<>();
 
     private ModelCheck(Spec<Object> spec, Options options) {
         this.spec = spec;
@@ -103,7 +108,8 @@ public final class ModelCheck {
         if (!complete) {
             return EXIT_INCOMPLETE;
         }
-        return pathEnds.isEmpty() ? EXIT_ALL_RULES_HOLD : EXIT_RULE_BROKEN;
+        boolean allReached = reached.containsAll(spec.mustReach().keySet());
+        return pathEnds.isEmpty() && allReached ? EXIT_ALL_RULES_HOLD : EXIT_RULE_BROKEN;
     }
 
     private boolean explore() {
@@ -118,6 +124,11 @@ public final class ModelCheck {
             Object state = queue.poll();
             List<Step<Object>> steps = spec.nextSteps(state);
             recordBrokenRules(state);
+            spec.mustReach().forEach((goal, matches) -> {
+                if (matches.test(state)) {
+                    reached.add(goal);
+                }
+            });
             if (steps.isEmpty() && !spec.isFinished(state)) {
                 recordBreak(NO_STUCK_STATE, state);
             }
@@ -219,6 +230,9 @@ public final class ModelCheck {
         say(arrivals.size() + " states explored in " + milliseconds + " ms.");
         if (!complete) {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
+        }
+        for (String goal : spec.mustReach().keySet()) {
+            say((reached.contains(goal) ? "REACHED " : complete ? "NEVER   " : "UNKNOWN ") + goal);
         }
         for (String rule : allRules()) {
             List<Object> ends = pathEnds.get(rule);
