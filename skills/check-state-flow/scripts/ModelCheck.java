@@ -109,7 +109,10 @@ public final class ModelCheck {
             return EXIT_INCOMPLETE;
         }
         boolean allReached = reached.containsAll(spec.mustReach().keySet());
-        return pathEnds.isEmpty() && allReached ? EXIT_ALL_RULES_HOLD : EXIT_RULE_BROKEN;
+        if (!pathEnds.isEmpty() || !allReached) {
+            return EXIT_RULE_BROKEN;
+        }
+        return anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
     }
 
     private boolean explore() {
@@ -337,15 +340,15 @@ public final class ModelCheck {
                 "classDef bugPath stroke:#1680f3,stroke-width:3px"));
         chartIds.forEach((label, id) -> {
             List<String> marks = new ArrayList<>();
-            boolean every = true;
+            boolean anyFull = false;
             for (Map.Entry<String, Integer> broken : breaksPerLabel.get(label).entrySet()) {
                 boolean all = broken.getValue().equals(statesPerLabel.get(label));
-                every &= all;
+                anyFull |= all;
                 marks.add((all ? "breaks " : "may break ") + broken.getKey());
             }
             lines.add(id + " : " + label + (marks.isEmpty() ? "" : " (" + String.join("; ", marks) + ")"));
             if (!marks.isEmpty()) {
-                lines.add("class " + id + (every ? " breaks" : " mayBreak"));
+                lines.add("class " + id + (anyFull ? " breaks" : " mayBreak"));
             } else if (bugPathLabels.contains(label)) {
                 lines.add("class " + id + " bugPath");
             }
