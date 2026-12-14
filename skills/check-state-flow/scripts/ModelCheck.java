@@ -25,6 +25,18 @@ public final class ModelCheck {
             return state.toString();
         }
 
+        default String chartGroup(S state) {
+            return null;
+        }
+
+        default String chartTitle() {
+            return null;
+        }
+
+        default Set<String> hiddenSteps() {
+            return Set.of();
+        }
+
         default boolean isFinished(S state) {
             return false;
         }
@@ -274,13 +286,43 @@ public final class ModelCheck {
     }
 
     private List<String> chartLines = List.of();
+    private String chartLegend = "";
+    private static final String[] GROUP_COLORS = {"#c3e0ff", "#bfe3df", "#e3d5ff", "#f0dcbf", "#ffcbe6", "#e5d9ce", "#f0d3bf"};
+    private static final Map<String, String> COLOR_NAMES = Map.of("#c3e0ff", "blue", "#bfe3df", "teal", "#e3d5ff", "purple",
+            "#f0dcbf", "yellow", "#ffcbe6", "pink", "#e5d9ce", "tan", "#f0d3bf", "orange");
+
+    private void warnAboutHiddenSteps(Map<String, String> chartIds, Set<String> startIds,
+                                      Map<String, Set<String>> drawnOut, Set<String> leaveSomehow) {
+        if (spec.hiddenSteps().isEmpty()) {
+            return;
+        }
+        Set<String> reachable = new HashSet<>(startIds);
+        ArrayDeque<String> queue = new ArrayDeque<>(startIds);
+        while (!queue.isEmpty()) {
+            for (String next : drawnOut.getOrDefault(queue.poll(), Set.of())) {
+                if (reachable.add(next)) {
+                    queue.add(next);
+                }
+            }
+        }
+        chartIds.forEach((label, id) -> {
+            if (!reachable.contains(id)) {
+                System.out.println("Chart: hidden steps leave \"" + label + "\" with no arrow from the start. Show a step into it.");
+            }
+            if (leaveSomehow.contains(id) && !drawnOut.containsKey(id)) {
+                System.out.println("Chart: hidden steps leave \"" + label + "\" with no arrow out. Show a step out of it.");
+            }
+        });
+    }
 
     private void writeReport(Path folder) throws IOException {
         List<String> lines = new ArrayList<>(List.of("# Check result", "", "```text"));
         lines.addAll(report);
         lines.add("```");
         if (!chartLines.isEmpty()) {
-            lines.addAll(List.of("", "Red: every state in the box breaks the rule. Orange: some do. Blue border: on a bug path.", "", "```mermaid"));
+            lines.addAll(List.of("", "Red: a rule breaks in every state in the box. Orange: in some. Blue border: on a bug path."
+                    + (chartLegend.isEmpty() ? "" : " " + chartLegend)
+                    + (spec.hiddenSteps().isEmpty() ? "" : " Steps not drawn: " + String.join(", ", spec.hiddenSteps()) + "."), "", "```mermaid"));
             lines.addAll(chartLines);
             lines.add("```");
         }
@@ -318,23 +360,66 @@ public final class ModelCheck {
             rulesBrokenIn.getOrDefault(state, Set.of()).forEach(rule -> breaks.merge(rule, 1, Integer::sum));
         }
         Set<String> arrows = new LinkedHashSet<>();
+        Set<String> startIds = new LinkedHashSet<>();
         for (Object state : initialStates) {
             if (drawn.contains(state)) {
-                arrows.add("[*] --> " + chartIds.get(spec.chartLabel(state)));
+                String id = chartIds.get(spec.chartLabel(state));
+                arrows.add("[*] --> " + id);
+                startIds.add(id);
             }
         }
+        Set<String> hidden = spec.hiddenSteps();
+        Map<String, Set<String>> drawnOut = new HashMap<>();
+        Set<String> leaveSomehow = new HashSet<>();
         for (Object state : drawn) {
             String from = chartIds.get(spec.chartLabel(state));
             for (Step<Object> step : spec.nextSteps(state)) {
                 String to = chartIds.get(spec.chartLabel(step.to()));
-                if (drawn.contains(step.to()) && !to.equals(from)) {
-                    arrows.add(from + " --> " + to + " : " + step.label());
+                if (!drawn.contains(step.to()) || to.equals(from)) {
+                    continue;
+                }
+                leaveSomehow.add(from);
+                String arrow = from + " --> " + to + " : " + step.label();
+                if (!hidden.contains(step.label())) {
+                    arrows.add(arrow);
+                    drawnOut.computeIfAbsent(from, ignored -> new LinkedHashSet<>()).add(to);
                 }
             }
         }
+        warnAboutHiddenSteps(chartIds, startIds, drawnOut, leaveSomehow);
         Set<String> bugPathLabels = new HashSet<>();
         pathEnds.values().forEach(ends -> ends.forEach(last -> pathTo(last).forEach(state -> bugPathLabels.add(spec.chartLabel(state)))));
-        List<String> lines = new ArrayList<>(List.of("stateDiagram-v2",
+        Map<String, Set<String>> groupsOfLabel = new HashMap<>();
+        for (Object state : drawn) {
+            groupsOfLabel.computeIfAbsent(spec.chartLabel(state), ignored -> new HashSet<>()).add(String.valueOf(spec.chartGroup(state)));
+        }
+        Map<String, String> groupOfLabel = new HashMap<>();
+        Set<String> mixedGroups = new HashSet<>();
+        groupsOfLabel.forEach((label, groups) -> {
+            if (groups.size() > 1) {
+                mixedGroups.add(label);
+            } else if (!groups.contains("null")) {
+                groupOfLabel.put(label, groups.iterator().next());
+            }
+        });
+        Map<String, String> groupColors = new LinkedHashMap<>();
+        groupOfLabel.forEach((label, group) -> {
+            if (group != null && !mixedGroups.contains(label)) {
+                groupColors.computeIfAbsent(group, ignored -> GROUP_COLORS[groupColors.size() % GROUP_COLORS.length]);
+            }
+        });
+        List<String> lines = new ArrayList<>();
+        String title = spec.chartTitle();
+        if (title != null) {
+            lines.addAll(List.of("---", "title: " + title, "---"));
+        }
+        lines.add("stateDiagram-v2");
+        int groupIndex = 0;
+        for (Map.Entry<String, String> color : groupColors.entrySet()) {
+            lines.add("classDef group" + groupIndex++ + " fill:" + color.getValue());
+        }
+        List<String> groupClasses = new ArrayList<>(groupColors.keySet());
+        lines.addAll(List.of(
                 "classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:3px,color:#cd2834",
                 "classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:3px,color:#b85a06",
                 "classDef bugPath stroke:#1680f3,stroke-width:3px"));
@@ -347,12 +432,19 @@ public final class ModelCheck {
                 marks.add((all ? "breaks " : "may break ") + broken.getKey());
             }
             lines.add(id + " : " + label + (marks.isEmpty() ? "" : " (" + String.join("; ", marks) + ")"));
-            if (!marks.isEmpty()) {
-                lines.add("class " + id + (anyFull ? " breaks" : " mayBreak"));
-            } else if (bugPathLabels.contains(label)) {
+            String group = groupOfLabel.get(label);
+            if (group != null && !mixedGroups.contains(label)) {
+                lines.add("class " + id + " group" + groupClasses.indexOf(group));
+            }
+            if (bugPathLabels.contains(label)) {
                 lines.add("class " + id + " bugPath");
             }
+            if (!marks.isEmpty()) {
+                lines.add("class " + id + (anyFull ? " breaks" : " mayBreak"));
+            }
         });
+        chartLegend = groupColors.isEmpty() ? "" : "Phases: " + String.join(", ", groupColors.keySet().stream()
+                .map(group -> group + " " + COLOR_NAMES.get(groupColors.get(group))).toList()) + ".";
         lines.addAll(arrows);
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);

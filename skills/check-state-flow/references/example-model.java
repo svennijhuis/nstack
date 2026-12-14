@@ -58,6 +58,17 @@ public final class Model implements ModelCheck.Spec<Model.State> {
         return "Alice " + inWords(state.alice()) + ", Bob " + inWords(state.bob());
     }
 
+    @Override
+    public String chartGroup(State state) {
+        boolean anySaved = state.alice().phase() == Phase.SAVED || state.bob().phase() == Phase.SAVED;
+        return anySaved ? "Saving" : "Editing";
+    }
+
+    @Override
+    public String chartTitle() {
+        return "Two people edit one order";
+    }
+
     private String inWords(Client client) {
         return switch (client.phase()) {
             case IDLE -> "has not opened it";
