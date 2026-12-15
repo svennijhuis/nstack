@@ -83,12 +83,12 @@ func TestTicketPrice(t *testing.T) {
 
 func TestF1_age_below_zero_is_refused(t *testing.T) {
 	_, err := TicketPrice(-1)
-	var invalid InvalidAgeError
+	var invalid *InvalidAgeError
 	if !errors.As(err, &invalid) {
-		t.Fatalf("TicketPrice(-1) error = %v, want InvalidAgeError", err)
+		t.Fatalf("TicketPrice(-1) error = %v, want *InvalidAgeError", err)
 	}
-	if !strings.Contains(err.Error(), "age") {
-		t.Errorf("TicketPrice(-1) error = %v, want it to mention age", err)
+	if !strings.Contains(invalid.Error(), "age") {
+		t.Errorf("TicketPrice(-1) error = %v, want it to mention age", invalid)
 	}
 }
 ```
