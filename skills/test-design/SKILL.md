@@ -27,7 +27,8 @@ A review, including inside code-review, uses only the Review row: report, and wr
    - **Situations:** the list from the reference file, each with its id (Terms). Mark `not possible` situations; they get no test.
 2. **Slice.** Take one situation at a time in this order: the right path first, then the fault paths one by one, then boundaries, combinations and transitions, then extras. For each one: make the physical case ([test-shape.md](references/test-shape.md)), write the failing test, run it red, write only the code that makes it green. The list is a plan, not a contract: when a slice teaches you something (a class you missed, two situations that are the same check), update the list and say so.
 3. **Extras.** At `average` and `thorough`, run the pass in [extras.md](references/extras.md) after the planned list.
-4. **Summary.** Technique, intensity, every situation id with its test or the reason it has none (`not possible`, left out, already covered by another id), each update to the list, and the extras you added.
+4. **Mutants.** In a writing session, after the tests are green, change the code this behavior added, one small fault at a time, and run the tests. Use the faults the chosen situations are meant to catch: a boundary `<` changed to `<=`, one condition flipped, one state transition removed or pointed at the wrong state. Restore each change before the next. A mutant that no test fails is a surviving mutant. Add the missing test, see it fail on that mutant, then make it pass on the real code. Do this for at most two rounds. A review does not run this step.
+5. **Summary.** Technique, intensity, every situation id with its test or the reason it has none (`not possible`, left out, already covered by another id), each update to the list, the extras you added, and each surviving mutant with the test that now catches it.
 
 ## Choose
 

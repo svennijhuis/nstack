@@ -12,4 +12,4 @@ The technique says which cases. This file says how they look in code. Where the 
 6. **Through the seam.** The test calls the public interface and checks the observable result. Mock only system boundaries (`tdd`). The setup reaches a start state through the interface where it can ([state.md](state.md)).
 7. **Not possible stays out of the code.** A `not possible` situation has no row. It is in the summary with the reason.
 
-A boundary value is also that class's value, so a second value from the same class is not needed. A decision table uses the same table: one row per executable column, with the column id (`DT-9`), the concrete data of its conditions, and the literal result.
+A decision table uses the table in rule 1: one row per executable column, with the column id (`DT-9`), the concrete data of its conditions, and the literal result.
