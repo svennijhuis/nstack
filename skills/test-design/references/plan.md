@@ -21,7 +21,7 @@ A state of a screen or a menu uses the state group. A path through a flow uses p
 
 ## File
 
-Write `docs/test-design/<name>.md` in the repo under test. Before choosing a name, read `docs/test-design/*.md` and reuse the one file whose Basis quote is this behavior. A small change of that quote is still that behavior: reuse the file and update the quote. If none match, `<name>` is the kebab-case of the behavior name. If that path exists with a different Basis, stop and ask. One file per behavior.
+Write `docs/test-design/<name>.md` in the repo under test. Before choosing a name, read `docs/test-design/*.md` and reuse the one file whose Basis quote is this behavior. If one file's quote is this behavior with only wording changed, reuse that file and update the quote. If none match, `<name>` is the kebab-case of the behavior name. If that path exists with a different Basis, stop and ask. One file per behavior.
 
 ```markdown
 # <name>
@@ -56,10 +56,10 @@ A small change is one field, one transition, or the wording of a result that alr
 Then:
 
 - Code: red then green only for a Code `yes` row that changed, or a Code `yes` row with no test yet. Leave Code `no`. Do not delete or skip a code test that already covers an unchanged row.
-- Screen: in a writing session, run the scenarios for the rows you changed, in id order. When the user asks to run the screen again and no row changed, run every UI row in id order.
+- Screen: in a writing session, on a later run select only UI rows whose situation or expected result changed, unless the user asks to run the screen again, in which case select every UI row. Run the selected rows in id order.
 
 ## Run the screen
 
-Walk those selected UI rows in id order. Each run uses that id. Do not change Run on a row you did not select. Reach the start state, do the action, check the visible result against Expected. Record pass or fail on that row. An id in the file with no run is a missing scenario.
+Walk those selected UI rows in id order. Each run uses that id. Do not change Run on a row you did not select. Reach the start state, do the action, check the visible result against Expected. Record pass or fail on that row. A selected UI id with no run is a missing scenario.
 
 A review does not run the screen and does not run mutants. It reports each Code `yes` id with no code test, and each UI `yes` id with no recorded run.
