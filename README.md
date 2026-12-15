@@ -13,6 +13,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](docs/skills/align-code/README.md). |
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
 | `comment-root-cause` | "check the comments" | Deletes every comment in the files a change edits, the whole file, not the rest of the repo. A comment that covers a shortcut means: fix the root cause. A business rule, a why, a decision, a constraint, or an outside fact with its source goes in an ADR in `docs/adr/`. A required license header and a required tool directive may stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
+| `test-design` | "check the test design" | The agent acts as the tester when it writes tests: it picks the TMAP technique the behavior needs (classes and boundary values, fault paths, combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the intensity the risk needs, lists the situations with ids, and builds them red then green with the `tdd` skill as table-driven tests named by situation. Asked to check, it reports missing situations and tests that repeat or mask each other: [SKILL.md](skills/test-design/SKILL.md). |
 | `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, error handling in its own function. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
 | `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. For a function, the name and its arguments together show the intent of each argument and the order they go in. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
 | `principle-dont-repeat-yourself` | "remove the duplication" | Removes duplicated code and knowledge in the code you add, change or touch, so every piece of knowledge has one place. Copies elsewhere are listed: [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
@@ -32,6 +33,7 @@ flowchart TD
     I --> E
     D --> E[tech-design<br/>per feature. One repo: start it there.<br/>Several repos: start it in the home repo]
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
+    F <-->|a test for new behavior| T[test-design<br/>technique, situations, red then green]
     F <-->|a comment in a touched file| R[comment-root-cause<br/>delete it, fix the cause, why to an ADR]
     F -->|now and then| G[setup-agents-md advise<br/>reports drift and shipped designs]
     G -->|once a feature has shipped| H[setup-agents-md<br/>shipped decisions become ADRs,<br/>the design folder is offered for deletion]
@@ -77,6 +79,7 @@ install them. The list is in
   `writing-for-agents`.
 - `setup-agents-md` uses `domain-modeling`, in the Terms section it writes
   into each repo.
+- `test-design` and `principle-error-handling` use `tdd`.
 
 ## Install
 
