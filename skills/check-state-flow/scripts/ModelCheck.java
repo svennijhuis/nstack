@@ -72,6 +72,7 @@ public final class ModelCheck {
     private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
     private static final int CHART_ARROW_WARNING = 30;
+    private static final int CHART_ARROW_LIMIT = 60;
 
     public static void main(String[] arguments) throws Exception {
         Options options = parseOptions(arguments);
@@ -718,15 +719,49 @@ public final class ModelCheck {
                 labels.add(spec.chartLabel(state));
             }
         });
-        if (labels.size() <= CHART_STATE_BUDGET) {
-            return arrivals.keySet();
-        }
         Set<Object> onBugPaths = new LinkedHashSet<>();
         pathEnds.values().forEach(ends -> ends.forEach(last -> onBugPaths.addAll(pathTo(last))));
+        if (labels.size() <= CHART_STATE_BUDGET) {
+            int arrows = countArrows(arrivals.keySet(), lanes);
+            if (arrows <= CHART_ARROW_LIMIT || onBugPaths.isEmpty()) {
+                return arrivals.keySet();
+            }
+            chartNote("the whole flow has " + arrows + " arrows, over the limit of " + CHART_ARROW_LIMIT
+                    + ", so it draws only the bug paths. Coarsen chartLabel, or use chartRegions, to draw the whole flow.");
+            return onBugPaths;
+        }
         chartNote(labels.size() + " labels is over the budget of " + CHART_STATE_BUDGET
                 + (onBugPaths.isEmpty() ? ", and no rule breaks, so no chart is written." : ", so it draws only the bug paths.")
                 + " Coarsen chartLabel to draw the whole flow.");
         return onBugPaths;
+    }
+
+    private int countArrows(Set<Object> drawn, boolean lanes) {
+        Set<String> arrows = new HashSet<>();
+        Set<String> hidden = spec.hiddenSteps();
+        for (Object state : drawn) {
+            for (Step<Object> step : spec.nextSteps(state)) {
+                if (!drawn.contains(step.to()) || hidden.contains(step.label())) {
+                    continue;
+                }
+                if (lanes) {
+                    Map<String, String> from = spec.chartRegions(state);
+                    Map<String, String> to = spec.chartRegions(step.to());
+                    from.forEach((region, label) -> {
+                        if (!label.equals(to.get(region))) {
+                            arrows.add(region + "\u0000" + label + "\u0000" + to.get(region) + "\u0000" + step.label());
+                        }
+                    });
+                } else {
+                    String from = spec.chartLabel(state);
+                    String to = spec.chartLabel(step.to());
+                    if (!from.equals(to)) {
+                        arrows.add(from + "\u0000" + to + "\u0000" + step.label());
+                    }
+                }
+            }
+        }
+        return arrows.size();
     }
 
     private void writeChart(Path folder) throws IOException {
