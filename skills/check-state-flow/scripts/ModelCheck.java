@@ -128,11 +128,13 @@ public final class ModelCheck {
 
     private static int runWithReruns(Spec<Object> spec, Options options) throws IOException {
         ModelCheck pass = new ModelCheck(spec, options, Set.of());
+        List<ModelCheck> earlier = new ArrayList<>();
         boolean complete = pass.check(Set.of());
         Set<String> broken = new LinkedHashSet<>(pass.pathEnds.keySet());
         Set<String> reachedEver = new HashSet<>(pass.reached);
         while (!complete && !broken.isEmpty() && !broken.equals(pass.pruneRules)) {
             Set<String> alreadyReported = new LinkedHashSet<>(broken);
+            earlier.add(pass);
             pass = new ModelCheck(spec, options, Set.copyOf(broken));
             pass.say("");
             pass.say("Rerun without exploring past the states that break " + String.join(", ", broken)
@@ -142,6 +144,10 @@ public final class ModelCheck {
             reachedEver.addAll(pass.reached);
         }
         if (options.chartFolder() != null) {
+            Set<String> claimed = new HashSet<>();
+            for (ModelCheck before : earlier) {
+                pass.absorbPaths(before, claimed);
+            }
             pass.writeChart(options.chartFolder());
             pass.writeReport(options.chartFolder());
         }
@@ -153,6 +159,33 @@ public final class ModelCheck {
             return EXIT_RULE_BROKEN;
         }
         return pass.anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
+    }
+
+    /** Copies the paths an earlier pass printed into this one, so the chart of a rerun still shows and marks them, numbered as printed. */
+    private void absorbPaths(ModelCheck before, Set<String> claimed) {
+        before.pathEnds.forEach((rule, ends) -> {
+            if (!claimed.add(rule)) {
+                return;
+            }
+            pathEnds.put(rule, new ArrayList<>(ends));
+            for (Object end : ends) {
+                Object previous = null;
+                for (Object state : before.pathTo(end)) {
+                    arrivals.putIfAbsent(state, before.arrivals.get(state));
+                    rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>())
+                            .addAll(before.rulesBrokenIn.getOrDefault(state, Set.of()));
+                    if (previous != null && !predecessors.getOrDefault(state, List.of()).contains(previous)) {
+                        predecessors.computeIfAbsent(state, ignored -> new ArrayList<>()).add(previous);
+                    }
+                    previous = state;
+                }
+                List<Object> loop = before.loops.get(end);
+                if (loop != null) {
+                    loops.put(end, loop);
+                    loopStates.addAll(loop);
+                }
+            }
+        });
     }
 
     private boolean check(Set<String> alreadyReported) {
@@ -451,7 +484,7 @@ public final class ModelCheck {
         List<String> notes = new ArrayList<>(CHART_NOTES);
         if (!pruneRules.isEmpty()) {
             notes.add("The chart is from the last rerun: it stops at the states that break "
-                    + String.join(", ", new java.util.TreeSet<>(pruneRules)) + " and does not draw what follows them.");
+                    + String.join(", ", new java.util.TreeSet<>(pruneRules)) + " and does not draw what follows them, except the paths printed before the rerun, which it draws and marks as printed.");
         }
         notes.add("A step that stays in one box is not drawn.");
         lines.add("");
