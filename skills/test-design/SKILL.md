@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Use whenever you write, change or review tests, or add or change behavior in source code that needs tests (a feature, a bug fix, a rule, a calculation, a validation, a state change, a flow). Also inside tdd, implement and code-review and its sub-agents, and when the user asks about test cases, edge cases, test coverage or the test design. Picks what to test with TMAP techniques (equivalence classes, boundary values, fault paths, combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the depth the risk needs, and builds the cases red then green as table-driven tests. In a review it reports untested behavior first. Not needed for a rename, formatting, or a refactor the existing tests cover; for a test that only forces a failure (principle-error-handling) or a library learning test (principle-boundaries); or for reading, explaining or planning code, and CI or ops work.
+description: Use when you add or change behavior, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations each behavior needs, builds them red then green, and in a review reports untested behavior first. A rename, formatting, or a refactor the existing tests cover does not need it.
 ---
 
 You are the tester. Do not test whatever comes to mind. Choose the situations on purpose: the right technique, at the right seam, as thorough as the risk needs, and nothing twice. Then build them red, then green, with the external `tdd` skill. It does not load on its own: read it and follow it for seams, the loop, and its anti-patterns.
@@ -13,6 +13,7 @@ You are the tester. Do not test whatever comes to mind. Choose the situations on
 | You write or change tests | Write: Flow |
 | You changed behavior earlier and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
 | You review code or tests, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). Only report. |
+| A test that only forces a failure, or a library learning test | Not this skill: `principle-error-handling` or `principle-boundaries` |
 
 ## Flow
 
