@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.TreeSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -441,7 +442,7 @@ public final class ModelCheck {
         lines.addAll(REPORT);
         lines.add("```");
         if (!chartLines.isEmpty()) {
-            lines.addAll(List.of("", "Red: a rule breaks in every state in the box. Orange: in some. Blue border: on a bug path."
+            lines.addAll(List.of("", "A box is marked where a printed path ends, with the path number: red when the rule breaks in every state in the box, orange when in some. Boxes the flow reaches after a break are not marked. Blue border: on a bug path."
                     + (chartLegend.isEmpty() ? "" : " " + chartLegend)
                     + (spec.hiddenSteps().isEmpty() ? "" : " Steps not drawn: " + String.join(", ", new java.util.TreeSet<>(spec.hiddenSteps())) + "."), "", "```mermaid"));
             lines.addAll(chartLines);
@@ -466,6 +467,7 @@ public final class ModelCheck {
         Map<String, Integer> statesPerBox = new HashMap<>();
         Map<String, Map<String, Integer>> breaksPerBox = new HashMap<>();
         Map<String, Set<Map<String, String>>> contextsAtBox = new HashMap<>();
+        Map<String, Map<String, Set<Integer>>> startsPerBox = new HashMap<>();
         for (int index = 0; index < regions.size(); index++) {
             ids.put(regions.get(index), new LinkedHashMap<>());
         }
@@ -479,8 +481,23 @@ public final class ModelCheck {
                 statesPerBox.merge(box, 1, Integer::sum);
                 Map<String, Integer> breaks = breaksPerBox.computeIfAbsent(box, ignored -> new LinkedHashMap<>());
                 rulesBrokenIn.getOrDefault(state, Set.of()).forEach(rule -> breaks.merge(rule, 1, Integer::sum));
+                startsPerBox.computeIfAbsent(box, ignored -> new LinkedHashMap<>());
                 contextsAtBox.computeIfAbsent(box, ignored -> new HashSet<>()).add(others(labels, region));
             }
+        }
+        for (Object state : drawn) {
+            Map<String, String> labels = spec.chartRegions(state);
+            Object previous = arrivals.get(state).from();
+            Set<String> changed = new LinkedHashSet<>();
+            if (previous != null) {
+                Map<String, String> before = spec.chartRegions(previous);
+                regions.stream().filter(region -> !before.get(region).equals(labels.get(region))).forEach(changed::add);
+            }
+            if (changed.isEmpty()) {
+                changed.add(regions.get(0));
+            }
+            pathsEndingIn(state).forEach((rule, number) -> changed.forEach(region -> startsPerBox
+                    .get(region + "\u0000" + labels.get(region)).computeIfAbsent(rule, ignored -> new TreeSet<>()).add(number)));
         }
         Set<String> hidden = spec.hiddenSteps();
         Map<String, Set<Map<String, String>>> arrowContexts = new LinkedHashMap<>();
@@ -527,10 +544,10 @@ public final class ModelCheck {
                 String box = region + "\u0000" + entry.getKey();
                 List<String> marks = new ArrayList<>();
                 boolean anyFull = false;
-                for (Map.Entry<String, Integer> broken : breaksPerBox.get(box).entrySet()) {
-                    boolean all = broken.getValue().equals(statesPerBox.get(box));
-                    anyFull |= all;
-                    marks.add((all ? "breaks " : "may break ") + broken.getKey());
+                for (Map.Entry<String, Set<Integer>> start : startsPerBox.get(box).entrySet()) {
+                    int breaking = breaksPerBox.get(box).getOrDefault(start.getKey(), 0);
+                    anyFull |= breaking == statesPerBox.get(box);
+                    marks.add(mark(start.getKey(), statesPerBox.get(box), breaking, start.getValue()));
                 }
                 lines.add("    " + entry.getValue() + " : " + escape(entry.getKey() + (marks.isEmpty() ? "" : " (" + String.join(", ", marks) + ")")));
                 if (bugPathBoxes.contains(box)) {
@@ -582,10 +599,10 @@ public final class ModelCheck {
     private static void addLegend(List<String> lines, List<String> classLines, Set<String> used, Map<String, String> groupColors) {
         List<String> legend = new ArrayList<>();
         if (used.contains("breaks")) {
-            legend.add("red - a rule breaks in every state in the box");
+            legend.add("red - a printed bug path ends here, and the rule breaks in every state in the box");
         }
         if (used.contains("mayBreak")) {
-            legend.add("orange - a rule breaks in some states in the box");
+            legend.add("orange - a printed bug path ends here, and the rule breaks in some states in the box");
         }
         if (used.contains("bugPath")) {
             legend.add("blue border - on a shortest bug path");
@@ -618,6 +635,23 @@ public final class ModelCheck {
         }
     }
 
+    /** For each printed path that ends in this state: its rule and its number, as the report prints them. */
+    private Map<String, Integer> pathsEndingIn(Object state) {
+        Map<String, Integer> paths = new LinkedHashMap<>();
+        pathEnds.forEach((rule, ends) -> {
+            int index = ends.indexOf(state);
+            if (index >= 0) {
+                paths.put(rule, index + 1);
+            }
+        });
+        return paths;
+    }
+
+    private static String mark(String rule, int states, int breaking, Set<Integer> paths) {
+        List<String> numbers = paths.stream().sorted().map(String::valueOf).toList();
+        return (states == breaking ? "breaks " : "may break ") + rule + " (path " + String.join(", ", numbers) + ")";
+    }
+
     private static Map<String, String> others(Map<String, String> labels, String region) {
         Map<String, String> rest = new LinkedHashMap<>(labels);
         rest.remove(region);
@@ -634,11 +668,11 @@ public final class ModelCheck {
             Set<String> possible = new LinkedHashSet<>();
             when.forEach(context -> during.add(context.get(region)));
             all.forEach(context -> possible.add(context.get(region)));
-            if (!during.equals(possible)) {
+            if (!during.equals(possible) && (during.size() == 1 || (during.size() == 2 && possible.size() >= 4))) {
                 parts.add(region + " " + String.join(" or ", during));
             }
         }
-        return parts.isEmpty() ? " [in some cases]" : " [when " + String.join(" and ", parts) + "]";
+        return parts.isEmpty() || parts.size() > 2 ? "" : " [when " + String.join(" and ", parts) + "]";
     }
 
     private Set<Object> statesToDraw() {
@@ -674,12 +708,15 @@ public final class ModelCheck {
         Map<String, String> chartIds = new LinkedHashMap<>();
         Map<String, Integer> statesPerLabel = new HashMap<>();
         Map<String, Map<String, Integer>> breaksPerLabel = new HashMap<>();
+        Map<String, Map<String, Set<Integer>>> startsPerLabel = new HashMap<>();
         for (Object state : drawn) {
             String label = spec.chartLabel(state);
             chartIds.computeIfAbsent(label, ignored -> "s" + chartIds.size());
             statesPerLabel.merge(label, 1, Integer::sum);
             Map<String, Integer> breaks = breaksPerLabel.computeIfAbsent(label, ignored -> new LinkedHashMap<>());
             rulesBrokenIn.getOrDefault(state, Set.of()).forEach(rule -> breaks.merge(rule, 1, Integer::sum));
+            Map<String, Set<Integer>> starts = startsPerLabel.computeIfAbsent(label, ignored -> new LinkedHashMap<>());
+            pathsEndingIn(state).forEach((rule, number) -> starts.computeIfAbsent(rule, ignored -> new TreeSet<>()).add(number));
         }
         Set<String> arrows = new LinkedHashSet<>();
         Set<String> startIds = new LinkedHashSet<>();
@@ -759,10 +796,10 @@ public final class ModelCheck {
         chartIds.forEach((label, id) -> {
             List<String> marks = new ArrayList<>();
             boolean anyFull = false;
-            for (Map.Entry<String, Integer> broken : breaksPerLabel.get(label).entrySet()) {
-                boolean all = broken.getValue().equals(statesPerLabel.get(label));
-                anyFull |= all;
-                marks.add((all ? "breaks " : "may break ") + broken.getKey());
+            for (Map.Entry<String, Set<Integer>> start : startsPerLabel.get(label).entrySet()) {
+                int breaking = breaksPerLabel.get(label).getOrDefault(start.getKey(), 0);
+                anyFull |= breaking == statesPerLabel.get(label);
+                marks.add(mark(start.getKey(), statesPerLabel.get(label), breaking, start.getValue()));
             }
             Set<List<String>> parents = parentsOfLabel.get(label);
             List<String> parent = parents.size() == 1 ? parents.iterator().next() : List.of();

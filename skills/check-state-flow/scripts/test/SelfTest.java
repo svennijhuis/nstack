@@ -60,14 +60,16 @@ public final class SelfTest {
             problems.add("exit " + first.exit + ", expected " + expectedExit);
         }
         for (String[] expectation : expectations) {
-            String text = switch (expectation[0]) {
+            boolean absent = expectation[0].endsWith("-not");
+            String kind = absent ? expectation[0].substring(0, expectation[0].length() - 4) : expectation[0];
+            String text = switch (kind) {
                 case "out" -> first.output;
                 case "chart" -> read(work.resolve("chart1/chart.mmd"));
                 case "report" -> read(work.resolve("chart1/report.md"));
                 default -> throw new IllegalArgumentException("unknown kind: " + expectation[0]);
             };
-            if (!text.contains(expectation[1])) {
-                problems.add(expectation[0] + " lacks: " + expectation[1]);
+            if (text.contains(expectation[1]) == absent) {
+                problems.add(kind + (absent ? " has: " : " lacks: ") + expectation[1]);
             }
         }
         if (!read(work.resolve("chart1/report.md")).equals(read(work.resolve("chart2/report.md")))) {
