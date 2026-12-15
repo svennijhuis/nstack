@@ -113,6 +113,8 @@ public final class ModelCheck {
     private final Map<Object, List<Object>> predecessors = new HashMap<>();
     private boolean anyStateFinished;
     private final Set<String> reached = new HashSet<>();
+    private final Set<String> reachedEarlier;
+    private final Set<Object> printedPathStates = new HashSet<>();
 
     private final Set<String> pruneRules;
     private final Set<Object> prunedStates = new HashSet<>();
@@ -121,14 +123,15 @@ public final class ModelCheck {
     private final Set<Object> loopStates = new HashSet<>();
     private static final List<String> REPORT = new ArrayList<>();
 
-    private ModelCheck(Spec<Object> spec, Options options, Set<String> pruneRules) {
+    private ModelCheck(Spec<Object> spec, Options options, Set<String> pruneRules, Set<String> reachedEarlier) {
         this.spec = spec;
         this.options = options;
         this.pruneRules = pruneRules;
+        this.reachedEarlier = reachedEarlier;
     }
 
     private static int runWithReruns(Spec<Object> spec, Options options) throws IOException {
-        ModelCheck pass = new ModelCheck(spec, options, Set.of());
+        ModelCheck pass = new ModelCheck(spec, options, Set.of(), Set.of());
         List<ModelCheck> earlier = new ArrayList<>();
         boolean complete = pass.check(Set.of());
         Set<String> broken = new LinkedHashSet<>(pass.pathEnds.keySet());
@@ -136,7 +139,7 @@ public final class ModelCheck {
         while (!complete && !broken.isEmpty() && !broken.equals(pass.pruneRules)) {
             Set<String> alreadyReported = new LinkedHashSet<>(broken);
             earlier.add(pass);
-            pass = new ModelCheck(spec, options, Set.copyOf(broken));
+            pass = new ModelCheck(spec, options, Set.copyOf(broken), Set.copyOf(reachedEver));
             pass.say("");
             pass.say("Rerun without exploring past the states that break " + String.join(", ", broken)
                     + ", so the other rules can finish. A HOLDS here holds up to those breaks.");
@@ -162,7 +165,6 @@ public final class ModelCheck {
         return pass.anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
     }
 
-    /** Copies the paths an earlier pass printed into this one, so the chart of a rerun still shows and marks them, numbered as printed. */
     private void absorbPaths(ModelCheck before, Set<String> claimed) {
         before.pathEnds.forEach((rule, ends) -> {
             if (!claimed.add(rule)) {
@@ -172,7 +174,9 @@ public final class ModelCheck {
             for (Object end : ends) {
                 Object previous = null;
                 for (Object state : before.pathTo(end)) {
-                    arrivals.putIfAbsent(state, before.arrivals.get(state));
+                    if (printedPathStates.add(state)) {
+                        arrivals.put(state, before.arrivals.get(state));
+                    }
                     rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>())
                             .addAll(before.rulesBrokenIn.getOrDefault(state, Set.of()));
                     if (previous != null && !predecessors.getOrDefault(state, List.of()).contains(previous)) {
@@ -211,23 +215,8 @@ public final class ModelCheck {
         while (!queue.isEmpty()) {
             Object state = queue.poll();
             List<Step<Object>> steps = spec.nextSteps(state);
-            recordBrokenRules(state);
-            spec.mustReach().forEach((goal, matches) -> {
-                if (matches.test(state)) {
-                    reached.add(goal);
-                }
-            });
-            if (!pruneRules.isEmpty() && rulesBrokenIn.getOrDefault(state, Set.of()).stream().anyMatch(pruneRules::contains)) {
-                prunedStates.add(state);
+            if (!inspect(state, steps)) {
                 continue;
-            }
-            if (!spec.withinBounds(state)) {
-                prunedStates.add(state);
-                outOfBounds++;
-                continue;
-            }
-            if (steps.isEmpty() && !spec.isFinished(state)) {
-                recordBreak(NO_STUCK_STATE, state);
             }
             for (Step<Object> step : steps) {
                 predecessors.computeIfAbsent(step.to(), ignored -> new ArrayList<>()).add(state);
@@ -235,6 +224,7 @@ public final class ModelCheck {
                     continue;
                 }
                 if (arrivals.size() >= options.stateLimit()) {
+                    inspectQueued(queue);
                     return false;
                 }
                 arrivals.put(step.to(), new Arrival<>(state, step.label()));
@@ -242,6 +232,35 @@ public final class ModelCheck {
             }
         }
         return true;
+    }
+
+    private boolean inspect(Object state, List<Step<Object>> steps) {
+        recordBrokenRules(state);
+        spec.mustReach().forEach((goal, matches) -> {
+            if (matches.test(state)) {
+                reached.add(goal);
+            }
+        });
+        if (!pruneRules.isEmpty() && rulesBrokenIn.getOrDefault(state, Set.of()).stream().anyMatch(pruneRules::contains)) {
+            prunedStates.add(state);
+            return false;
+        }
+        if (!spec.withinBounds(state)) {
+            prunedStates.add(state);
+            outOfBounds++;
+            return false;
+        }
+        if (steps.isEmpty() && !spec.isFinished(state)) {
+            recordBreak(NO_STUCK_STATE, state);
+        }
+        return true;
+    }
+
+    private void inspectQueued(ArrayDeque<Object> queue) {
+        while (!queue.isEmpty()) {
+            Object state = queue.poll();
+            inspect(state, spec.nextSteps(state));
+        }
     }
 
     private void checkEveryStateCanFinish() {
@@ -393,7 +412,8 @@ public final class ModelCheck {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
         }
         for (String goal : new java.util.TreeSet<>(spec.mustReach().keySet())) {
-            say((reached.contains(goal) ? "REACHED " : complete && pruneRules.isEmpty() ? "NEVER   " : "UNKNOWN ") + goal);
+            boolean reachedGoal = reached.contains(goal) || reachedEarlier.contains(goal);
+            say((reachedGoal ? "REACHED " : complete && pruneRules.isEmpty() ? "NEVER   " : "UNKNOWN ") + goal);
         }
         for (String rule : allRules()) {
             if (alreadyReported.contains(rule)) {
@@ -669,7 +689,6 @@ public final class ModelCheck {
         }
     }
 
-    /** For each printed path that ends in this state: its rule and its number, as the report prints them. */
     private Map<String, Integer> pathsEndingIn(Object state) {
         Map<String, Integer> paths = new LinkedHashMap<>();
         pathEnds.forEach((rule, ends) -> {
