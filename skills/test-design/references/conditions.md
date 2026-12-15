@@ -49,7 +49,7 @@ The basis is a set of validation rules: input is accepted or rejected because of
 
 ### One table (decision table)
 
-The basis has conditions and results but no order of steps: a decision table, a calculation with rules, a pricing rule. Put all conditions and all results in one table; each column is a situation. At most five conditions per table: split a larger set into smaller tables. At `thorough`, multiple condition coverage is the combination of those tables over all decision points. At `light` and `average`, cover each table on its own, and each result at least once. Mark `X` where a result occurs; a column may have several results. Ids: `DT-1`.
+The basis has conditions and results but no order of steps: a decision table, a calculation with rules, a pricing rule. Put all conditions and all results in one table; each column is a situation. At most five conditions per table: split a larger set into smaller tables. At `thorough`, multiple condition coverage is the product of the split tables. At `light` and `average`, cover each table on its own, and each result at least once. Mark `X` where a result occurs; a column may have several results. Ids: `DT-1`.
 
 ### Flow (several decisions in sequence)
 

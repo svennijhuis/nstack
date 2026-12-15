@@ -10,7 +10,7 @@ Use this when the behavior depends on the value of an input or output: its class
 4. Take one value per class (`EP-n`). A second value from the same class adds no check.
 5. Pick a physical value that exposes a likely fault. For "a negative weight is rejected", use −200, not −1: if the code drops the minus sign, −200 is accepted as a normal weight and the test fails.
 
-Example. Loans by age: under 18 refused, 18 to 55 standard, over 55 more expensive. Ages 16, 32 and 44 are a bad set: no case gets the expensive loan, and 44 checks nothing 32 did not. Classes: 0–17, 18–55, 56+, negative (error), not a number (error).
+Example. Loans by age: under 18 refused, 18 to 55 standard, over 55 more expensive. Ages 16, 32 and 44 are a bad set: no case gets the expensive loan, and 44 checks nothing 32 did not. Classes: 0 to 17, 18 to 55, 56+, negative (error), not a number (error).
 
 ## Boundary values
 

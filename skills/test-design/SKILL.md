@@ -11,9 +11,11 @@ You are the tester. Choose every situation on purpose: the right technique, at t
 | --- | --- |
 | You are about to add or change behavior | Write: Flow, test-first |
 | You write or change tests | Write: Flow |
-| You changed behavior earlier and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
+| In a writing session, behavior already changed and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
 | You review code or tests, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). Only report. |
 | A test that only forces a failure, or a library learning test | Not this skill: `principle-error-handling` or `principle-boundaries` |
+
+A review, including inside code-review, uses only the Review row: report, and write no test.
 
 ## Flow
 
@@ -33,13 +35,13 @@ Find the coverage group from the kind of behavior, then read that file. Read onl
 
 | The behavior under test | Group | Read |
 | --- | --- | --- |
-| One input or output with classes or a range; whether one field's value is valid; invalid input | Data | [data.md](references/data.md) |
-| Values of several inputs combine to change the result | Data | [data.md](references/data.md), Combinations |
-| One or more decisions made of conditions (AND, OR, NOT) decide the result | Conditions | [conditions.md](references/conditions.md) |
-| The result depends on the current state and an event | Process | [state.md](references/state.md) |
-| A flow of steps, branches in sequence, or a loop: code or a business process | Process | [paths.md](references/paths.md) |
-| An entity created, read, updated and deleted by several functions; whether an action on it is permitted | Data | [lifecycle.md](references/lifecycle.md) |
-| An acceptance criterion or use case at the outer seam | Acceptance | [acceptance.md](references/acceptance.md) |
+| One input or output with classes or a range; whether one field's value is valid; invalid input | data | [data.md](references/data.md) |
+| Values of several inputs combine to change the result | data | [data.md](references/data.md), Combinations |
+| One or more decisions made of conditions (AND, OR, NOT) decide the result | conditions | [conditions.md](references/conditions.md) |
+| The result depends on the current state and an event | state | [state.md](references/state.md) |
+| A flow of steps, branches in sequence, or a loop: code or a business process | paths | [paths.md](references/paths.md) |
+| An entity created, read, updated and deleted by several functions; whether an action on it is permitted | life cycle | [lifecycle.md](references/lifecycle.md) |
+| An acceptance criterion or use case at the outer seam | acceptance | [acceptance.md](references/acceptance.md) |
 
 Not here: exploratory testing (needs a person at the keyboard), the real-life test (performance and load profiles), and layout or appearance checks (fonts, positions, usability). Name them in the summary when the basis asks for them, and write no test for them.
 
@@ -49,15 +51,15 @@ High harm (money, data loss, security, a legal rule, many users) is `thorough`. 
 
 | Group | Light | Average | Thorough |
 | --- | --- | --- | --- |
-| Data | one value per class | classes + 2-value boundaries; pairwise combinations | classes + 3-value boundaries, 4-value on the boundary that matters most; all combinations of the items that matter most |
-| Conditions | condition/decision coverage | modified condition/decision coverage | multiple condition coverage |
-| State | every state reached | every transition (0-switch) + every invalid cell | every pair of transitions (1-switch) + every invalid cell |
-| Paths | every path once (level 1), loops 0 and 1 times | level 2, loops 0, 1 and many times | level 3, loops 0, 1 and many times |
-| Life cycle | every C, R, U, D once + each integrity rule valid and invalid | the same | after each U, every function that reads the entity; compound integrity rules with modified condition/decision coverage |
-| Acceptance | the purpose of each criterion | each criterion, alternative and exception | the same, plus the inner technique of each decision it contains |
-| Extras | none | spots that add a check | all spots that add a check |
+| data | one value per class | classes + 2-value boundaries; pairwise combinations | classes + 3-value boundaries, 4-value on the boundary that matters most; all combinations of the items that matter most |
+| conditions | condition/decision coverage | modified condition/decision coverage | multiple condition coverage |
+| state | every state reached | every transition (0-switch) + every invalid cell | every pair of transitions (1-switch) + every invalid cell |
+| paths | every path once (level 1), loops 0 and 1 times | level 2, loops 0, 1 and many times | level 3, loops 0, 1 and many times |
+| life cycle | every C, R, U, D once + each integrity rule valid and invalid | the same | after each U, every function that reads the entity; compound integrity rules with modified condition/decision coverage |
+| acceptance | the purpose of each criterion | one per criterion; for a use case, each interaction with its own result, each alternative, each exception | the same, plus the inner technique of each decision it contains |
+| extras | none | spots that add a check | the same |
 
-Fault paths (one invalid situation per test, [data.md](references/data.md)) are part of every intensity.
+Data fault paths in [data.md](references/data.md) (one invalid input per test) are part of data coverage at light, average, and thorough. Do not add them on top of another group's invalid situations. State invalid cells start at average. The attribute-check rank filter in data.md still applies.
 
 ## Rules
 
@@ -72,6 +74,6 @@ Fault paths (one invalid situation per test, [data.md](references/data.md)) are 
 ## Terms
 
 - **Test situation:** one isolated condition under which the behavior must be checked. The coverage counts situations.
-- **Logical test case:** covers one or more situations, in general terms (`age in class 18–55`).
+- **Logical test case:** covers one or more situations, in general terms (`age in class 18 to 55`).
 - **Physical test case:** the same case with concrete values and the expected result (`age 18, standard loan`). Concrete values add no coverage. One logical case becomes one physical case.
-- **Situation ids:** a prefix for the technique and a number: `EP-1`, `BVA-2`, `F-1` (fault path), `DC-3` (data combination), `C1-2` (condition decision 1, situation 2), `DT-4` (decision table column), `S-1` / `T-1` / `P-1` (state, transition, transition pair), `L2-3` (path combination at level 2), `CRUD-1`, `IR1-1` (integrity rule), `AC-001` (acceptance criterion), `X-1` (extra).
+- **Situation ids:** the reference file's id is the one to use. `EP-1`, `BVA-2`, `F-0` / `F-1`, `DC-3`, `R1-1`, `DT-4`, `D1-1`, `S-1` / `T-1` / `P-1`, `L2-3` / `L3-1`, `CRUD-1`, `IR1-1`, `AC-001`, `UC-2b`, `X-1`.

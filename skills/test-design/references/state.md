@@ -6,7 +6,7 @@ Use this when the result depends on the state the system or object is in and the
 
 1. **States.** Each state is one situation the object is in. It is in exactly one state at a time.
 2. **Events and transitions.** An event moves the object to another state or back to the same one. An action is what the system does then (send a mail, write a row).
-3. **State table.** Rows are states, columns are events, each cell is the next state (and the action), or `–` when the event is not allowed in that state. A diagram shows only the allowed transitions. When the basis has only a diagram, the empty cells are the invalid transitions. When the basis does not say what an invalid event does (ignore it, raise an error), ask.
+3. **State table.** Rows are states, columns are events, each cell is the next state (and the action), or `-` when the event is not allowed in that state. A diagram shows only the allowed transitions. When the basis has only a diagram, the empty cells are the invalid transitions. When the basis does not say what an invalid event does (ignore it, raise an error), ask.
 
 ## Coverage
 
@@ -16,7 +16,7 @@ Use this when the result depends on the state the system or object is in and the
 | `average` | every transition once (0-switch, `T-n`), and every invalid cell once (`T-n`, marked invalid) |
 | `thorough` | every pair of consecutive transitions (1-switch, `P-n`), and every invalid cell once |
 
-1. Count 0-switch situations: one per transition. Count invalid situations: one per `–` cell.
+1. Count 0-switch situations: one per transition. Count invalid situations: one per `-` cell.
 2. Count 1-switch situations: for each state, the transitions that come in times the transitions that go out. Each pair runs through that state.
 3. An invalid transition has no next transition. Do not extend it into a pair.
 4. A pair already contains both single transitions. At `thorough` do not also list the single valid transitions.
