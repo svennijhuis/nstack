@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Use when you add or change behavior, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations each behavior needs, builds them red then green, and in a review reports untested behavior first. A rename, formatting, or a refactor the existing tests cover does not need it.
+description: Use when you add or change behavior, including on a screen, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations, builds code tests red then green, runs the same situations on a screen when one exists, and in a review only reports. A rename, formatting, or a refactor the existing tests cover does not need it.
 ---
 
 You are the tester. Choose every situation on purpose: the right technique, at the right seam, as thorough as the risk needs, and nothing twice. Then build them red, then green, with the external `tdd` skill. It does not load on its own: read it and follow it for seams, the loop, and its anti-patterns.
@@ -15,7 +15,9 @@ You are the tester. Choose every situation on purpose: the right technique, at t
 | You review code or tests, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). Only report. |
 | A test that only forces a failure, or a library learning test | Not this skill: `principle-error-handling` or `principle-boundaries` |
 
-A review, including inside code-review, uses only the Review row: report, and write no test.
+A review, including inside code-review, uses only the Review row: report, and write no test. A review does not run mutants and does not run the screen.
+
+The same situations can be reached in code and on a screen. A screen does not replace a code test. When there is a code seam, Code stays `yes` and the code steps below still run. Read [plan.md](references/plan.md) for the saved file and the screen run.
 
 ## Flow
 
@@ -24,11 +26,13 @@ A review, including inside code-review, uses only the Review row: report, and wr
    - **Basis:** quote it (rule 1). No basis: stop and ask.
    - **Intensity:** `light`, `average` or `thorough`, with the harm that sets it (Intensity).
    - **Technique:** the row from Choose, and a second row when rule 5 applies. Name the rows that lost, in one line.
-   - **Situations:** the list from the reference file, each with its id (Terms). Mark `not possible` situations; they get no test.
-2. **Slice.** Take one situation at a time in this order: the right path first, then the fault paths one by one, then boundaries, combinations and transitions, then extras. For each one: make the physical case ([test-shape.md](references/test-shape.md)), write the failing test, run it red, write only the code that makes it green. The list is a plan, not a contract: when a slice teaches you something (a class you missed, two situations that are the same check), update the list and say so.
+   - **Situations:** the list from the reference file, each with its id (Terms). Mark `not possible` situations; they get no test. Mark Code and UI as in [plan.md](references/plan.md). When `docs/test-design/<name>.md` already exists, start from that file.
+2. **Slice.** Take one situation at a time in this order: the right path first, then the fault paths one by one, then boundaries, combinations and transitions, then extras. Take a situation when its Code cell is `yes` and it has no code test yet, or its row changed. Leave a Code `no` situation, and leave a Code `yes` situation whose row did not change and whose code test already exists. For each one you take: make the physical case ([test-shape.md](references/test-shape.md)), write the failing test, run it red, write only the code that makes it green. The list is a plan, not a contract: when a slice teaches you something (a class you missed, two situations that are the same check), update the list and say so. A UI mark never skips this step for a code seam.
 3. **Extras.** At `average` and `thorough`, run the pass in [extras.md](references/extras.md) after the planned list.
 4. **Mutants.** After the tests are green, in a writing session, plant one temporary fault in a line this behavior added or changed, and restore those original lines before the next fault. This step is the exception to the tdd loop: do not edit the fault to make a test pass. One fault at a time, only a fault a chosen situation is meant to catch: a boundary `<` changed to `<=`, one condition flipped, or one state transition removed or pointed at the wrong state. Run the tests. If a test fails, restore the original lines. If every test still passes, keep the fault, add the missing test for that situation (its id, expected value from the basis), and see that test fail. Then restore the original lines and see the new test pass. A round is one pass over those faults. Stop after two rounds. A review does not run this step.
-5. **Summary.** Technique, intensity, every situation id with its test or the reason it has none (`not possible`, left out, already covered by another id), each update to the list, the extras you added, and each fault from this step: the test that catches it, or `still survives`.
+5. **Save.** In a writing session, write or update `docs/test-design/<name>.md` as in [plan.md](references/plan.md). A small change updates only the rows it touches.
+6. **Screen.** In a writing session, when a situation is marked UI, run those scenarios in id order, as in [plan.md](references/plan.md). A review does not run this step.
+7. **Summary.** Technique, intensity, every situation id with its test or the reason it has none (`not possible`, left out, already covered by another id), each update to the list, the extras you added, each fault from the mutant step (the test that catches it, or `still survives`), the plan path, and each UI id with pass, fail, or not run.
 
 ## Choose
 
