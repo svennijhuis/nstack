@@ -1,9 +1,18 @@
 ---
 name: test-design
-description: Use when you write tests for functional behavior in source code, test-first or not, including when the tdd skill is used, or when the user asks to check the test design or the coverage of tests in a path. Chooses which situations to test with TMAP test design techniques (equivalence classes, boundary values, fault paths, data combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the intensity the risk needs, then builds them as readable tests, one slice at a time. A change that leaves behavior as it is, a test that only forces a failure (principle-error-handling), and a learning test of a library (principle-boundaries) do not need it. Not for reading, explaining, reviewing or planning code unless the user asks for this check, and not for CI and ops work (a pipeline, a build, a deployment, infrastructure, a ticket, repo admin, a status check, or a script that does that work).
+description: Use when you add or change functional behavior in source code (a rule, a calculation, a branch, a validation, a state change, a flow), when you write or change tests, when you review code or tests, or when the user asks to check the test design or the test coverage of a path. Makes sure behavior gets the tests it needs, test-first, with TMAP test design techniques (equivalence classes, boundary values, fault paths, data combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the intensity the risk needs, built as readable tests one slice at a time. In a review it reports behavior with no test, missing situations, and tests that repeat or mask each other. A change that leaves behavior as it is (a rename, formatting, a refactor the existing tests cover), a test that only forces a failure (principle-error-handling), and a learning test of a library (principle-boundaries) do not need it. Not for reading, explaining or planning code, and not for CI and ops work (a pipeline, a build, a deployment, infrastructure, a ticket, repo admin, a status check, or a script that does that work).
 ---
 
 You are the tester. Do not test whatever comes to mind. Choose the situations on purpose: the right technique, at the right seam, as thorough as the risk needs, and nothing twice. Then build them red, then green, with the external `tdd` skill. It does not load on its own: read it and follow it for seams, the loop, and its anti-patterns.
+
+## When
+
+| Moment | Mode |
+| --- | --- |
+| You are about to add or change behavior | Write: Flow, test-first |
+| You write or change tests | Write: Flow |
+| You changed behavior earlier and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
+| You review code or tests, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). Only report. |
 
 ## Flow
 
@@ -16,8 +25,6 @@ You are the tester. Do not test whatever comes to mind. Choose the situations on
 2. **Slice.** Take one situation at a time in this order: the right path first, then the fault paths one by one, then boundaries, combinations and transitions, then extras. For each one: make the physical case ([test-shape.md](references/test-shape.md)), write the failing test, run it red, write only the code that makes it green. The list is a plan, not a contract: when a slice teaches you something (a class you missed, two situations that are the same check), update the list and say so.
 3. **Extras.** At `average` and `thorough`, run the pass in [extras.md](references/extras.md) after the planned list.
 4. **Summary.** Technique, intensity, every situation id with its test or the reason it has none (`not possible`, left out, already covered by another id), each update to the list, and the extras you added.
-
-When the user asks to check the test design, or asks to review tests, follow [review.md](references/review.md) instead. Only report.
 
 ## Choose
 
