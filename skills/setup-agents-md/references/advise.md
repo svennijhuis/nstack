@@ -35,7 +35,7 @@
 | A procedure with steps that could be a skill | medium |
 | A style rule a linter or formatter could check | low |
 | Obvious advice, vague rules, or ALL-CAPS commands | low |
-| No Decisions, Terms, or Code standards section | medium |
+| No Decisions, Terms, Tests, or Code standards section | medium |
 | A `Designs in progress` line and no open design | low |
 
 ### Docs

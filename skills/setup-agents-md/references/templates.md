@@ -62,6 +62,12 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 - Call `domain-modeling` for that shape only. When the terms live in `CONTEXT.md`, write the term there and create no `GLOSSARY.md`. When `GLOSSARY-MAP.md` exists, write the term in the glossary the map points at.
 - When `domain-modeling` is not installed, write the same shape, say so once, and name `/setup-nstack-skills`.
 
+## Tests
+
+- Every change that adds or changes behavior gets its tests in the same change, also when another skill drives the work (`tdd`, `implement`, a bug fix). Call `test-design` to choose the situations and build them.
+- Every review of code or tests calls `test-design`, also inside `code-review` and its sub-agents, and reports behavior with no test first.
+- When `test-design` is not installed, still test every changed behavior, and say once that it is missing.
+
 ## Code standards
 
 - When the person states a convention, or a review asks for a change because of a convention that no file states, add one line to `docs/agents/code-standards.md` in the same change. No rule that a linter or the type checker enforces.
@@ -96,7 +102,7 @@ Leave out a command the part does not have. Every command runs as written from t
 
 Shape is the thin navigation layer: three to six lines. Name a top-level folder at most. No deeper paths and no folder trees, because those move. The agent finds the rest itself.
 
-Write the rules in plain, calm sentences. No ALL CAPS, no "IMPORTANT", no "always" or "never" where a plain sentence works. Keep the Docs, Decisions, Terms, and Code standards sections as they are, except for the paths.
+Write the rules in plain, calm sentences. No ALL CAPS, no "IMPORTANT", no "always" or "never" where a plain sentence works. Keep the Docs, Decisions, Terms, Tests, and Code standards sections as they are, except for the paths.
 
 ## Code standards
 
