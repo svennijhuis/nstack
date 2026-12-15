@@ -39,7 +39,7 @@ On a strict ready, any fail stops ready and leaves the status unchanged. `ready 
 
 15. Every requirement has an `R-` id, one behaviour, and MUST in capitals. No "should".
 16. Every number in a requirement is tagged `measured` or `decided`. None is `guessed`.
-17. Every `R-` id is cited by at least one `AC-`. Every `AC-` cites at least one `R-` and names its test kind.
+17. Every `R-` id is cited by at least one `AC-`. Every `AC-` cites at least one `R-` and names its test kind. Every `AC-` also names the test design technique (a technique `test-design` chooses), or "geen, omdat ...".
 18. Every acceptance criterion can fail: it names an observable result.
 
 ### Design
