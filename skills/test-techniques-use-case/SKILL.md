@@ -1,5 +1,5 @@
 ---
-name: test-design-use-case
+name: test-techniques-use-case
 description: Use case test steps. Read this file only after test-design chooses the use case test. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

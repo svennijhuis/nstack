@@ -1,5 +1,5 @@
 ---
-name: test-design-syntactic
+name: test-techniques-syntactic
 description: Syntactic test steps. Read this file only after test-design chooses the syntactic test. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

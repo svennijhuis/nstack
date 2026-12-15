@@ -1,5 +1,5 @@
 ---
-name: test-design-data-combination
+name: test-techniques-data-combination
 description: Data combination steps. Read this file only after test-design chooses data combination. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

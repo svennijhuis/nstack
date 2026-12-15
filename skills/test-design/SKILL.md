@@ -74,16 +74,16 @@ This is the only test skill you call. Read the file in the row. Do not start tha
 
 | Technique | Choose it when | Read |
 | --- | --- | --- |
-| Decision table | Detail functionality. The basis contains conditions. You cover the conditions. | `skills/test-design-decision-table/SKILL.md` |
-| Elementary comparison | The basis works out decision points and paths. A case runs from the start of the flow to the end. | `skills/test-design-elementary-comparison/SKILL.md` |
-| Data combination | Values of data items combine to change the behavior. The basis may be thin. | `skills/test-design-data-combination/SKILL.md` |
-| State transition | The basis is a state diagram or a state table. These are ordinary tests, not `check-state-flow`. | `skills/test-design-state-transition/SKILL.md` |
-| Semantic | A rule accepts or rejects data because of a relationship between data. | `skills/test-design-semantic/SKILL.md` |
-| Syntactic | The basis is the value domain of one attribute, or the layout of a screen or a report. | `skills/test-design-syntactic/SKILL.md` |
-| Data cycle | The basis is a CRUD matrix or an integrity rule across functions. | `skills/test-design-data-cycle/SKILL.md` |
-| Use case | The basis is a use case: a user, the system, and an observable result. | `skills/test-design-use-case/SKILL.md` |
-| Process cycle | The basis is a business or operating process of paths and decision points. | `skills/test-design-process-cycle/SKILL.md` |
-| Error guessing | No row above fits, or the user wants an exception that the chosen row does not check. | `skills/test-design-error-guessing/SKILL.md` |
+| Decision table | Detail functionality. The basis contains conditions. You cover the conditions. | `skills/test-techniques-decision-table/SKILL.md` |
+| Elementary comparison | The basis works out decision points and paths. A case runs from the start of the flow to the end. | `skills/test-techniques-elementary-comparison/SKILL.md` |
+| Data combination | Values of data items combine to change the behavior. The basis may be thin. | `skills/test-techniques-data-combination/SKILL.md` |
+| State transition | The basis is a state diagram or a state table. These are ordinary tests, not `check-state-flow`. | `skills/test-techniques-state-transition/SKILL.md` |
+| Semantic | A rule accepts or rejects data because of a relationship between data. | `skills/test-techniques-semantic/SKILL.md` |
+| Syntactic | The basis is the value domain of one attribute, or the layout of a screen or a report. | `skills/test-techniques-syntactic/SKILL.md` |
+| Data cycle | The basis is a CRUD matrix or an integrity rule across functions. | `skills/test-techniques-data-cycle/SKILL.md` |
+| Use case | The basis is a use case: a user, the system, and an observable result. | `skills/test-techniques-use-case/SKILL.md` |
+| Process cycle | The basis is a business or operating process of paths and decision points. | `skills/test-techniques-process-cycle/SKILL.md` |
+| Error guessing | No row above fits, or the user wants an exception that the chosen row does not check. | `skills/test-techniques-error-guessing/SKILL.md` |
 | Exploratory testing | The next test is designed during execution. | No file |
 | Real-life test | The basis is an operational profile or a load profile. | No file |
 

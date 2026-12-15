@@ -1,5 +1,5 @@
 ---
-name: test-design-state-transition
+name: test-techniques-state-transition
 description: State transition steps. Read this file only after test-design chooses state transition. Not a command. Not check-state-flow. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

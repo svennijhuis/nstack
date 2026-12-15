@@ -1,5 +1,5 @@
 ---
-name: test-design-semantic
+name: test-techniques-semantic
 description: Semantic test steps. Read this file only after test-design chooses the semantic test. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

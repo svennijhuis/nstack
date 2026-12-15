@@ -1,5 +1,5 @@
 ---
-name: test-design-process-cycle
+name: test-techniques-process-cycle
 description: Process cycle steps. Read this file only after test-design chooses the process cycle test. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

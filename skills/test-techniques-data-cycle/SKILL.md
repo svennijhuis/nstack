@@ -1,5 +1,5 @@
 ---
-name: test-design-data-cycle
+name: test-techniques-data-cycle
 description: Data cycle steps. Read this file only after test-design chooses the data cycle test. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

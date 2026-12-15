@@ -1,5 +1,5 @@
 ---
-name: test-design-decision-table
+name: test-techniques-decision-table
 description: Decision table steps. Read this file only after test-design chooses the decision table. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

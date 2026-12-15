@@ -1,5 +1,5 @@
 ---
-name: test-design-error-guessing
+name: test-techniques-error-guessing
 description: Error guessing steps. Read this file only after test-design chooses error guessing. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 

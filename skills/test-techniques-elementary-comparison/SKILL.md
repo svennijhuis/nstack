@@ -1,5 +1,5 @@
 ---
-name: test-design-elementary-comparison
+name: test-techniques-elementary-comparison
 description: Elementary comparison steps. Read this file only after test-design chooses elementary comparison. Not a command. Not for reading, explaining or planning code, or for CI and ops work.
 ---
 
