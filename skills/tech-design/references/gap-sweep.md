@@ -39,7 +39,7 @@ This is the only ready sweep. At ready it is a check, not a new search. Do not i
 | 11 | performance and limits | Does every quality need have a number, a unit, and a way to measure it? | Requirements |
 | 12 | rollout | How is it enabled, disabled, rolled back, and enabled again? | Cross-cutting |
 | 13 | observability | Which signal says it works, and which says roll back? | Cross-cutting |
-| 14 | testing | Which test proves each requirement, and at which level? Each acceptance criterion also names the test design technique (a row of `test-design`'s Choose table: data, conditions, state, paths, life cycle, or acceptance), or "geen, omdat ...". | Acceptance criteria, Cross-cutting |
+| 14 | testing | Which test proves each requirement, and at which level? Each acceptance criterion also names the test design technique (a row of `test-design`'s Choose table: data, conditions, state, paths, life cycle, or acceptance), or "none, because ...". | Acceptance criteria, Cross-cutting |
 | 15 | dependencies | For each outside system: is every field of its contract filled? | Dependencies |
 | 16 | assumptions | What is being taken as true without a source, and who owns checking it? | Assumptions and risks |
 | 17 | business outcome | Which measure moves, by how much, and when is it read? | Summary, Goals and non-goals |
