@@ -36,8 +36,7 @@ Each boundary value is `BVA-n` and names the class it lands in.
 A rule that rejects input or refuses an action has one right path and one fault path per condition it checks.
 
 1. Right path (`F-0`): every condition is met and the action happens. Once is enough; the variations of valid input belong to the other techniques.
-2. Fault path (`F-n`): exactly one condition is not met, all others are valid. Check the specific error the basis names: the error type and what it says is wrong, not only "it fails".
-3. Never put two invalid conditions in one test. For "age 18 or older and loan not above the salary", an applicant aged 16 asking for too much is refused for the age, and the salary check never runs. That check goes untested.
+2. Fault path (`F-n`): exactly one condition is not met, all others are valid (skill rule 3). For "age 18 or older and loan not above the salary", an applicant aged 16 asking for too much is refused for the age, and the salary check never runs. Check the specific error the basis names: the error type and what it says is wrong.
 
 ## Attribute checks
 

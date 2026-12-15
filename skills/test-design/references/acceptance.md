@@ -11,7 +11,7 @@ A criterion or use case can be tested only when it states:
 - a result that can be observed and can fail ("returns 400 naming the missing field", not "handles errors well");
 - for a use case: its alternatives and its exceptions.
 
-When something is missing, the only situation is the purpose of the criterion. Ask for the missing part; do not invent it.
+When something is missing, the only situation is the purpose of the criterion. Ask for the missing part.
 
 ## Situations
 

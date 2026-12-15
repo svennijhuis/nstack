@@ -3,7 +3,7 @@ name: test-design
 description: Use when you add or change behavior, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations each behavior needs, builds them red then green, and in a review reports untested behavior first. A rename, formatting, or a refactor the existing tests cover does not need it.
 ---
 
-You are the tester. Do not test whatever comes to mind. Choose the situations on purpose: the right technique, at the right seam, as thorough as the risk needs, and nothing twice. Then build them red, then green, with the external `tdd` skill. It does not load on its own: read it and follow it for seams, the loop, and its anti-patterns.
+You are the tester. Choose every situation on purpose: the right technique, at the right seam, as thorough as the risk needs, and nothing twice. Then build them red, then green, with the external `tdd` skill. It does not load on its own: read it and follow it for seams, the loop, and its anti-patterns.
 
 ## When
 
@@ -61,13 +61,13 @@ Fault paths (one invalid situation per test, [data.md](references/data.md)) are 
 
 ## Rules
 
-1. **The code is not a basis.** Quote a functional description outside the implementation: a spec, an acceptance criterion, a decision table, pseudo-code, a state model, a validation rule, a use case, an ADR that states the rule, or the rules the user states. Every expected value comes from the basis, never from running or reading the code. When the chosen technique needs information the basis does not have (a boundary that is not stated, a state table with no invalid cells), choose another technique or ask. Never invent a rule.
-2. **Nothing twice, nothing empty.** Drop a test that is the same situation and the same check as another. Keep a similar test when it adds a check the other does not make. Do not add a test that covers nothing. A situation that another technique in the plan already covers is not listed twice: a decision covered by a decision table adds nothing when a path test runs through it again.
+1. **The code is not a basis.** Quote a functional description outside the implementation: a spec, an acceptance criterion, a decision table, pseudo-code, a state model, a validation rule, a use case, an ADR that states the rule, or the rules the user states. Every expected value comes from the basis, never from running or reading the code. When the chosen technique needs information the basis does not have (a boundary that is not stated, a state table with no invalid cells), choose another technique or ask. What the basis does not say stays a question.
+2. **Nothing twice, nothing empty.** Every test covers a situation and makes a check no other test makes; a similar test that adds a check stays. A situation that another technique in the plan already covers is not listed twice: a decision covered by a decision table adds nothing when a path test runs through it again.
 3. **One invalid situation per test.** Two invalid inputs in one test mask each other: the first error stops the code, so the second check never runs. Each fault path is its own test.
 4. **Every test names its situation.** The test case name starts with the situation id. That id is the proof of coverage: a reviewer can see which situation each test covers and which situation has no test.
 5. **Coverage types add to each other.** One technique is the main one. Add a second only when the basis has a second shape the first does not cover (a flow whose decisions are compound conditions; a condition on an ordered value with a boundary) and the intensity is `average` or `thorough`. Different coverage types find different defects; neither replaces the other.
 6. **Short cases.** Test-first work is progression testing: one situation, or one chain the technique needs (a 1-switch pair, a path from start to end), per test case. Combine many situations into one long case only when the user asks for a regression or end-to-end run.
-7. **No test setup.** When the repo has no test framework in its config or dependencies and no test files, do not add one. Design the situations, run the checks the repo has, and say in the summary that no tests ran.
+7. **No test setup.** When the repo has no test framework in its config or dependencies and no test files, leave it that way: design the situations, run the checks the repo has, and say in the summary that no tests ran.
 
 ## Terms
 

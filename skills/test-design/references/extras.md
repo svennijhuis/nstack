@@ -1,6 +1,6 @@
 # Extras: what the techniques do not think of
 
-The techniques cover what the basis states. Experience finds what it forgot. After the planned list, at `average` and `thorough`, go through this list for the behavior under test. Add a spot only when it adds a check no listed situation makes (skill rule 2), and only when the basis, or the user, can say what the right result is. A spot whose right result nobody can say is a question for the user, not a test. Ids: `X-n`. Extras give no coverage; do not claim one.
+The techniques cover what the basis states. Experience finds what it forgot. After the planned list, at `average` and `thorough`, go through this list for the behavior under test. Add a spot only when it adds a check no listed situation makes (skill rule 2), and only when the basis, or the user, can say what the right result is. A spot whose right result nobody can say is a question for the user, not a test. Ids: `X-n`. Extras give no coverage figure.
 
 ## Values
 
@@ -22,5 +22,3 @@ The techniques cover what the basis states. Experience finds what it forgot. Aft
 
 - A part that is complex, that changes often, or that held defects before (the repo's history shows it).
 - Resource limits the basis names: a large input, a slow or failing boundary.
-
-Do not repeat a spot that a chosen technique already covers: an invalid value already in the fault paths, a combination already in the pairwise set.

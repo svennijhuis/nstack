@@ -8,7 +8,7 @@ The technique says which cases. This file says how they look in code. Where the 
 2. **The id leads the row name.** Each row's name (or the test function's name, where the language allows no spaces: `test_f1_...`) starts with its situation id, then says the situation in words: `BVA-3 age 33 is on the discount boundary, gets the discount`. The test file says nothing about the technique in comments; a comment does not survive `comment-root-cause`. The ids carry the coverage, and the summary carries the plan.
 3. **The expected value is a literal from the basis.** Write `22.50`, not `25 * 0.9` and not a value computed the way the code computes it. A test that recomputes its expectation passes by construction (`tdd`, tautological).
 4. **Concrete values that can fail.** Every input is a concrete value: no random data, no current date. Pick values that expose a likely fault ([data.md](data.md): −200, not −1). When the result depends on the clock, pass a fixed date to the code through its interface or through the clock it already takes; an age is a date of birth relative to that fixed date.
-5. **One invalid situation per row.** A fault row breaks exactly one condition ([data.md](data.md), Fault paths). It checks the specific error: its type, and what it says is wrong. "It throws" is not a check.
+5. **One invalid situation per row** (skill rule 3). A fault row asserts the error's type and what it says is wrong.
 6. **Through the seam.** The test calls the public interface and checks the observable result. Mock only system boundaries (`tdd`). The setup reaches a start state through the interface where it can ([state.md](state.md)).
 7. **Not possible stays out of the code.** A `not possible` situation has no row. It is in the summary with the reason.
 
