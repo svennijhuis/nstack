@@ -40,13 +40,13 @@ A rule that rejects input or refuses an action has one right path and one fault 
 
 ## Failures of what the code calls
 
-Use this when the behavior calls something that can fail: the file system, the network, a database, a third-party API, a parser. Each way that call can fail is a fault path (`F-n`), numbered on from the input fault paths. Call-failure paths follow the Failures bullets, not the input-fault line that includes every intensity. The basis says what the caller sees for each failure; when it does not, ask (skill rule 1).
+Use this when the behavior calls something that can fail: the file system, the network, a database, a third-party API, a parser. Each way that call can fail is a fault path (`F-n`), numbered on from the input fault paths. The basis says what the caller sees for each failure; when it does not, ask (skill rule 1).
 
 | Boundary | Failure kinds |
 | --- | --- |
-| network or HTTP | cannot connect, timeout, refused (401/403), not found (404): a lookup expects the absent value; a command on that id expects the error the basis names, rate limited (429), server error (5xx), a reply in the wrong format, a reply with a missing or wrong-typed field |
-| file system | not found: a lookup expects the absent value; a command on that id expects the error the basis names, no permission, already exists, disk full or partial write, content in the wrong format |
-| database | cannot connect, timeout, unique or foreign-key violation, the row is not there: a lookup expects the absent value; a command on that id expects the error the basis names, a lost update from two writers |
+| network or HTTP | cannot connect, timeout, refused (401/403), not found (404) (lookup: absent value; command: the error the basis names), rate limited (429), server error (5xx), a reply in the wrong format, a reply with a missing or wrong-typed field |
+| file system | not found (lookup: absent value; command: the error the basis names), no permission, already exists, disk full or partial write, content in the wrong format |
+| database | cannot connect, timeout, unique or foreign-key violation, the row is not there (lookup: absent value; command: the error the basis names), a lost update from two writers |
 | parser or decoder | empty input, malformed input, right syntax with the wrong shape (a list where an object is expected), a missing required field |
 | third-party library or queue | each error its documentation names for the call |
 
