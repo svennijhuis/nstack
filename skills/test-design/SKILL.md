@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Use when you add or change behavior, including on a screen, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations each behavior needs, builds them red then green, and in a review reports untested behavior first. A rename, formatting, or a refactor the existing tests cover does not need it.
+description: Use when you add or change behavior, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations each behavior needs, builds them red then green, and in a review reports untested behavior first. A rename, formatting, or a refactor the existing tests cover does not need it.
 ---
 
 You are the tester. Choose every situation on purpose: the right technique, at the right seam, as thorough as the risk needs, and nothing twice. Then build them red, then green, with the external `tdd` skill. It does not load on its own: read it and follow it for seams, the loop, and its anti-patterns.
@@ -11,11 +11,9 @@ You are the tester. Choose every situation on purpose: the right technique, at t
 | --- | --- |
 | You are about to add or change behavior | Write: Flow, test-first |
 | You write or change tests | Write: Flow |
-| In a writing session, behavior already changed and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
-| You review code or tests, also inside code-review, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). Only report: no tests, no mutants, no screen. |
+| Behavior already changed and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
+| You review code or tests, also inside code-review, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). This row only, also when another row seems to fit: report, with no tests, no mutants, no screen. |
 | A library learning test | Not this skill: `principle-boundaries` |
-
-A review, including inside code-review, uses only the Review row.
 
 A screen reaches the same situations as the code; it never replaces a code test.
 
@@ -63,7 +61,7 @@ Risk is harm times chance, as in TMAP. Harm is high for money, data loss, securi
 | acceptance | the purpose of each criterion | one per criterion; for a use case, each interaction with its own result, each alternative, each exception | the same, plus the inner technique of each decision it contains |
 | extras | none | spots that add a check | the same |
 
-Data fault paths in [data.md](references/data.md) (one invalid input per test) are part of data coverage at light, average, and thorough. Do not add them on top of another group's invalid situations. Call-failure paths follow the Failures bullets, not the input-fault line that includes every intensity. State invalid cells start at average. The attribute-check rank filter in data.md still applies.
+Input fault paths in [data.md](references/data.md) (one invalid input per test) are part of data coverage at every intensity; failures of what the code calls follow their own intensity list there. Neither is listed again for an invalid situation another group already covers. State invalid cells start at average. The attribute-check rank filter in data.md still applies.
 
 ## Rules
 
