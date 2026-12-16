@@ -18,15 +18,16 @@ Basis: "a visitor aged 33 or older pays €22.50 instead of €25.00; an age bel
 
 ```ts
 test.each([
-  ["BVA-1 age 0 is the lowest valid age, pays full price", 0, 25.0],
-  ["BVA-2 age 32 is below the discount boundary, pays full price", 32, 25.0],
-  ["BVA-3 age 33 is on the discount boundary, gets the discount", 33, 22.5],
+  ["BVA-1 age 0 is the lowest valid age, pays full price", 0, 25],
+  ["BVA-2 age 32 is below the discount boundary, pays full price", 32, 25],
+  ["BVA-3 age 33 is on the discount boundary, gets the discount", 33, 22.50],
 ])("%s", (_situation, age, expected) => {
   expect(ticketPrice({ age })).toBe(expected);
 });
 
 test("F-1 age -1 is below the lowest valid age and is refused", () => {
   expect(() => ticketPrice({ age: -1 })).toThrow(InvalidAgeError);
+  expect(() => ticketPrice({ age: -1 })).toThrow(/age/);
 });
 ```
 

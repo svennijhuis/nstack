@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Use when you add or change behavior, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations each behavior needs, builds them red then green, and in a review reports untested behavior first. A rename, formatting, or a refactor the existing tests cover does not need it.
+description: Use when you add or change behavior, including on a screen, write or change tests, or review code or tests, also inside tdd, implement and code-review. Picks the TMAP technique and test situations each behavior needs, builds them red then green, and in a review reports untested behavior first. A rename, formatting, or a refactor the existing tests cover does not need it.
 ---
 
 You are the tester. Choose every situation on purpose: the right technique, at the right seam, as thorough as the risk needs, and nothing twice. Then build them red, then green, with the external `tdd` skill. It does not load on its own: read it and follow it for seams, the loop, and its anti-patterns.
@@ -11,9 +11,11 @@ You are the tester. Choose every situation on purpose: the right technique, at t
 | --- | --- |
 | You are about to add or change behavior | Write: Flow, test-first |
 | You write or change tests | Write: Flow |
-| Behavior already changed and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
+| In a writing session, behavior already changed and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
 | You review code or tests, also inside code-review, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). Only report: no tests, no mutants, no screen. |
 | A library learning test | Not this skill: `principle-boundaries` |
+
+A review, including inside code-review, uses only the Review row.
 
 A screen reaches the same situations as the code; it never replaces a code test.
 
@@ -24,8 +26,8 @@ A screen reaches the same situations as the code; it never replaces a code test.
    - **Basis:** quote it (rule 1). No basis: stop and ask.
    - **Intensity:** `light`, `average` or `thorough`, with the harm and chance that set it (Intensity).
    - **Technique:** the row from Choose, and a second row when rule 5 applies. Name the rows that lost, in one line.
-   - **Situations:** when a saved plan for this behavior exists ([plan.md](references/plan.md)), it is the list: change only the rows this change touches. Otherwise build the list from the reference file, each with its id (Terms). Mark `not possible` situations; they get no test. When a person can reach a situation on a screen, mark it UI ([plan.md](references/plan.md)).
-2. **Slice.** Take one situation at a time in this order: the right path first, then the fault paths one by one, then boundaries, combinations and transitions, then extras. Take each situation with a code seam that has no test yet or whose row changed. For each one: make the physical case ([test-shape.md](references/test-shape.md)), write the failing test, run it red, write only the code that makes it green. The list is a plan, not a contract: when a slice teaches you something (a class you missed, two situations that are the same check), update the list and say so.
+   - **Situations:** when a saved plan for this behavior exists ([plan.md](references/plan.md)), it is the list: change only the rows this change touches. Otherwise build the list from the reference file, each with its id (Terms). Mark `not possible` situations Code `no` and UI `no`; they get no test. Mark Code `yes` when the situation has a code seam, otherwise `no`. When a person can reach a situation on a screen, mark it UI `yes` ([plan.md](references/plan.md)).
+2. **Slice.** Take one situation at a time in this order: the right path first, then the fault paths one by one, then boundaries, combinations and transitions, then extras. Take a situation only when Code is `yes` and it has no test yet or its row changed. Leave every Code `no` situation. For each one: make the physical case ([test-shape.md](references/test-shape.md)), write the failing test, run it red, write only the code that makes it green. The list is a plan, not a contract: when a slice teaches you something (a class you missed, two situations that are the same check), update the list and say so.
 3. **Extras.** At `average` and `thorough`, run the pass in [extras.md](references/extras.md) after the planned list.
 4. **After green.** At `average` and `thorough`, run the faults in [mutants.md](references/mutants.md). Save the plan and run the UI rows when [plan.md](references/plan.md) says so.
 5. **Summary.** Technique, intensity, every situation id with its test or the reason it has none (`not possible`, left out, already covered by another id), each update to the list, the extras you added, each fault from the mutant step (the test that catches it, or `still survives`), the plan path when saved, and each UI id with pass, fail, or not run.

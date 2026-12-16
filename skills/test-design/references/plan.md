@@ -56,11 +56,11 @@ A small change is one field, one transition, or the wording of a result that alr
 Then:
 
 - Code: red then green only for a Code `yes` row that changed, or a Code `yes` row with no test yet. Leave Code `no`. Do not delete or skip a code test that already covers an unchanged row.
-- Screen: select only UI rows whose situation or expected result changed, unless the user asks to run the screen again: then every UI row. On the first save, every UI row is selected.
+- Screen: select only UI rows whose situation or expected result changed, unless the user asks to run the screen again: then every UI row.
 
 ## Run the screen
 
-Drive the screen the way a person does: open it, click, type, and read what it shows.
+On the first save, every UI row is selected. Drive the screen the way a person does: open it, click, type, and read what it shows.
 
 1. **Open it.** Use what the repo has for this: a playground, a component story (Storybook, Ladle), or the dev server, started with the repo's own script (`package.json`, README). Prefer the playground or story that shows this component alone: it reaches the start state fastest.
 2. **Drive it.** Use the repo's UI test tool when it has one (Playwright, Cypress), else the browser tool this session has. Find each element by its role, label or visible text, as a person sees it.
