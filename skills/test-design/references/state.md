@@ -2,6 +2,8 @@
 
 Use this when the result depends on the state the system or object is in and the event that happens: an order that can be paid, shipped or cancelled; a connection; a document workflow; a menu.
 
+These tests check one caller at a time. Races, lost updates and stuck states between several writers belong to `check-state-flow`, when the user asks for that check.
+
 ## Model
 
 1. **States.** Each state is one situation the object is in. It is in exactly one state at a time.

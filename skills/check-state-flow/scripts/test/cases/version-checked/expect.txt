@@ -1,0 +1,4 @@
+exit 0
+out: HOLDS   NoLostUpdate
+out: HOLDS   NoStuckState
+out: HOLDS   CanAlwaysFinish

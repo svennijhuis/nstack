@@ -1,0 +1,5 @@
+exit 1
+chart: title: "Pay with 3-D Secure"
+chart: state "Paying" as
+chart: legend : Legend
+out: then loops forever through: card check  ->  3-D Secure  ->  card check

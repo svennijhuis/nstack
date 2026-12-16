@@ -1,0 +1,10 @@
+args: --max-states 60
+exit 1
+out: REACHED Refunded
+out: cross
+out: Bridge
+out: second charge for request R
+out-not: UNKNOWN Refunded
+chart: Bridge
+chart-not: Safe lane
+report: except the paths printed before the rerun

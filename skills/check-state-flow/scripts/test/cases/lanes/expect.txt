@@ -1,0 +1,4 @@
+exit 0
+chart:   --
+chart:     r1s0 --> r1s1 : Bob joins [when Alice editing]
+report: - 2 lanes, 4 arrows.

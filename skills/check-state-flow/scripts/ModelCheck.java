@@ -1,0 +1,935 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.TreeSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+
+public final class ModelCheck {
+
+    public interface Spec<S> {
+        List<S> initialStates();
+
+        List<Step<S>> nextSteps(S state);
+
+        Map<String, Predicate<S>> rules();
+
+        default String chartLabel(S state) {
+            return state.toString();
+        }
+
+        default String chartGroup(S state) {
+            return null;
+        }
+
+        default String chartTitle() {
+            return null;
+        }
+
+        default Set<String> hiddenSteps() {
+            return Set.of();
+        }
+
+        default Map<String, String> chartRegions(S state) {
+            return null;
+        }
+
+        default List<String> chartParents(S state) {
+            return List.of();
+        }
+
+        default boolean withinBounds(S state) {
+            return true;
+        }
+
+        default boolean isFinished(S state) {
+            return false;
+        }
+
+        default Map<String, Predicate<S>> mustReach() {
+            return Map.of();
+        }
+    }
+
+    public record Step<S>(String label, S to) {}
+
+    private record Arrival<S>(S from, String step) {}
+
+    private record Options(Path chartFolder, int stateLimit, int pathsPerRule, boolean verbose) {}
+
+    private static final int EXIT_ALL_RULES_HOLD = 0;
+    private static final int EXIT_RULE_BROKEN = 1;
+    private static final int EXIT_INCOMPLETE = 2;
+    private static final String NO_STUCK_STATE = "NoStuckState";
+    private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
+    private static final int CHART_STATE_BUDGET = 40;
+    private static final int CHART_ARROW_WARNING = 30;
+    private static final int CHART_ARROW_LIMIT = 60;
+
+    public static void main(String[] arguments) throws Exception {
+        Options options = parseOptions(arguments);
+        Spec<Object> spec = loadModel();
+        System.exit(runWithReruns(spec, options));
+    }
+
+    private static Options parseOptions(String[] arguments) {
+        Path chartFolder = null;
+        int stateLimit = 1_000_000;
+        int pathsPerRule = 3;
+        boolean verbose = false;
+        for (int index = 0; index < arguments.length; index++) {
+            switch (arguments[index]) {
+                case "--out" -> chartFolder = Path.of(arguments[++index]);
+                case "--max-states" -> stateLimit = Integer.parseInt(arguments[++index]);
+                case "--paths" -> pathsPerRule = Integer.parseInt(arguments[++index]);
+                case "--verbose" -> verbose = true;
+                default -> throw new IllegalArgumentException("unknown option: " + arguments[index]);
+            }
+        }
+        return new Options(chartFolder, stateLimit, pathsPerRule, verbose);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Spec<Object> loadModel() throws ReflectiveOperationException {
+        return (Spec<Object>) Class.forName("Model").getDeclaredConstructor().newInstance();
+    }
+
+    private final Spec<Object> spec;
+    private final Options options;
+    private final Map<Object, Arrival<Object>> arrivals = new LinkedHashMap<>();
+    private final Map<String, List<Object>> pathEnds = new LinkedHashMap<>();
+    private final Map<String, Set<String>> pathEndKinds = new HashMap<>();
+    private final Map<String, Integer> brokenStateCounts = new HashMap<>();
+    private final Map<Object, Set<String>> rulesBrokenIn = new HashMap<>();
+    private final List<Object> initialStates = new ArrayList<>();
+    private final Map<Object, List<Object>> predecessors = new HashMap<>();
+    private boolean anyStateFinished;
+    private final Set<String> reached = new HashSet<>();
+    private final Set<String> reachedEarlier;
+    private final Map<Object, List<Object>> printedPaths = new HashMap<>();
+
+    private final Set<String> pruneRules;
+    private final Set<Object> prunedStates = new HashSet<>();
+    private int outOfBounds;
+    private final Map<Object, List<Object>> loops = new HashMap<>();
+    private final Set<Object> loopStates = new HashSet<>();
+    private static final List<String> REPORT = new ArrayList<>();
+
+    private ModelCheck(Spec<Object> spec, Options options, Set<String> pruneRules, Set<String> reachedEarlier) {
+        this.spec = spec;
+        this.options = options;
+        this.pruneRules = pruneRules;
+        this.reachedEarlier = reachedEarlier;
+    }
+
+    private static int runWithReruns(Spec<Object> spec, Options options) throws IOException {
+        ModelCheck pass = new ModelCheck(spec, options, Set.of(), Set.of());
+        List<ModelCheck> earlier = new ArrayList<>();
+        boolean complete = pass.check(Set.of());
+        Set<String> broken = new LinkedHashSet<>(pass.pathEnds.keySet());
+        Set<String> reachedEver = new HashSet<>(pass.reached);
+        while (!complete && !broken.isEmpty() && !broken.equals(pass.pruneRules)) {
+            Set<String> alreadyReported = new LinkedHashSet<>(broken);
+            earlier.add(pass);
+            pass = new ModelCheck(spec, options, Set.copyOf(broken), Set.copyOf(reachedEver));
+            pass.say("");
+            pass.say("Rerun without exploring past the states that break " + String.join(", ", broken)
+                    + ", so the other rules can finish. A HOLDS here holds up to those breaks.");
+            complete = pass.check(alreadyReported);
+            broken.addAll(pass.pathEnds.keySet());
+            reachedEver.addAll(pass.reached);
+        }
+        if (options.chartFolder() != null) {
+            Set<String> claimed = new HashSet<>();
+            for (ModelCheck before : earlier) {
+                pass.absorbPaths(before, claimed);
+            }
+            pass.writeChart(options.chartFolder());
+            pass.writeReport(options.chartFolder());
+        }
+        if (!complete) {
+            return EXIT_INCOMPLETE;
+        }
+        boolean allReached = reachedEver.containsAll(spec.mustReach().keySet());
+        if (!broken.isEmpty() || !allReached) {
+            return EXIT_RULE_BROKEN;
+        }
+        return pass.anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
+    }
+
+    /** Copies the paths an earlier pass printed into this one, so the chart of a rerun still shows and marks them, numbered as printed. */
+    private void absorbPaths(ModelCheck before, Set<String> claimed) {
+        before.pathEnds.forEach((rule, ends) -> {
+            if (!claimed.add(rule)) {
+                return;
+            }
+            pathEnds.put(rule, new ArrayList<>(ends));
+            for (Object end : ends) {
+                Object previous = null;
+                List<Object> path = before.printedPath(end);
+                printedPaths.put(end, path);
+                for (Object state : path) {
+                    arrivals.putIfAbsent(state, before.arrivals.get(state));
+                    rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>())
+                            .addAll(before.rulesBrokenIn.getOrDefault(state, Set.of()));
+                    if (previous != null && !predecessors.getOrDefault(state, List.of()).contains(previous)) {
+                        predecessors.computeIfAbsent(state, ignored -> new ArrayList<>()).add(previous);
+                    }
+                    previous = state;
+                }
+                List<Object> loop = before.loops.get(end);
+                if (loop != null) {
+                    loops.put(end, loop);
+                    loopStates.addAll(loop);
+                }
+            }
+        });
+    }
+
+    private boolean check(Set<String> alreadyReported) {
+        long startedAt = System.nanoTime();
+        boolean complete = explore();
+        if (complete) {
+            checkEveryStateCanFinish();
+        }
+        long milliseconds = (System.nanoTime() - startedAt) / 1_000_000;
+        printReport(complete, milliseconds, alreadyReported);
+        return complete;
+    }
+
+    private boolean explore() {
+        ArrayDeque<Object> queue = new ArrayDeque<>();
+        for (Object state : spec.initialStates()) {
+            if (arrivals.putIfAbsent(state, new Arrival<>(null, null)) == null) {
+                initialStates.add(state);
+                queue.add(state);
+            }
+        }
+        while (!queue.isEmpty()) {
+            Object state = queue.poll();
+            List<Step<Object>> steps = spec.nextSteps(state);
+            if (!inspect(state, steps)) {
+                continue;
+            }
+            for (Step<Object> step : steps) {
+                predecessors.computeIfAbsent(step.to(), ignored -> new ArrayList<>()).add(state);
+                if (arrivals.containsKey(step.to())) {
+                    continue;
+                }
+                if (arrivals.size() >= options.stateLimit()) {
+                    inspectQueued(queue);
+                    return false;
+                }
+                arrivals.put(step.to(), new Arrival<>(state, step.label()));
+                queue.add(step.to());
+            }
+        }
+        return true;
+    }
+
+    private boolean inspect(Object state, List<Step<Object>> steps) {
+        recordBrokenRules(state);
+        spec.mustReach().forEach((goal, matches) -> {
+            if (matches.test(state)) {
+                reached.add(goal);
+            }
+        });
+        if (!pruneRules.isEmpty() && rulesBrokenIn.getOrDefault(state, Set.of()).stream().anyMatch(pruneRules::contains)) {
+            prunedStates.add(state);
+            return false;
+        }
+        if (!spec.withinBounds(state)) {
+            prunedStates.add(state);
+            outOfBounds++;
+            return false;
+        }
+        if (steps.isEmpty() && !spec.isFinished(state)) {
+            recordBreak(NO_STUCK_STATE, state);
+        }
+        return true;
+    }
+
+    private void inspectQueued(ArrayDeque<Object> queue) {
+        while (!queue.isEmpty()) {
+            Object state = queue.poll();
+            inspect(state, spec.nextSteps(state));
+        }
+    }
+
+    private void checkEveryStateCanFinish() {
+        ArrayDeque<Object> queue = new ArrayDeque<>();
+        Set<Object> canFinish = new HashSet<>();
+        for (Object state : arrivals.keySet()) {
+            if (spec.isFinished(state)) {
+                canFinish.add(state);
+                queue.add(state);
+            }
+        }
+        anyStateFinished = !canFinish.isEmpty();
+        for (Object state : prunedStates) {
+            if (canFinish.add(state)) {
+                queue.add(state);
+            }
+        }
+        while (!queue.isEmpty()) {
+            for (Object previous : predecessors.getOrDefault(queue.poll(), List.of())) {
+                if (canFinish.add(previous)) {
+                    queue.add(previous);
+                }
+            }
+        }
+        if (!anyStateFinished) {
+            return;
+        }
+        for (Object state : arrivals.keySet()) {
+            boolean stuck = rulesBrokenIn.getOrDefault(state, Set.of()).contains(NO_STUCK_STATE);
+            if (!canFinish.contains(state) && !stuck) {
+                recordBreak(CAN_ALWAYS_FINISH, state);
+            }
+        }
+        for (Object end : pathEnds.getOrDefault(CAN_ALWAYS_FINISH, List.of())) {
+            List<Object> loop = findLoop(end, canFinish);
+            if (!loop.isEmpty()) {
+                loops.put(end, loop);
+                loopStates.addAll(loop);
+            }
+        }
+    }
+
+    private List<Object> findLoop(Object start, Set<Object> canFinish) {
+        Map<Object, Integer> indexOnPath = new HashMap<>();
+        List<Object> path = new ArrayList<>();
+        Object state = start;
+        Set<Object> seen = new HashSet<>();
+        while (state != null && !indexOnPath.containsKey(state)) {
+            indexOnPath.put(state, path.size());
+            path.add(state);
+            seen.add(state);
+            Object next = null;
+            for (Step<Object> step : spec.nextSteps(state)) {
+                if (!canFinish.contains(step.to()) && arrivals.containsKey(step.to())
+                        && (indexOnPath.containsKey(step.to()) || !seen.contains(step.to()))) {
+                    next = step.to();
+                    if (indexOnPath.containsKey(next)) {
+                        break;
+                    }
+                }
+            }
+            state = next;
+        }
+        if (state == null) {
+            return List.of();
+        }
+        return new ArrayList<>(path.subList(indexOnPath.get(state), path.size()));
+    }
+
+    private void recordBrokenRules(Object state) {
+        spec.rules().forEach((rule, holds) -> {
+            if (!holds.test(state)) {
+                recordBreak(rule, state);
+            }
+        });
+    }
+
+    private void recordBreak(String rule, Object state) {
+        rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>()).add(rule);
+        brokenStateCounts.merge(rule, 1, Integer::sum);
+        List<Object> ends = pathEnds.computeIfAbsent(rule, ignored -> new ArrayList<>());
+        Object previous = arrivals.get(state).from();
+        if (previous != null && rulesBrokenIn.getOrDefault(previous, Set.of()).contains(rule)) {
+            return;
+        }
+        String kind = pathKind(state);
+        boolean newKind = pathEndKinds.computeIfAbsent(rule, ignored -> new HashSet<>()).add(kind);
+        if (newKind && ends.size() < options.pathsPerRule()) {
+            ends.add(state);
+        }
+    }
+
+    private String pathKind(Object last) {
+        List<String> parts = new ArrayList<>();
+        String previousLabel = null;
+        for (Object state : pathTo(last)) {
+            String label = spec.chartLabel(state);
+            if (!label.equals(previousLabel)) {
+                parts.add(label);
+                previousLabel = label;
+            }
+        }
+        parts.add(arrivals.get(last).step());
+        return String.join(" | ", parts);
+    }
+
+    private List<String> allRules() {
+        List<String> rules = new ArrayList<>(new java.util.TreeSet<>(spec.rules().keySet()));
+        rules.add(NO_STUCK_STATE);
+        rules.add(CAN_ALWAYS_FINISH);
+        return rules;
+    }
+
+    private static final List<String> CHART_NOTES = new ArrayList<>();
+
+    private static void chartNote(String line) {
+        System.out.println("Chart: " + line);
+        CHART_NOTES.add(line);
+    }
+
+    private static String escape(String text) {
+        StringBuilder escaped = new StringBuilder();
+        for (char character : text.toCharArray()) {
+            if ("#\";%<>{}".indexOf(character) >= 0) {
+                escaped.append('#').append((int) character).append(';');
+            } else {
+                escaped.append(character);
+            }
+        }
+        return escaped.toString();
+    }
+
+    private static String quotedTitle(String title) {
+        return "\"" + title.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    private void say(String line) {
+        System.out.println(line);
+        REPORT.add(line);
+    }
+
+    private void printReport(boolean complete, long milliseconds, Set<String> alreadyReported) {
+        System.out.println("(" + milliseconds + " ms)");
+        say(arrivals.size() + " states explored.");
+        if (outOfBounds > 0) {
+            say(outOfBounds + " states are past withinBounds: rules are checked in them, but they are not explored and not checked for being stuck.");
+        }
+        if (!complete) {
+            say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
+        }
+        for (String goal : new java.util.TreeSet<>(spec.mustReach().keySet())) {
+            boolean reachedGoal = reached.contains(goal) || reachedEarlier.contains(goal);
+            say((reachedGoal ? "REACHED " : complete && pruneRules.isEmpty() ? "NEVER   " : "UNKNOWN ") + goal);
+        }
+        for (String rule : allRules()) {
+            if (alreadyReported.contains(rule)) {
+                continue;
+            }
+            List<Object> ends = pathEnds.get(rule);
+            if (ends == null && rule.equals(CAN_ALWAYS_FINISH) && complete && !anyStateFinished) {
+                say("UNKNOWN " + rule + ": isFinished is never true, so no state can finish. Define isFinished.");
+                continue;
+            }
+            if (ends == null) {
+                say((complete ? "HOLDS   " : "UNKNOWN ") + rule);
+                continue;
+            }
+            say("BROKEN  " + rule + " in " + brokenStateCounts.get(rule) + (brokenStateCounts.get(rule) == 1 ? " state." : " states.") + " Shortest path to each place it starts breaking:");
+            for (int index = 0; index < ends.size(); index++) {
+                say("  path " + (index + 1) + ":");
+                printPath(ends.get(index));
+                List<Object> loop = loops.get(ends.get(index));
+                if (loop != null) {
+                    List<String> names = new ArrayList<>();
+                    loop.forEach(state -> names.add(spec.chartLabel(state)));
+                    names.add(spec.chartLabel(loop.get(0)));
+                    say("    then loops forever through: " + String.join("  ->  ", names));
+                }
+            }
+        }
+    }
+
+    private void printPath(Object last) {
+        List<Object> path = pathTo(last);
+        printedPaths.put(last, path);
+        for (int index = 0; index < path.size(); index++) {
+            Object state = path.get(index);
+            String step = arrivals.get(state).step();
+            String shown = options.verbose() ? spec.chartLabel(state) + "  " + state : spec.chartLabel(state);
+            say("    " + (index + 1) + ". " + (step == null ? "start" : step) + "  ->  " + shown);
+        }
+    }
+
+    /** The path as the report printed it, so merging an earlier pass cannot redraw it along another route. */
+    private List<Object> printedPath(Object last) {
+        return printedPaths.getOrDefault(last, pathTo(last));
+    }
+
+    private List<Object> pathTo(Object last) {
+        List<Object> path = new ArrayList<>();
+        for (Object state = last; state != null; state = arrivals.get(state).from()) {
+            path.add(0, state);
+        }
+        return path;
+    }
+
+    private List<String> chartLines = List.of();
+    private String chartLegend = "";
+    private static final String[] GROUP_COLORS = {"#c3e0ff", "#bfe3df", "#e3d5ff", "#f0dcbf", "#ffcbe6", "#e5d9ce", "#f0d3bf"};
+    private static final Map<String, String> COLOR_NAMES = Map.of("#c3e0ff", "blue", "#bfe3df", "teal", "#e3d5ff", "purple",
+            "#f0dcbf", "yellow", "#ffcbe6", "pink", "#e5d9ce", "tan", "#f0d3bf", "orange");
+
+    private void warnAboutHiddenSteps(Map<String, String> chartIds, Set<String> startIds,
+                                      Map<String, Set<String>> drawnOut, Set<String> leaveSomehow) {
+        if (spec.hiddenSteps().isEmpty()) {
+            return;
+        }
+        Set<String> reachable = new HashSet<>(startIds);
+        ArrayDeque<String> queue = new ArrayDeque<>(startIds);
+        while (!queue.isEmpty()) {
+            for (String next : drawnOut.getOrDefault(queue.poll(), Set.of())) {
+                if (reachable.add(next)) {
+                    queue.add(next);
+                }
+            }
+        }
+        chartIds.forEach((label, id) -> {
+            if (!reachable.contains(id)) {
+                chartNote("hidden steps leave \"" + label + "\" with no arrow from the start. Show a step into it.");
+            }
+            if (leaveSomehow.contains(id) && !drawnOut.containsKey(id)) {
+                chartNote("hidden steps leave \"" + label + "\" with no arrow out. Show a step out of it.");
+            }
+        });
+    }
+
+    private void writeReport(Path folder) throws IOException {
+        List<String> lines = new ArrayList<>(List.of("# Check result", "", "```text"));
+        lines.addAll(REPORT);
+        lines.add("```");
+        if (!chartLines.isEmpty()) {
+            lines.addAll(List.of("", "A box is marked where a printed path ends, with the path number: red when the rule breaks in every state in the box, orange when in some. Boxes the flow reaches after a break are not marked. Blue border: on a bug path."
+                    + (chartLegend.isEmpty() ? "" : " " + chartLegend)
+                    + (spec.hiddenSteps().isEmpty() ? "" : " Steps not drawn: " + String.join(", ", new java.util.TreeSet<>(spec.hiddenSteps())) + "."), "", "```mermaid"));
+            lines.addAll(chartLines);
+            lines.add("```");
+        }
+        List<String> notes = new ArrayList<>(CHART_NOTES);
+        if (!pruneRules.isEmpty()) {
+            notes.add("The chart is from the last rerun: it stops at the states that break "
+                    + String.join(", ", new java.util.TreeSet<>(pruneRules)) + " and does not draw what follows them, except the paths printed before the rerun, which it draws and marks as printed.");
+        }
+        notes.add("A step that stays in one box is not drawn.");
+        lines.add("");
+        lines.add("Chart notes:");
+        notes.forEach(note -> lines.add("- " + note));
+        Files.createDirectories(folder);
+        Files.write(folder.resolve("report.md"), lines);
+    }
+
+    private void writeRegionsChart(Path folder, Set<Object> drawn) throws IOException {
+        List<String> regions = new ArrayList<>(spec.chartRegions(initialStates.get(0)).keySet());
+        Map<String, Map<String, String>> ids = new LinkedHashMap<>();
+        Map<String, Integer> statesPerBox = new HashMap<>();
+        Map<String, Map<String, Integer>> breaksPerBox = new HashMap<>();
+        Map<String, Set<Map<String, String>>> contextsAtBox = new HashMap<>();
+        Map<String, Map<String, Set<Integer>>> startsPerBox = new HashMap<>();
+        for (int index = 0; index < regions.size(); index++) {
+            ids.put(regions.get(index), new LinkedHashMap<>());
+        }
+        for (Object state : drawn) {
+            Map<String, String> labels = spec.chartRegions(state);
+            for (String region : regions) {
+                String label = labels.get(region);
+                Map<String, String> regionIds = ids.get(region);
+                regionIds.computeIfAbsent(label, ignored -> "r" + regions.indexOf(region) + "s" + regionIds.size());
+                String box = region + "\u0000" + label;
+                statesPerBox.merge(box, 1, Integer::sum);
+                Map<String, Integer> breaks = breaksPerBox.computeIfAbsent(box, ignored -> new LinkedHashMap<>());
+                rulesBrokenIn.getOrDefault(state, Set.of()).forEach(rule -> breaks.merge(rule, 1, Integer::sum));
+                startsPerBox.computeIfAbsent(box, ignored -> new LinkedHashMap<>());
+                contextsAtBox.computeIfAbsent(box, ignored -> new HashSet<>()).add(others(labels, region));
+            }
+        }
+        for (Object state : drawn) {
+            Map<String, String> labels = spec.chartRegions(state);
+            Object previous = arrivals.get(state).from();
+            Set<String> changed = new LinkedHashSet<>();
+            if (previous != null) {
+                Map<String, String> before = spec.chartRegions(previous);
+                regions.stream().filter(region -> !before.get(region).equals(labels.get(region))).forEach(changed::add);
+            }
+            if (changed.isEmpty()) {
+                changed.add(regions.get(0));
+            }
+            pathsEndingIn(state).forEach((rule, number) -> changed.forEach(region -> startsPerBox
+                    .get(region + "\u0000" + labels.get(region)).computeIfAbsent(rule, ignored -> new TreeSet<>()).add(number)));
+        }
+        Set<String> hidden = spec.hiddenSteps();
+        Map<String, Set<Map<String, String>>> arrowContexts = new LinkedHashMap<>();
+        for (Object state : drawn) {
+            Map<String, String> from = spec.chartRegions(state);
+            for (Step<Object> step : spec.nextSteps(state)) {
+                if (!drawn.contains(step.to()) || hidden.contains(step.label())) {
+                    continue;
+                }
+                Map<String, String> to = spec.chartRegions(step.to());
+                for (String region : regions) {
+                    if (!from.get(region).equals(to.get(region))) {
+                        String key = region + "\u0000" + from.get(region) + "\u0000" + to.get(region) + "\u0000" + step.label();
+                        arrowContexts.computeIfAbsent(key, ignored -> new HashSet<>()).add(others(from, region));
+                    }
+                }
+            }
+        }
+        Set<String> bugPathBoxes = new HashSet<>();
+        pathEnds.values().forEach(ends -> ends.forEach(last -> printedPath(last).forEach(state ->
+                spec.chartRegions(state).forEach((region, label) -> bugPathBoxes.add(region + "\u0000" + label)))));
+        List<String> lines = new ArrayList<>();
+        String title = spec.chartTitle();
+        if (title != null) {
+            lines.addAll(List.of("---", "title: " + quotedTitle(title), "---"));
+        }
+        lines.addAll(List.of("stateDiagram-v2",
+                "classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:3px,color:#cd2834",
+                "classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:3px,color:#b85a06",
+                "classDef bugPath stroke:#1680f3,stroke-width:3px",
+                "state \"" + escape(title == null ? "Flow" : title) + "\" as flow {"));
+        List<String> classLines = new ArrayList<>();
+        Set<String> laneMarks = new HashSet<>();
+        Set<String> loopBoxes = new HashSet<>();
+        loopStates.forEach(state -> spec.chartRegions(state).forEach((region, label) -> loopBoxes.add(region + "\u0000" + label)));
+        int arrowCount = 0;
+        for (int index = 0; index < regions.size(); index++) {
+            String region = regions.get(index);
+            if (index > 0) {
+                lines.add("  --");
+            }
+            lines.add("  state \"" + escape(region) + "\" as r" + index + " {");
+            for (Map.Entry<String, String> entry : ids.get(region).entrySet()) {
+                String box = region + "\u0000" + entry.getKey();
+                List<String> marks = new ArrayList<>();
+                boolean anyFull = false;
+                for (Map.Entry<String, Set<Integer>> start : startsPerBox.get(box).entrySet()) {
+                    int breaking = breaksPerBox.get(box).getOrDefault(start.getKey(), 0);
+                    anyFull |= breaking == statesPerBox.get(box);
+                    marks.add(mark(start.getKey(), statesPerBox.get(box), breaking, start.getValue()));
+                }
+                lines.add("    " + entry.getValue() + " : " + escape(entry.getKey() + (marks.isEmpty() ? "" : " (" + String.join(", ", marks) + ")")));
+                if (bugPathBoxes.contains(box)) {
+                    classLines.add("class " + entry.getValue() + " bugPath");
+                }
+                if (!marks.isEmpty()) {
+                    classLines.add("class " + entry.getValue() + (anyFull ? " breaks" : " mayBreak"));
+                    laneMarks.add(anyFull ? "breaks" : "mayBreak");
+                }
+                if (loopBoxes.contains(box)) {
+                    classLines.add("class " + entry.getValue() + " repeats");
+                    laneMarks.add("repeats");
+                }
+                if (bugPathBoxes.contains(box)) {
+                    laneMarks.add("bugPath");
+                }
+            }
+            Set<String> starts = new LinkedHashSet<>();
+            initialStates.stream().filter(drawn::contains)
+                    .forEach(state -> starts.add(ids.get(region).get(spec.chartRegions(state).get(region))));
+            starts.forEach(id -> lines.add("    [*] --> " + id));
+            for (Map.Entry<String, Set<Map<String, String>>> arrow : arrowContexts.entrySet()) {
+                String[] parts = arrow.getKey().split("\u0000", -1);
+                if (!parts[0].equals(region)) {
+                    continue;
+                }
+                String condition = condition(arrow.getValue(), contextsAtBox.get(region + "\u0000" + parts[1]));
+                lines.add("    " + ids.get(region).get(parts[1]) + " --> " + ids.get(region).get(parts[2]) + " : " + escape(parts[3] + condition));
+                arrowCount++;
+            }
+            lines.add("  }");
+        }
+        lines.add("}");
+        lines.add("[*] --> flow");
+        lines.add("classDef repeats stroke:#9b35d6,stroke-width:3px,stroke-dasharray:6 3");
+        lines.add("classDef legend fill:#ffffff,stroke:#c9c9c9,color:#1c1c1c");
+        addLegend(lines, classLines, laneMarks, Map.of());
+        lines.addAll(classLines);
+        Files.createDirectories(folder);
+        Files.write(folder.resolve("chart.mmd"), lines);
+        chartLines = lines;
+        System.out.println("Chart: in " + folder.resolve("chart.mmd"));
+        chartNote(regions.size() + " lanes, " + arrowCount + " arrows.");
+        if (arrowCount > CHART_ARROW_WARNING) {
+            chartNote("more than " + CHART_ARROW_WARNING + " arrows is hard to read. Coarsen chartRegions.");
+        }
+    }
+
+    private static void addLegend(List<String> lines, List<String> classLines, Set<String> used, Map<String, String> groupColors) {
+        List<String> legend = new ArrayList<>();
+        if (used.contains("breaks")) {
+            legend.add("red - a printed bug path ends here, and the rule breaks in every state in the box");
+        }
+        if (used.contains("mayBreak")) {
+            legend.add("orange - a printed bug path ends here, and the rule breaks in some states in the box");
+        }
+        if (used.contains("bugPath")) {
+            legend.add("blue border - on a shortest bug path");
+        }
+        if (used.contains("repeats")) {
+            legend.add("purple dashed - a loop the flow can never leave");
+        }
+        groupColors.forEach((group, color) -> legend.add(COLOR_NAMES.get(color) + " - " + group));
+        if (!legend.isEmpty()) {
+            lines.add("legend : Legend");
+            legend.forEach(entry -> lines.add("legend : " + escape(entry)));
+            classLines.add("class legend legend");
+        }
+    }
+
+    private void writeNested(List<String> lines, Map<List<String>, List<String>> boxesUnder, List<String> parent, String indent) {
+        boxesUnder.getOrDefault(parent, List.of()).forEach(box -> lines.add(indent + box));
+        Set<String> children = new LinkedHashSet<>();
+        for (List<String> path : boxesUnder.keySet()) {
+            if (path.size() > parent.size() && path.subList(0, parent.size()).equals(parent)) {
+                children.add(path.get(parent.size()));
+            }
+        }
+        for (String child : children) {
+            List<String> childPath = new ArrayList<>(parent);
+            childPath.add(child);
+            lines.add(indent + "state \"" + escape(child) + "\" as p" + Math.abs(childPath.hashCode()) + " {");
+            writeNested(lines, boxesUnder, childPath, indent + "  ");
+            lines.add(indent + "}");
+        }
+    }
+
+    private Map<String, Integer> pathsEndingIn(Object state) {
+        Map<String, Integer> paths = new LinkedHashMap<>();
+        pathEnds.forEach((rule, ends) -> {
+            int index = ends.indexOf(state);
+            if (index >= 0) {
+                paths.put(rule, index + 1);
+            }
+        });
+        return paths;
+    }
+
+    private static String mark(String rule, int states, int breaking, Set<Integer> paths) {
+        List<String> numbers = paths.stream().sorted().map(String::valueOf).toList();
+        return (states == breaking ? "breaks " : "may break ") + rule + " (path " + String.join(", ", numbers) + ")";
+    }
+
+    private static Map<String, String> others(Map<String, String> labels, String region) {
+        Map<String, String> rest = new LinkedHashMap<>(labels);
+        rest.remove(region);
+        return rest;
+    }
+
+    private static String condition(Set<Map<String, String>> when, Set<Map<String, String>> all) {
+        if (when.size() == all.size()) {
+            return "";
+        }
+        List<String> parts = new ArrayList<>();
+        for (String region : all.iterator().next().keySet()) {
+            Set<String> during = new LinkedHashSet<>();
+            Set<String> possible = new LinkedHashSet<>();
+            when.forEach(context -> during.add(context.get(region)));
+            all.forEach(context -> possible.add(context.get(region)));
+            if (!during.equals(possible) && (during.size() == 1 || (during.size() == 2 && possible.size() >= 4))) {
+                parts.add(region + " " + String.join(" or ", during));
+            }
+        }
+        return parts.isEmpty() || parts.size() > 2 ? "" : " [when " + String.join(" and ", parts) + "]";
+    }
+
+    private Set<Object> statesToDraw() {
+        Set<String> labels = new LinkedHashSet<>();
+        boolean lanes = !initialStates.isEmpty() && spec.chartRegions(initialStates.get(0)) != null;
+        arrivals.keySet().forEach(state -> {
+            if (lanes) {
+                spec.chartRegions(state).forEach((region, label) -> labels.add(region + ": " + label));
+            } else {
+                labels.add(spec.chartLabel(state));
+            }
+        });
+        Set<Object> onBugPaths = new LinkedHashSet<>();
+        pathEnds.values().forEach(ends -> ends.forEach(last -> onBugPaths.addAll(printedPath(last))));
+        if (labels.size() <= CHART_STATE_BUDGET) {
+            int arrows = countArrows(arrivals.keySet(), lanes);
+            if (arrows <= CHART_ARROW_LIMIT || onBugPaths.isEmpty()) {
+                return arrivals.keySet();
+            }
+            chartNote("the whole flow has " + arrows + " arrows, over the limit of " + CHART_ARROW_LIMIT
+                    + ", so it draws only the bug paths. Coarsen chartLabel, or use chartRegions, to draw the whole flow.");
+            return onBugPaths;
+        }
+        chartNote(labels.size() + " labels is over the budget of " + CHART_STATE_BUDGET
+                + (onBugPaths.isEmpty() ? ", and no rule breaks, so no chart is written." : ", so it draws only the bug paths.")
+                + " Coarsen chartLabel to draw the whole flow.");
+        return onBugPaths;
+    }
+
+    private int countArrows(Set<Object> drawn, boolean lanes) {
+        Set<String> arrows = new HashSet<>();
+        Set<String> hidden = spec.hiddenSteps();
+        for (Object state : drawn) {
+            for (Step<Object> step : spec.nextSteps(state)) {
+                if (!drawn.contains(step.to()) || hidden.contains(step.label())) {
+                    continue;
+                }
+                if (lanes) {
+                    Map<String, String> from = spec.chartRegions(state);
+                    Map<String, String> to = spec.chartRegions(step.to());
+                    from.forEach((region, label) -> {
+                        if (!label.equals(to.get(region))) {
+                            arrows.add(region + "\u0000" + label + "\u0000" + to.get(region) + "\u0000" + step.label());
+                        }
+                    });
+                } else {
+                    String from = spec.chartLabel(state);
+                    String to = spec.chartLabel(step.to());
+                    if (!from.equals(to)) {
+                        arrows.add(from + "\u0000" + to + "\u0000" + step.label());
+                    }
+                }
+            }
+        }
+        return arrows.size();
+    }
+
+    private void writeChart(Path folder) throws IOException {
+        Set<Object> drawn = statesToDraw();
+        if (drawn.isEmpty()) {
+            return;
+        }
+        if (!initialStates.isEmpty() && spec.chartRegions(initialStates.get(0)) != null) {
+            writeRegionsChart(folder, drawn);
+            return;
+        }
+        Map<String, String> chartIds = new LinkedHashMap<>();
+        Map<String, Integer> statesPerLabel = new HashMap<>();
+        Map<String, Map<String, Integer>> breaksPerLabel = new HashMap<>();
+        Map<String, Map<String, Set<Integer>>> startsPerLabel = new HashMap<>();
+        for (Object state : drawn) {
+            String label = spec.chartLabel(state);
+            chartIds.computeIfAbsent(label, ignored -> "s" + chartIds.size());
+            statesPerLabel.merge(label, 1, Integer::sum);
+            Map<String, Integer> breaks = breaksPerLabel.computeIfAbsent(label, ignored -> new LinkedHashMap<>());
+            rulesBrokenIn.getOrDefault(state, Set.of()).forEach(rule -> breaks.merge(rule, 1, Integer::sum));
+            Map<String, Set<Integer>> starts = startsPerLabel.computeIfAbsent(label, ignored -> new LinkedHashMap<>());
+            pathsEndingIn(state).forEach((rule, number) -> starts.computeIfAbsent(rule, ignored -> new TreeSet<>()).add(number));
+        }
+        Set<String> arrows = new LinkedHashSet<>();
+        Set<String> startIds = new LinkedHashSet<>();
+        for (Object state : initialStates) {
+            if (drawn.contains(state)) {
+                String id = chartIds.get(spec.chartLabel(state));
+                arrows.add("[*] --> " + id);
+                startIds.add(id);
+            }
+        }
+        Set<String> hidden = spec.hiddenSteps();
+        Map<String, Set<String>> drawnOut = new HashMap<>();
+        Set<String> leaveSomehow = new HashSet<>();
+        for (Object state : drawn) {
+            String from = chartIds.get(spec.chartLabel(state));
+            for (Step<Object> step : spec.nextSteps(state)) {
+                String to = chartIds.get(spec.chartLabel(step.to()));
+                if (!drawn.contains(step.to()) || to.equals(from)) {
+                    continue;
+                }
+                leaveSomehow.add(from);
+                String arrow = from + " --> " + to + " : " + escape(step.label());
+                if (!hidden.contains(step.label())) {
+                    arrows.add(arrow);
+                    drawnOut.computeIfAbsent(from, ignored -> new LinkedHashSet<>()).add(to);
+                }
+            }
+        }
+        warnAboutHiddenSteps(chartIds, startIds, drawnOut, leaveSomehow);
+        Set<String> bugPathLabels = new HashSet<>();
+        pathEnds.values().forEach(ends -> ends.forEach(last -> printedPath(last).forEach(state -> bugPathLabels.add(spec.chartLabel(state)))));
+        Map<String, Set<String>> groupsOfLabel = new HashMap<>();
+        for (Object state : drawn) {
+            groupsOfLabel.computeIfAbsent(spec.chartLabel(state), ignored -> new HashSet<>()).add(String.valueOf(spec.chartGroup(state)));
+        }
+        Map<String, String> groupOfLabel = new HashMap<>();
+        Set<String> mixedGroups = new HashSet<>();
+        groupsOfLabel.forEach((label, groups) -> {
+            if (groups.size() > 1) {
+                mixedGroups.add(label);
+            } else if (!groups.contains("null")) {
+                groupOfLabel.put(label, groups.iterator().next());
+            }
+        });
+        Map<String, String> groupColors = new LinkedHashMap<>();
+        groupOfLabel.forEach((label, group) -> {
+            if (group != null && !mixedGroups.contains(label)) {
+                groupColors.computeIfAbsent(group, ignored -> GROUP_COLORS[groupColors.size() % GROUP_COLORS.length]);
+            }
+        });
+        List<String> lines = new ArrayList<>();
+        String title = spec.chartTitle();
+        if (title != null) {
+            lines.addAll(List.of("---", "title: " + quotedTitle(title), "---"));
+        }
+        lines.add("stateDiagram-v2");
+        int groupIndex = 0;
+        for (Map.Entry<String, String> color : groupColors.entrySet()) {
+            lines.add("classDef group" + groupIndex++ + " fill:" + color.getValue() + ",color:#1c1c1c");
+        }
+        List<String> groupClasses = new ArrayList<>(groupColors.keySet());
+        lines.addAll(List.of(
+                "classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:3px,color:#cd2834",
+                "classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:3px,color:#b85a06",
+                "classDef bugPath stroke:#1680f3,stroke-width:3px",
+                "classDef repeats stroke:#9b35d6,stroke-width:3px,stroke-dasharray:6 3",
+                "classDef legend fill:#ffffff,stroke:#c9c9c9,color:#1c1c1c"));
+        Set<String> loopLabels = new HashSet<>();
+        loopStates.forEach(state -> loopLabels.add(spec.chartLabel(state)));
+        Map<String, Set<List<String>>> parentsOfLabel = new HashMap<>();
+        for (Object state : drawn) {
+            parentsOfLabel.computeIfAbsent(spec.chartLabel(state), ignored -> new HashSet<>()).add(List.copyOf(spec.chartParents(state)));
+        }
+        Map<List<String>, List<String>> boxesUnder = new LinkedHashMap<>();
+        List<String> classLines = new ArrayList<>();
+        Set<String> used = new LinkedHashSet<>();
+        chartIds.forEach((label, id) -> {
+            List<String> marks = new ArrayList<>();
+            boolean anyFull = false;
+            for (Map.Entry<String, Set<Integer>> start : startsPerLabel.get(label).entrySet()) {
+                int breaking = breaksPerLabel.get(label).getOrDefault(start.getKey(), 0);
+                anyFull |= breaking == statesPerLabel.get(label);
+                marks.add(mark(start.getKey(), statesPerLabel.get(label), breaking, start.getValue()));
+            }
+            Set<List<String>> parents = parentsOfLabel.get(label);
+            List<String> parent = parents.size() == 1 ? parents.iterator().next() : List.of();
+            boxesUnder.computeIfAbsent(parent, ignored -> new ArrayList<>())
+                    .add(id + " : " + escape(label + (marks.isEmpty() ? "" : " (" + String.join(", ", marks) + ")")));
+            String group = groupOfLabel.get(label);
+            if (group != null && !mixedGroups.contains(label)) {
+                classLines.add("class " + id + " group" + groupClasses.indexOf(group));
+                used.add("group");
+            }
+            if (bugPathLabels.contains(label)) {
+                classLines.add("class " + id + " bugPath");
+                used.add("bugPath");
+            }
+            if (!marks.isEmpty()) {
+                classLines.add("class " + id + (anyFull ? " breaks" : " mayBreak"));
+                used.add(anyFull ? "breaks" : "mayBreak");
+            }
+            if (loopLabels.contains(label)) {
+                classLines.add("class " + id + " repeats");
+                used.add("repeats");
+            }
+        });
+        writeNested(lines, boxesUnder, List.of(), "");
+        chartLegend = groupColors.isEmpty() ? "" : "Phases: " + String.join(", ", groupColors.keySet().stream()
+                .map(group -> group + " " + COLOR_NAMES.get(groupColors.get(group))).toList()) + ".";
+        lines.addAll(arrows);
+        addLegend(lines, classLines, used, used.contains("group") ? groupColors : Map.of());
+        lines.addAll(classLines);
+        Files.createDirectories(folder);
+        Files.write(folder.resolve("chart.mmd"), lines);
+        chartLines = lines;
+        System.out.println("Chart: in " + folder.resolve("chart.mmd"));
+        chartNote(chartIds.size() + " boxes, " + arrows.size() + " arrows.");
+        if (arrows.size() > CHART_ARROW_WARNING) {
+            chartNote("more than " + CHART_ARROW_WARNING + " arrows is hard to read. Coarsen chartLabel.");
+        }
+    }
+}

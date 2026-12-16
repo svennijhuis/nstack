@@ -1,0 +1,10 @@
+args: --max-states 2
+exit 2
+out: BROKEN  SafeRetry
+out: REACHED ChargedTwice
+out: BROKEN  NoStuckState
+out: Rerun without exploring past the states that break
+out-not: UNKNOWN SafeRetry
+out-not: UNKNOWN ChargedTwice
+chart: two charges for request R
+chart-not: elsewhere

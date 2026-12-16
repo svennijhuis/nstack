@@ -1,0 +1,7 @@
+args: --max-states 73
+exit 1
+out: BROKEN  NoLate
+out: Rerun without exploring
+chart: cross
+chart: join
+chart: Old bug (breaks NoOld (path 1))
