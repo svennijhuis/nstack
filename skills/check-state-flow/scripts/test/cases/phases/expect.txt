@@ -1,0 +1,4 @@
+exit 1
+chart: classDef group0 fill:#c3e0ff,color:#1c1c1c
+chart: legend : blue - Editing
+report: Phases: Editing blue, Saving teal.

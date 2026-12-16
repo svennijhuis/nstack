@@ -1,0 +1,6 @@
+exit 1
+out: BROKEN  CanAlwaysFinish in 2 states.
+out:     then loops forever through: trap  ->  trap2  ->  trap
+chart: class s2 repeats
+chart: class s4 repeats
+chart: legend : purple dashed - a loop the flow can never leave

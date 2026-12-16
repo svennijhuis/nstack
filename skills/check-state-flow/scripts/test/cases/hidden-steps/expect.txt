@@ -1,0 +1,4 @@
+args: -Dhide=Bob_opens_the_order
+exit 1
+report: no arrow from the start
+report: Steps not drawn: Bob opens the order.
