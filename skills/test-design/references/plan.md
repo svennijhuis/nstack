@@ -63,8 +63,8 @@ Then:
 Drive the screen the way a person does: open it, click, type, and read what it shows.
 
 1. **Open it.** Use what the repo has for this: a playground, a component story (Storybook, Ladle), or the dev server, started with the repo's own script (`package.json`, README). Prefer the playground or story that shows this component alone: it reaches the start state fastest.
-2. **Drive it.** Use the repo's UI test tool when it has one (Playwright, Cypress), else the browser tool this session has (a short Playwright script, a built-in browser). Find each element by its role, label or visible text, as a person sees it.
-3. **Each selected row, in id order.** Reach the start state, do the action, read the visible result, and compare it with Expected. Record `pass` or `fail` on that row; only selected rows get a Run value. Keep a screenshot of each fail and name it in the summary. When the repo keeps UI tests (a Playwright or Cypress folder), also write the row there as one test named by its id.
+2. **Drive it.** Use the repo's UI test tool when it has one (Playwright, Cypress), else the browser tool this session has. Find each element by its role, label or visible text, as a person sees it.
+3. **Each selected row, in id order.** Reach the start state, do the action, read the visible result, and compare it with Expected. Record `pass` or `fail` on that row; only selected rows get a Run value. Keep a screenshot of each fail and name it in the summary. When the repo keeps UI tests (a Playwright or Cypress folder), also write the row there as one test named by its id. Make that UI test fail once, then restore the behavior, before recording pass.
 4. **Stop** the server you started.
 
 A selected UI id with no run is a missing scenario. When nothing can open or drive the screen (no playground, no dev server, no browser tool), Run stays empty and the summary names each UI id that did not run and why.

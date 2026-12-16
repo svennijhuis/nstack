@@ -1,6 +1,6 @@
 # Data: classes, boundaries, fault paths, failures, combinations
 
-Use this when the behavior depends on the value of an input or output: its class, a range, whether it is valid, or how values of several inputs combine. In unit and component tests this is the most common case.
+Use this when the behavior depends on the value of an input or output: its class, a range, whether it is valid, or how values of several inputs combine, or when it calls something that can fail. In unit and component tests this is the most common case.
 
 ## Equivalence classes
 
@@ -40,21 +40,21 @@ A rule that rejects input or refuses an action has one right path and one fault 
 
 ## Failures of what the code calls
 
-Use this when the behavior calls something that can fail: the file system, the network, a database, a third-party API, a parser, a queue. Each way that call can fail is a fault path (`F-n`), numbered on from the input fault paths. The basis says what the caller sees for each failure; when it does not, ask (skill rule 1).
+Use this when the behavior calls something that can fail: the file system, the network, a database, a third-party API, a parser. Each way that call can fail is a fault path (`F-n`), numbered on from the input fault paths. Call-failure paths follow the Failures bullets, not the input-fault line that includes every intensity. The basis says what the caller sees for each failure; when it does not, ask (skill rule 1).
 
 | Boundary | Failure kinds |
 | --- | --- |
-| network or HTTP | cannot connect, timeout, refused (401/403), not found (404), rate limited (429), server error (5xx), a reply in the wrong format, a reply with a missing or wrong-typed field |
-| file system | not found, no permission, already exists, disk full or partial write, content in the wrong format |
-| database | cannot connect, timeout, unique or foreign-key violation, the row is not there, a lost update from two writers |
+| network or HTTP | cannot connect, timeout, refused (401/403), not found (404): a lookup expects the absent value; a command on that id expects the error the basis names, rate limited (429), server error (5xx), a reply in the wrong format, a reply with a missing or wrong-typed field |
+| file system | not found: a lookup expects the absent value; a command on that id expects the error the basis names, no permission, already exists, disk full or partial write, content in the wrong format |
+| database | cannot connect, timeout, unique or foreign-key violation, the row is not there: a lookup expects the absent value; a command on that id expects the error the basis names, a lost update from two writers |
 | parser or decoder | empty input, malformed input, right syntax with the wrong shape (a list where an object is expected), a missing required field |
-| third-party library | each error its documentation names for the call |
+| third-party library or queue | each error its documentation names for the call |
 
 - `light`: each failure the basis names.
 - `average`: also each failure kind in the boundary's row that can happen at this call. A kind that cannot happen there (no auth on the endpoint) is `not possible`.
 - `thorough`: also a failure during the cleanup or the retry of another failure. Retries are boundaries: with N retries, fail N times (it gives up) and fail N−1 times then succeed (it recovers).
 
-Force each failure with a stub or fake at the system boundary (`tdd`, mocking), never inside the code under test. The expected result is what the caller sees: the error type and its message or cause, a retry, a fallback, and the state left behind (nothing half written). `principle-error-handling` decides how the code handles a failure; this list decides which failures get a test.
+Force each failure with a stub or fake at the system boundary (`tdd`, mocking), never inside the code under test. When a stub needs a new abstraction, a broad harness, or production-only state, do not add one. Use the closest check principle-error-handling rule 3 allows, and name that check in the summary. The expected result is what the caller sees. A lookup that finds nothing expects the absent value (principle-error-handling rules 6 and 7), not an error type. Any other failure expects the error type and its message or cause, a retry, a fallback, and the state left behind (nothing half written). `principle-error-handling` decides how the code handles a failure; this list decides which failures get a test.
 
 ## Attribute checks
 
