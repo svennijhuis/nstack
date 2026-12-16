@@ -2,7 +2,7 @@
 
 Use this when the result depends on the state the system or object is in and the event that happens: an order that can be paid, shipped or cancelled; a connection; a document workflow; a menu.
 
-These tests check one caller at a time. Races, lost updates and stuck states between several writers belong to `check-state-flow`, when the user asks for that check.
+These tests check one caller at a time. Interleaving several writers is `check-state-flow`, and only when the user asks for that check. A failure kind data.md lists, including a lost update from two writers, stays a situation at that file's intensity.
 
 ## Model
 
