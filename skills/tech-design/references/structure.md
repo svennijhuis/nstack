@@ -98,9 +98,9 @@ Do not use these words without a number in the same row: fast, scalable, robust,
 ## Acceptance criterion form
 
 ```markdown
-| ID | Covers | Given | When | Then | Test |
-| --- | --- | --- | --- | --- | --- |
-| AC-001 | R-001, R-003 | <state> | <action> | <observable result> | unit / integration / manual |
+| ID | Covers | Given | When | Then | Test | Technique |
+| --- | --- | --- | --- | --- | --- | --- |
+| AC-001 | R-001, R-003 | <state> | <action> | <observable result> | unit / integration / manual | data / conditions / state / paths / life cycle / acceptance / none, because ... |
 ```
 
 A criterion can fail. "Handles errors well" is not a criterion. "Returns 400 naming the missing field" is.
