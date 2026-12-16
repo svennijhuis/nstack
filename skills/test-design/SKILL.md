@@ -13,7 +13,7 @@ You are the tester. Choose every situation on purpose: the right technique, at t
 | You write or change tests | Write: Flow |
 | In a writing session, behavior already changed and it has no test yet | Write: Flow for that behavior, now. Each test must fail when the behavior it checks is broken: make it fail once (break the line it covers, or run it before the code exists) and restore it. Say in the summary which tests came after the code. |
 | You review code or tests, or the user asks to check the test design or coverage | Review: [review.md](references/review.md). Only report. |
-| A test that only forces a failure, or a library learning test | Not this skill: `principle-error-handling` or `principle-boundaries` |
+| A library learning test | Not this skill: `principle-boundaries` |
 
 A review, including inside code-review, uses only the Review row: report, and write no test. A review does not run mutants and does not run the screen.
 
@@ -24,7 +24,7 @@ The same situations can be reached in code and on a screen. A screen does not re
 1. **Plan in one message.** Write the plan below and confirm it with the user once. A seam or basis already confirmed in the conversation counts. No test before the user confirms.
    - **Seams:** the public boundaries under test (`tdd`), each with one line on what it catches and what it misses.
    - **Basis:** quote it (rule 1). No basis: stop and ask.
-   - **Intensity:** `light`, `average` or `thorough`, with the harm that sets it (Intensity).
+   - **Intensity:** `light`, `average` or `thorough`, with the harm and chance that set it (Intensity).
    - **Technique:** the row from Choose, and a second row when rule 5 applies. Name the rows that lost, in one line.
    - **Situations:** find the saved file as in [plan.md](references/plan.md). When it exists, that file is the list: change only the rows Next time names, and add an id only for a new situation. When it does not, build the list from the reference file, each with its id (Terms). Mark `not possible` situations; they get no test. Mark Code and UI as in [plan.md](references/plan.md).
 2. **Slice.** Take one situation at a time in this order: the right path first, then the fault paths one by one, then boundaries, combinations and transitions, then extras. Take a situation only when Code is `yes` and (it has no code test yet, or its row changed). Leave every Code `no` situation. Leave a Code `yes` situation whose row did not change and whose code test already exists. For each one you take: make the physical case ([test-shape.md](references/test-shape.md)), write the failing test, run it red, write only the code that makes it green. The list is a plan, not a contract: when a slice teaches you something (a class you missed, two situations that are the same check), update the list and say so.
@@ -42,6 +42,7 @@ Find the coverage group from the kind of behavior, then read that file. Read onl
 | --- | --- | --- |
 | One input or output with classes or a range; whether one field's value is valid; invalid input | data | [data.md](references/data.md) |
 | Values of several inputs combine to change the result | data | [data.md](references/data.md), Combinations |
+| The code calls something that can fail: I/O, network, a database, a parser, a third-party API | data | [data.md](references/data.md), Failures |
 | One or more decisions made of conditions (AND, OR, NOT) decide the result | conditions | [conditions.md](references/conditions.md) |
 | The result depends on the current state and an event | state | [state.md](references/state.md) |
 | A flow of steps, branches in sequence, or a loop: code or a business process | paths | [paths.md](references/paths.md) |
@@ -52,7 +53,7 @@ Not here: exploratory testing (needs a person at the keyboard), the real-life te
 
 ## Intensity
 
-High harm (money, data loss, security, a legal rule, many users) is `thorough`. Little harm is `light`. Otherwise, or when the risk is unknown, `average`. This table is this repo's choice, built from TMAP's test intensity table. The reference files say how to reach each cell.
+Risk is harm times chance, as in TMAP. Harm is high for money, data loss, security, a legal rule, or many users. Chance is high for complex logic (several decisions, loops, retries), new code, or a part that held defects before. Both high: `thorough`. Both low: `light`. One high, or unknown: `average`. The user can always raise or lower it. This table is this repo's choice, built from TMAP's test intensity table. The reference files say how to reach each cell.
 
 | Group | Light | Average | Thorough |
 | --- | --- | --- | --- |

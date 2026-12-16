@@ -1,4 +1,4 @@
-# Data: classes, boundaries, fault paths, combinations
+# Data: classes, boundaries, fault paths, failures, combinations
 
 Use this when the behavior depends on the value of an input or output: its class, a range, whether it is valid, or how values of several inputs combine. In unit and component tests this is the most common case.
 
@@ -37,6 +37,24 @@ A rule that rejects input or refuses an action has one right path and one fault 
 
 1. Right path (`F-0`): every condition is met and the action happens. Once is enough; the variations of valid input belong to the other techniques.
 2. Fault path (`F-n`): exactly one condition is not met, all others are valid (skill rule 3). For "age 18 or older and loan not above the salary", an applicant aged 16 asking for too much is refused for the age, and the salary check never runs. Check the specific error the basis names: the error type and what it says is wrong.
+
+## Failures of what the code calls
+
+Use this when the behavior calls something that can fail: the file system, the network, a database, a third-party API, a parser, a queue. Each way that call can fail is a fault path (`F-n`), numbered on from the input fault paths. The basis says what the caller sees for each failure; when it does not, ask (skill rule 1).
+
+| Boundary | Failure kinds |
+| --- | --- |
+| network or HTTP | cannot connect, timeout, refused (401/403), not found (404), rate limited (429), server error (5xx), a reply in the wrong format, a reply with a missing or wrong-typed field |
+| file system | not found, no permission, already exists, disk full or partial write, content in the wrong format |
+| database | cannot connect, timeout, unique or foreign-key violation, the row is not there, a lost update from two writers |
+| parser or decoder | empty input, malformed input, right syntax with the wrong shape (a list where an object is expected), a missing required field |
+| third-party library | each error its documentation names for the call |
+
+- `light`: each failure the basis names.
+- `average`: also each failure kind in the boundary's row that can happen at this call. A kind that cannot happen there (no auth on the endpoint) is `not possible`.
+- `thorough`: also a failure during the cleanup or the retry of another failure. Retries are boundaries: with N retries, fail N times (it gives up) and fail N−1 times then succeed (it recovers).
+
+Force each failure with a stub or fake at the system boundary (`tdd`, mocking), never inside the code under test. The expected result is what the caller sees: the error type and its message or cause, a retry, a fallback, and the state left behind (nothing half written). `principle-error-handling` decides how the code handles a failure; this list decides which failures get a test.
 
 ## Attribute checks
 
