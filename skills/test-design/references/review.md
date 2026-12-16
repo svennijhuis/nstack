@@ -11,7 +11,7 @@ For each behavior, untested or not, report:
 1. **Basis.** Quote it, or write `missing`. Without a basis the rest of the report cannot be written: say so and stop for that behavior.
 2. **Intensity.** The harm and chance you can see, the intensity that matches them (unknown risk: `average`), and the intensity the tests reach.
 3. **Technique.** The row of Choose that fits, a second row when skill rule 5 applies, and whether the tests follow them.
-4. **Missing situations.** Build the list with the reference file at the intensity from item 2. Name each executable situation that no test covers, with its id. Extras ([extras.md](extras.md)) are never missing. When the [plan.md](plan.md) Basis search finds a file, also name each Code `yes` id with no code test and each UI `yes` id with no recorded run. Do not run the screen. Do not run mutants.
+4. **Missing situations.** Build the list with the reference file at the intensity from item 2. Name each executable situation that no test covers, with its id. Extras ([extras.md](extras.md)) are never missing. When the [plan.md](plan.md) Basis search finds a file, also name each Code `yes` id with no code test and each UI `yes` id with no recorded run.
 5. **Test problems.** Name each test that breaks a rule, with its file and name:
    - breaks skill rule 2 (a repeated check, or no situation);
    - more than one invalid condition in one case;

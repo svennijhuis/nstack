@@ -12,4 +12,22 @@ The technique says which cases. This file says how they look in code. Where the 
 6. **Through the seam.** The test calls the public interface and checks the observable result. Mock only system boundaries (`tdd`). The setup reaches a start state through the interface where it can ([state.md](state.md)).
 7. **Not possible stays out of the code.** A `not possible` situation has no row. It is in the summary with the reason.
 
-A decision table uses the table in rule 1: one row per executable column, with the column id (`DT-9`), the concrete data of its conditions, and the literal result.
+## Example
+
+Basis: "a visitor aged 33 or older pays €22.50 instead of €25.00; an age below 0 is refused." Data, `average`: boundaries 0 and 33, 2-value each; each boundary value is also its class's value.
+
+```ts
+test.each([
+  ["BVA-1 age 0 is the lowest valid age, pays full price", 0, 25.0],
+  ["BVA-2 age 32 is below the discount boundary, pays full price", 32, 25.0],
+  ["BVA-3 age 33 is on the discount boundary, gets the discount", 33, 22.5],
+])("%s", (_situation, age, expected) => {
+  expect(ticketPrice({ age })).toBe(expected);
+});
+
+test("F-1 age -1 is below the lowest valid age and is refused", () => {
+  expect(() => ticketPrice({ age: -1 })).toThrow(InvalidAgeError);
+});
+```
+
+The same shape in any language: one table per list, the id first in each row name, literal expected values, the fault path on its own. A decision table becomes one row per executable column (`DT-9`), with the concrete data of its conditions and the literal result.

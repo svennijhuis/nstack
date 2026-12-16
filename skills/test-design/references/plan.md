@@ -6,7 +6,7 @@ Layout, fonts, positions, and usability stay out. The skill already says so. TMA
 
 ## When a screen is in scope
 
-A situation is on a screen when a person can cause it there and see the result. Mark UI `yes` for that situation. Mark Code `yes` when the behavior has a code seam. UI `yes` does not set Code to `no`. The code tests in the Flow still get written. The screen run is added after those tests are green.
+A situation is on a screen when a person can cause it there and see the result. Mark UI `yes` for that situation. Mark Code `yes` when the behavior has a code seam; the code tests still get written, and the screen runs after they are green.
 
 A screen situation uses the use case shape, with the same id:
 
@@ -21,7 +21,7 @@ A state of a screen or a menu uses the state group. A path through a flow uses p
 
 ## File
 
-Write `docs/test-design/<name>.md` in the repo under test. Before choosing a name, read `docs/test-design/*.md` and reuse the one file whose Basis quote is this behavior. If one file's quote is this behavior with only wording changed, reuse that file and update the quote. If none match, `<name>` is the kebab-case of the behavior name. If that path exists with a different Basis, stop and ask. One file per behavior.
+Save at `thorough`, when a situation has a UI row, or when a saved plan for the behavior already exists. Write `docs/test-design/<name>.md` in the repo under test. Before choosing a name, read `docs/test-design/*.md` and reuse the one file whose Basis quote is this behavior. If one file's quote is this behavior with only wording changed, reuse that file and update the quote. If none match, `<name>` is the kebab-case of the behavior name. If that path exists with a different Basis, stop and ask. One file per behavior.
 
 ```markdown
 # <name>
@@ -45,7 +45,7 @@ Write `docs/test-design/<name>.md` in the repo under test. Before choosing a nam
 | T-1 | open, pay | paid | yes | yes | customer; start open; press Pay; status reads paid | |
 ```
 
-`not possible` has Code `no` and UI `no`. Screen is empty when UI is `no`. Run stays empty until a writing session runs that row. Then it is `pass` or `fail`.
+`not possible` has Code `no` and UI `no`. Screen is empty when UI is `no`. Run stays empty until a run of that row. Then it is `pass` or `fail`.
 
 ## Next time
 
@@ -56,7 +56,7 @@ A small change is one field, one transition, or the wording of a result that alr
 Then:
 
 - Code: red then green only for a Code `yes` row that changed, or a Code `yes` row with no test yet. Leave Code `no`. Do not delete or skip a code test that already covers an unchanged row.
-- Screen: in a writing session, on a later run select only UI rows whose situation or expected result changed, unless the user asks to run the screen again, in which case select every UI row. Run the selected rows in id order.
+- Screen: select only UI rows whose situation or expected result changed, unless the user asks to run the screen again: then every UI row. On the first save, every UI row is selected.
 
 ## Run the screen
 
@@ -68,5 +68,3 @@ Drive the screen the way a person does: open it, click, type, and read what it s
 4. **Stop** the server you started.
 
 A selected UI id with no run is a missing scenario. When nothing can open or drive the screen (no playground, no dev server, no browser tool), Run stays empty and the summary names each UI id that did not run and why.
-
-A review does not run the screen and does not run mutants. It reports each Code `yes` id with no code test, and each UI `yes` id with no recorded run.
