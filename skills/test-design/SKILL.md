@@ -61,7 +61,7 @@ Risk is harm times chance, as in TMAP. Harm is high for money, data loss, securi
 | acceptance | the purpose of each criterion | one per criterion; for a use case, each interaction with its own result, each alternative, each exception | the same, plus the inner technique of each decision it contains |
 | extras | none | spots that add a check | the same |
 
-Data fault paths in [data.md](references/data.md) (one invalid input per test) are part of data coverage at light, average, and thorough. Do not add them on top of another group's invalid situations. State invalid cells start at average. The attribute-check rank filter in data.md still applies.
+Data fault paths in [data.md](references/data.md) (one invalid input per test) are part of data coverage at light, average, and thorough. Do not add them on top of another group's invalid situations. Call-failure paths follow the Failures bullets, not the input-fault line that includes every intensity. State invalid cells start at average. The attribute-check rank filter in data.md still applies.
 
 ## Rules
 
