@@ -114,7 +114,7 @@ public final class ModelCheck {
     private boolean anyStateFinished;
     private final Set<String> reached = new HashSet<>();
     private final Set<String> reachedEarlier;
-    private final Set<Object> printedPathStates = new HashSet<>();
+    private final Map<Object, List<Object>> printedPaths = new HashMap<>();
 
     private final Set<String> pruneRules;
     private final Set<Object> prunedStates = new HashSet<>();
@@ -149,9 +149,6 @@ public final class ModelCheck {
         }
         if (options.chartFolder() != null) {
             Set<String> claimed = new HashSet<>();
-            Set<String> printedEarlier = new HashSet<>();
-            earlier.forEach(before -> printedEarlier.addAll(before.pathEnds.keySet()));
-            pass.keepOwnPrintedPaths(printedEarlier);
             for (ModelCheck before : earlier) {
                 pass.absorbPaths(before, claimed);
             }
@@ -168,15 +165,6 @@ public final class ModelCheck {
         return pass.anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
     }
 
-    /** Keeps the arrivals on the paths this pass printed itself, so absorbing earlier paths cannot redraw them along another route. */
-    private void keepOwnPrintedPaths(Set<String> printedEarlier) {
-        pathEnds.forEach((rule, ends) -> {
-            if (!printedEarlier.contains(rule)) {
-                ends.forEach(end -> printedPathStates.addAll(pathTo(end)));
-            }
-        });
-    }
-
     /** Copies the paths an earlier pass printed into this one, so the chart of a rerun still shows and marks them, numbered as printed. */
     private void absorbPaths(ModelCheck before, Set<String> claimed) {
         before.pathEnds.forEach((rule, ends) -> {
@@ -186,10 +174,10 @@ public final class ModelCheck {
             pathEnds.put(rule, new ArrayList<>(ends));
             for (Object end : ends) {
                 Object previous = null;
-                for (Object state : before.pathTo(end)) {
-                    if (printedPathStates.add(state)) {
-                        arrivals.put(state, before.arrivals.get(state));
-                    }
+                List<Object> path = before.printedPath(end);
+                printedPaths.put(end, path);
+                for (Object state : path) {
+                    arrivals.putIfAbsent(state, before.arrivals.get(state));
                     rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>())
                             .addAll(before.rulesBrokenIn.getOrDefault(state, Set.of()));
                     if (previous != null && !predecessors.getOrDefault(state, List.of()).contains(previous)) {
@@ -458,12 +446,18 @@ public final class ModelCheck {
 
     private void printPath(Object last) {
         List<Object> path = pathTo(last);
+        printedPaths.put(last, path);
         for (int index = 0; index < path.size(); index++) {
             Object state = path.get(index);
             String step = arrivals.get(state).step();
             String shown = options.verbose() ? spec.chartLabel(state) + "  " + state : spec.chartLabel(state);
             say("    " + (index + 1) + ". " + (step == null ? "start" : step) + "  ->  " + shown);
         }
+    }
+
+    /** The path as the report printed it, so merging an earlier pass cannot redraw it along another route. */
+    private List<Object> printedPath(Object last) {
+        return printedPaths.getOrDefault(last, pathTo(last));
     }
 
     private List<Object> pathTo(Object last) {
@@ -584,7 +578,7 @@ public final class ModelCheck {
             }
         }
         Set<String> bugPathBoxes = new HashSet<>();
-        pathEnds.values().forEach(ends -> ends.forEach(last -> pathTo(last).forEach(state ->
+        pathEnds.values().forEach(ends -> ends.forEach(last -> printedPath(last).forEach(state ->
                 spec.chartRegions(state).forEach((region, label) -> bugPathBoxes.add(region + "\u0000" + label)))));
         List<String> lines = new ArrayList<>();
         String title = spec.chartTitle();
@@ -752,7 +746,7 @@ public final class ModelCheck {
             }
         });
         Set<Object> onBugPaths = new LinkedHashSet<>();
-        pathEnds.values().forEach(ends -> ends.forEach(last -> onBugPaths.addAll(pathTo(last))));
+        pathEnds.values().forEach(ends -> ends.forEach(last -> onBugPaths.addAll(printedPath(last))));
         if (labels.size() <= CHART_STATE_BUDGET) {
             int arrows = countArrows(arrivals.keySet(), lanes);
             if (arrows <= CHART_ARROW_LIMIT || onBugPaths.isEmpty()) {
@@ -847,7 +841,7 @@ public final class ModelCheck {
         }
         warnAboutHiddenSteps(chartIds, startIds, drawnOut, leaveSomehow);
         Set<String> bugPathLabels = new HashSet<>();
-        pathEnds.values().forEach(ends -> ends.forEach(last -> pathTo(last).forEach(state -> bugPathLabels.add(spec.chartLabel(state)))));
+        pathEnds.values().forEach(ends -> ends.forEach(last -> printedPath(last).forEach(state -> bugPathLabels.add(spec.chartLabel(state)))));
         Map<String, Set<String>> groupsOfLabel = new HashMap<>();
         for (Object state : drawn) {
             groupsOfLabel.computeIfAbsent(spec.chartLabel(state), ignored -> new HashSet<>()).add(String.valueOf(spec.chartGroup(state)));
