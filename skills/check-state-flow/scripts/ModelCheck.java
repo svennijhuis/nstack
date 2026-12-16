@@ -149,6 +149,9 @@ public final class ModelCheck {
         }
         if (options.chartFolder() != null) {
             Set<String> claimed = new HashSet<>();
+            Set<String> printedEarlier = new HashSet<>();
+            earlier.forEach(before -> printedEarlier.addAll(before.pathEnds.keySet()));
+            pass.keepOwnPrintedPaths(printedEarlier);
             for (ModelCheck before : earlier) {
                 pass.absorbPaths(before, claimed);
             }
@@ -165,6 +168,16 @@ public final class ModelCheck {
         return pass.anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
     }
 
+    /** Keeps the arrivals on the paths this pass printed itself, so absorbing earlier paths cannot redraw them along another route. */
+    private void keepOwnPrintedPaths(Set<String> printedEarlier) {
+        pathEnds.forEach((rule, ends) -> {
+            if (!printedEarlier.contains(rule)) {
+                ends.forEach(end -> printedPathStates.addAll(pathTo(end)));
+            }
+        });
+    }
+
+    /** Copies the paths an earlier pass printed into this one, so the chart of a rerun still shows and marks them, numbered as printed. */
     private void absorbPaths(ModelCheck before, Set<String> claimed) {
         before.pathEnds.forEach((rule, ends) -> {
             if (!claimed.add(rule)) {
