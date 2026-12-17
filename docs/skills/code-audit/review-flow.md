@@ -1,6 +1,6 @@
-# Review flow (planned)
+# Review flow
 
-How `code-audit` and `security-diff-review` will review a change of any size: every changed line, each part with what is around it. This is the plan in [repo-walkthrough-learnings.md](../../plans/repo-walkthrough-learnings.md). The skills do not work this way yet.
+How `code-audit` and `security-diff-review` review a change of any size: every changed line, each part with what is around it. `scripts/scope-change.mjs` of `code-audit` makes the parts, and `scripts/gate.mjs` checks the coverage. The plan this came from: [repo-walkthrough-learnings.md](../../plans/repo-walkthrough-learnings.md).
 
 ```mermaid
 flowchart TD

@@ -2,6 +2,24 @@
 
 Source: [GoogleCloudPlatform/devrel-demos `agents/repo-walkthrough`](https://github.com/GoogleCloudPlatform/devrel-demos/tree/main/agents/repo-walkthrough), added in [PR #1567](https://github.com/GoogleCloudPlatform/devrel-demos/pull/1567). nstack takes the way it is built. It does not take the HTML, the voice, the video, or its limits.
 
+## Status
+
+Built in [PR #44](https://github.com/svennijhuis/nstack/pull/44). Where the build differs from the plan below, this table says so.
+
+| Step | Status | Where |
+| --- | --- | --- |
+| 0. `check-skills.py` | done. It also runs the script tests, the examples, and the `check-state-flow` self-test | `scripts/check-skills.py` |
+| 1. Scope script | done. Callers and callees come from a word search with `git grep`. Language servers and `ctags` are not used yet | `skills/code-audit/scripts/scope-change.mjs` |
+| 1b. Security in parts | done. Each part gets its own pair of commits, because `build-packet.cjs` takes commits, not paths. Exit `4` on a part builds the packet again with twice the budget | `skills/security-diff-review/SKILL.md` |
+| 2. Gate | done | `skills/code-audit/scripts/gate.mjs`, `references/result-schema.md` |
+| 3. Architecture per module | done, with `scope-change.mjs modules` | `skills/architecture/SKILL.md` |
+| 4. Ready-check | done for checks 1 to 6 and the shape of `gaps.md`. Not built: matching empty Dependencies cells to gap rows | `skills/tech-design/scripts/ready-check.mjs` |
+| 5. Check installed | done, with `--prereqs` | `skills/setup-nstack-skills/scripts/check-installed.mjs` |
+| 6. `compatibility` | done for the six skills that need a tool | each `SKILL.md` |
+| 7. Examples | done for the scope, the modules, and a design. Not made: a full `code-audit` and `align-code` report, which need a real run | `examples/` |
+
+Auditor D works in two steps: a survey runner lists the resources, then there is one runner per resource.
+
 ## Three rules for every step
 
 1. **Never stop, never drop.** Every changed file is reviewed, whatever the size of the change. Their script keeps 24 files and drops the rest. `security-diff-review` today stops at 80 KB with exit `4`. Both go: a change that is too big for one pass is split into parts, and every part is reviewed. When a part is still too big, it is split again, down to one function. The only files left out are files that are not code (`lockfile`, `binary`, `generated`, `vendored`), and each is named under Not checked.
@@ -30,7 +48,7 @@ The diagram is in [docs/skills/code-audit/review-flow.md](../skills/code-audit/r
 
 Each step is its own small PR. Steps 1 and 1b first: they hold the rules above.
 
-### 0. Repo: `scripts/check-skills.py` (done on this branch)
+### 0. Repo: `scripts/check-skills.py`
 
 - Checks that every skill folder has a `SKILL.md` whose `name` matches the folder and has a `description`, that every relative link resolves, that no link in a skill leaves its folder (it breaks when a harness copies one skill alone), that the README table lists every skill, and that both plugin manifests are named `nstack`.
 - No CI. Run it by hand before a merge: `python3 scripts/check-skills.py`.

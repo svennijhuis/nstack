@@ -2,6 +2,8 @@ const BORDER_LINES = 20;
 const BYTES_PER_LINE_ESTIMATE = 80;
 const DIFF_CONTEXT_LINES_ESTIMATE = 16;
 const SMALLEST_CHUNK_BYTES = 4000;
+const SMALLEST_RELATION_SLICE_BYTES = 2000;
+const WHOLE_FUNCTION_SHARE = 1 / 3;
 
 export function unitsOfFile(file) {
   return file.hunks.map((hunk) => ({
@@ -64,7 +66,9 @@ class PartBuilder {
   }
 
   placeUnit(unit, file) {
-    const [ownRelations, ...spreadRelations] = sliceRelations(unit.relations, this.budget / 2);
+    const withoutRelations = fixedContextCost({ ...unit, relations: [] }, file, this.budget);
+    const relationBudget = Math.max(this.budget - withoutRelations - SMALLEST_CHUNK_BYTES - DIFF_CONTEXT_LINES_ESTIMATE * BYTES_PER_LINE_ESTIMATE, SMALLEST_RELATION_SLICE_BYTES);
+    const [ownRelations, ...spreadRelations] = sliceRelations(unit.relations, relationBudget);
     const fittedUnit = { ...unit, relations: ownRelations };
     if (this.costWith([fittedUnit], [file]) <= this.budget) {
       if (this.costWith([fittedUnit], [file], this.current) > this.budget) this.flush();
@@ -130,7 +134,7 @@ function addContext(part, unit, file, budget) {
 
 function addFunction(part, unit, budget) {
   const span = unit.function;
-  const whole = span.bytes <= budget / 2;
+  const whole = span.bytes <= budget * WHOLE_FUNCTION_SHARE;
   const key = `${unit.file}:${span.side}:${span.start}`;
   if (part.context.functions.some((existing) => existing.key === key)) return;
   part.context.functions.push({ key, file: unit.file, side: span.side, start: span.start, end: span.end, firstLine: span.firstLine, whole });

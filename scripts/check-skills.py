@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -110,6 +112,49 @@ def tracked_markdown_files():
     )
 
 
+def run_script_tests():
+    if shutil.which("node") is None:
+        return ["node is not installed: the script tests and the example checks did not run"]
+    test_files = sorted(str(path) for path in SKILLS_FOLDER.glob("*/scripts/test/*.test.mjs"))
+    result = subprocess.run(["node", "--test", *test_files], capture_output=True, text=True)
+    if result.returncode == 0:
+        return []
+    failed = [line for line in result.stdout.splitlines() if line.lstrip().startswith("not ok")]
+    return [f"script tests failed: {line.strip()}" for line in failed] or ["script tests failed"]
+
+
+def run_state_flow_self_test():
+    if shutil.which("java") is None:
+        return ["java is not installed: the check-state-flow self-test did not run"]
+    test_folder = SKILLS_FOLDER / "check-state-flow" / "scripts" / "test"
+    result = subprocess.run(["java", "SelfTest.java", "."], cwd=test_folder, capture_output=True, text=True)
+    return [] if result.returncode == 0 else [f"check-state-flow self-test failed: {result.stdout.strip().splitlines()[-1:]}"]
+
+
+def check_examples():
+    problems = []
+    ready_check = SKILLS_FOLDER / "tech-design" / "scripts" / "ready-check.mjs"
+    for design in sorted((REPO_ROOT / "examples" / "tech-design").glob("*/")):
+        result = subprocess.run(["node", str(ready_check), str(design)], capture_output=True, text=True)
+        if result.returncode != 0:
+            problems.append(f"{relative(design)}: ready-check fails: {result.stdout.strip()}")
+    scope_file = REPO_ROOT / "examples" / "code-audit" / "scope.json"
+    if scope_file.exists():
+        problems += check_example_scope(json.loads(scope_file.read_text(encoding="utf-8")))
+    return problems
+
+
+def check_example_scope(scope):
+    problems = []
+    totals = scope["totals"]
+    if totals["changedLines"] != totals["linesInParts"]:
+        problems.append("examples/code-audit/scope.json: not every changed line is in a part")
+    for part in scope["parts"]:
+        if part["bytes"] > scope["partBytes"]:
+            problems.append(f"examples/code-audit/scope.json: {part['id']} is over the part budget")
+    return problems
+
+
 def collect_problems():
     skill_folders = sorted(path for path in SKILLS_FOLDER.iterdir() if path.is_dir())
     problems = []
@@ -119,6 +164,10 @@ def collect_problems():
         problems += check_relative_links(markdown_file)
     problems += check_readme_lists_every_skill(skill_folders)
     problems += check_manifest_names()
+    if shutil.which("node") is not None:
+        problems += check_examples()
+    problems += run_script_tests()
+    problems += run_state_flow_self_test()
     return problems
 
 

@@ -100,11 +100,14 @@ describe("scope-change change", () => {
     repo.write("src/big/huge.js", `${functionLines("huge", Array.from({ length: 3000 }, (_, line) => `const value${line} = input + ${line};`))}\n`);
     repo.write("src/old-name.js", `${functionLines("renamed", ["return 1;"])}\n`);
     repo.write("src/café/menu.js", `${functionLines("menu", ["return 'soup';"])}\n`);
+    repo.write("src/util/log.js", `${functionLines("logEvent", ["return input;"])}\n`);
+    for (let index = 1; index <= 300; index += 1) repo.write(`src/callers/caller${index}.js`, `import { logEvent } from '../util/log.js';\nexport const call${index} = () => logEvent('event number ${index} from a caller with a long enough line to take some room');\n`);
     repo.write("package-lock.json", "{}\n");
     repo.commit("base");
     repo.git("checkout", "-q", "-b", "change");
     for (let index = 1; index <= 60; index += 1) repo.write(`src/feature${index % 6}/file${index}.js`, `${functionLines(`work${index}`, ["return input + 1;"])}\n`);
     repo.write("src/core/total.js", `${functionLines("computeTotal", ["return input * 3;"])}\n`);
+    repo.write("src/util/log.js", `${functionLines("logEvent", ["return String(input);"])}\n`);
     repo.write("src/big/huge.js", `${functionLines("huge", Array.from({ length: 3000 }, (_, line) => `const value${line} = input - ${line};`))}\n`);
     repo.git("mv", "src/old-name.js", "src/new-name.js");
     repo.write("src/new-name.js", `${functionLines("renamed", ["return 2;"])}\n`);
@@ -174,6 +177,15 @@ describe("scope-change change", () => {
       assert.ok(border.start < range[0] || range[0] === 1);
       assert.ok(border.end > range[1]);
     }
+  });
+
+  it("keeps every part within the budget, and spreads 300 callers over extra parts that review the same change", () => {
+    const { document } = repo.scope("--base", "main", "--part-bytes", "20000");
+    for (const part of document.parts) assert.ok(part.bytes <= 20000, `${part.id} is ${part.bytes} bytes`);
+    const callerFiles = new Set(document.parts.flatMap((part) => part.context.relations.filter((entry) => entry.name === "logEvent" && entry.kind === "caller").flatMap((entry) => entry.hits.map((hit) => hit.file))));
+    assert.equal(callerFiles.size, 300);
+    const logUnit = document.coverage.find((entry) => entry.file === "src/util/log.js").unit;
+    assert.ok(document.parts.some((part) => part.alsoReviews.includes(logUnit)));
   });
 
   it("gives auditor D the state hints and auditor F one pass per touched module", () => {
