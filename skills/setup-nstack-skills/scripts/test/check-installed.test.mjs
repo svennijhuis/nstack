@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -23,6 +23,7 @@ describe("check-installed", () => {
   let installed;
   let list;
   let commit;
+  let repoPath;
 
   before(() => {
     root = mkdtempSync(join(tmpdir(), "check-installed-"));
@@ -39,6 +40,7 @@ describe("check-installed", () => {
     git("add", "-A");
     git("commit", "-q", "-m", "skills");
     commit = git("rev-parse", "HEAD").trim();
+    repoPath = repo;
     installed = join(root, "installed");
     mkdirSync(installed);
     cpSync(join(repo, "skills", "alpha"), join(installed, "alpha"), { recursive: true });
@@ -82,4 +84,65 @@ describe("check-installed", () => {
     assert.equal(status, 2);
     assert.match(output, /abc123 is not a full 40-character commit/);
   });
+
+  function freshInstall() {
+    const folder = mkdtempSync(join(root, "fresh-"));
+    cpSync(join(repoPath, "skills", "alpha"), join(folder, "alpha"), { recursive: true });
+    return folder;
+  }
+
+  function runIn(folder) {
+    return check(["--list", list, "--folder", folder, "--source-base", `file://${sources}`]);
+  }
+
+  it("ignores .DS_Store, and reports a broken link and a changed executable bit without crashing", () => {
+    writeList([["alpha", "skills/alpha"]]);
+    const folder = freshInstall();
+    writeFileSync(join(folder, "alpha", ".DS_Store"), "finder");
+    assert.match(runIn(folder).output, /\| alpha \| installed \|/);
+    symlinkSync(join(folder, "nowhere"), join(folder, "alpha", "link.md"));
+    chmodSync(join(folder, "alpha", "SKILL.md"), 0o755);
+    const { status, output } = runIn(folder);
+    assert.equal(status, 1);
+    assert.match(output, /- link.md: cannot read: broken link/);
+    assert.match(output, /- SKILL.md: executable here, not in the pinned commit/);
+  });
+
+  it("calls a folder without SKILL.md in the way differs, not missing", () => {
+    writeList([["beta", "skills/beta"]]);
+    const folder = freshInstall();
+    mkdirSync(join(folder, "beta"));
+    writeFileSync(join(folder, "beta", "notes.md"), "mine\n");
+    const { output } = runIn(folder);
+    assert.match(output, /\| beta \| differs \| a folder without SKILL.md is in the way/);
+  });
+
+  it("calls a row with a wrong folder or repo cannot check, and leaves no temporary folder", () => {
+    const before = readdirSync(tmpdir()).filter((name) => name.startsWith("nstack-pinned-")).length;
+    writeList([["alpha", "skills/nope"]]);
+    assert.match(runIn(freshInstall()).output, /\| alpha \| cannot check \| fix the Folder column/);
+    writeFileSync(list, "| Name | Used by | Source repo | Folder | Commit | URL |\n| --- | --- | --- | --- | --- | --- |\n" + `| beta | test | acme/none | skills/beta | ${commit} | https://example.test |\n`);
+    assert.match(runIn(freshInstall()).output, /\| beta \| cannot check \| fetch failed/);
+    assert.equal(readdirSync(tmpdir()).filter((name) => name.startsWith("nstack-pinned-")).length, before);
+  });
+
+  it("refuses a table without a separator line and a name that leaves the skills folder", () => {
+    writeFileSync(list, `| Name | Used by | Source repo | Folder | Commit | URL |\n| alpha | test | acme/skills | skills/alpha | ${commit} | https://example.test |\n`);
+    assert.match(run().output, /is not a \| --- \| separator/);
+    writeList([["../alpha", "skills/alpha"]]);
+    const { status, output } = run();
+    assert.equal(status, 2);
+    assert.match(output, /name "..\/alpha" is not a plain folder name/);
+  });
+
+  it("reads only the first table, and prints help with exit 0", () => {
+    writeList([["alpha", "skills/alpha"]]);
+    writeFileSync(list, `${"# Pinned skills\n\n"}${firstTableText()}\n\n## Other\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n`);
+    assert.notEqual(runIn(freshInstall()).status, 2);
+    assert.equal(check(["--help"]).status, 0);
+  });
+
+  function firstTableText() {
+    return `| Name | Used by | Source repo | Folder | Commit | URL |\n| --- | --- | --- | --- | --- | --- |\n| alpha | test | acme/skills | skills/alpha | ${commit} | https://example.test |`;
+  }
 });

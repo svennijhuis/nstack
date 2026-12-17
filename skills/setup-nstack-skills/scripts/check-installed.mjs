@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const USAGE = `Usage: check-installed.mjs [--folder <skills folder>]... [--list <external-skills.md>] [--source-base <url>] [--json]
        check-installed.mjs --prereqs
 
 Checks each row of external-skills.md: installed (every file matches the pinned commit), missing, or differs.
---folder        a skills folder to look in, in order (default: ~/.claude/skills, then .claude/skills)
+--folder        a skills folder to look in, in order (default: ~/.claude/skills, then .claude/skills in the current folder)
+--list          the list of pinned skills (default: external-skills.md next to this script's folder)
+--json          print the states as JSON instead of a table
 --source-base   where the repos live (default: https://github.com)
 --prereqs       checks the tools nstack skills need: git, Node.js, a JDK 17 or newer, gh, curl
 
@@ -20,6 +22,10 @@ const EXIT_USAGE = 2;
 const DEFAULT_LIST = join(dirname(fileURLToPath(import.meta.url)), "..", "external-skills.md");
 const FULL_COMMIT = /^[0-9a-f]{40}$/;
 const COLUMNS = ["Name", "Used by", "Source repo", "Folder", "Commit", "URL"];
+const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const SAFE_REPO = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+const IGNORED_FILES = new Set([".DS_Store", "Thumbs.db", "desktop.ini", ".git"]);
+const SEPARATOR = /^\|[\s:|-]+\|?$/;
 
 class UsageError extends Error {}
 
@@ -33,6 +39,10 @@ function main(argv) {
     return states.every((state) => state.state === "installed") ? EXIT_ALL_GOOD : EXIT_SOMETHING_TO_DO;
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;
+    if (error.message === "help") {
+      process.stdout.write(`${USAGE}\n`);
+      return EXIT_ALL_GOOD;
+    }
     process.stderr.write(`${error.message}\n\n${USAGE}\n`);
     return EXIT_USAGE;
   } finally {
@@ -50,6 +60,7 @@ function parseOptions(args) {
     else throw new UsageError(flag === "--help" || flag === "-h" ? "help" : `unknown option: ${flag}`);
   }
   if (options.folders.length === 0) options.folders = [join(homedir(), ".claude", "skills"), join(".claude", "skills")];
+  options.folders = options.folders.map((folder) => resolve(folder));
   return options;
 }
 
@@ -62,15 +73,43 @@ function setOption(options, flag, value) {
 
 function readRows(listPath) {
   if (!existsSync(listPath)) throw new UsageError(`no list at ${listPath}`);
-  const lines = readFileSync(listPath, "utf8").split("\n");
-  const tableLines = lines.map((text, index) => ({ text: text.trim(), line: index + 1 })).filter(({ text }) => text.startsWith("|"));
-  const [header, , ...body] = tableLines;
-  if (!header || cellsOf(header.text).join("|") !== COLUMNS.join("|")) throw new UsageError(`${listPath}: the table does not have the columns ${COLUMNS.join(", ")}`);
+  const [header, separator, ...body] = firstTable(readFileSync(listPath, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/));
+  if (!header || cellsOf(header.text).join("|") !== COLUMNS.join("|")) throw new UsageError(`${listPath}: the first table does not have the columns ${COLUMNS.join(", ")}`);
+  if (!separator || !SEPARATOR.test(separator.text)) throw new UsageError(`${listPath}:${header.line + 1}: the line after the header is not a | --- | separator`);
   return body.map(({ text, line }) => rowOf(cellsOf(text), line, listPath));
 }
 
+function firstTable(lines) {
+  const rows = [];
+  for (const [index, raw] of lines.entries()) {
+    const text = raw.trim();
+    if (text.startsWith("|")) rows.push({ text, line: index + 1 });
+    else if (rows.length > 0) break;
+  }
+  return rows;
+}
+
+// Cells of a table row: split on | that is not escaped (\|) and not inside `code`; outer backticks dropped.
 function cellsOf(text) {
-  return text.slice(1, -1).split("|").map((cell) => cell.trim().replace(/^`|`$/g, ""));
+  const cells = [];
+  let cell = "";
+  let inCode = false;
+  const body = text.slice(1);
+  for (let index = 0; index < body.length; index += 1) {
+    const character = body[index];
+    if (character === "\\" && body[index + 1] === "|") {
+      cell += "|";
+      index += 1;
+    } else if (character === "|" && !inCode) {
+      cells.push(cell);
+      cell = "";
+    } else {
+      if (character === "`") inCode = !inCode;
+      cell += character;
+    }
+  }
+  if (cell.trim() !== "") cells.push(cell);
+  return cells.map((entry) => entry.trim().replace(/^`|`$/g, ""));
 }
 
 function rowOf(cells, line, listPath) {
@@ -78,22 +117,33 @@ function rowOf(cells, line, listPath) {
   const missing = COLUMNS.filter((column) => !row[column]);
   if (missing.length > 0) throw new UsageError(`${listPath}:${line}: the row has no ${missing.join(", ")}`);
   if (!FULL_COMMIT.test(row.Commit)) throw new UsageError(`${listPath}:${line}: ${row.Commit} is not a full 40-character commit`);
+  if (!SAFE_NAME.test(row.Name)) throw new UsageError(`${listPath}:${line}: name ${JSON.stringify(row.Name)} is not a plain folder name`);
+  if (!SAFE_REPO.test(row["Source repo"])) throw new UsageError(`${listPath}:${line}: source repo ${JSON.stringify(row["Source repo"])} is not <owner>/<repo>`);
+  if (isAbsolute(row.Folder) || row.Folder.split("/").some((segment) => segment === ".." || segment === "")) {
+    throw new UsageError(`${listPath}:${line}: folder ${JSON.stringify(row.Folder)} is not a relative path inside the repo`);
+  }
   return { name: row.Name, repo: row["Source repo"], folder: row.Folder, commit: row.Commit, line };
 }
 
 function stateOf(row, options) {
-  const installed = options.folders.map((folder) => join(folder, row.name)).find((folder) => existsSync(join(folder, "SKILL.md")));
-  if (!installed) return { ...row, state: "missing", action: "install", target: join(options.folders[0], row.name) };
+  const candidates = options.folders.map((folder) => join(folder, row.name));
+  const installed = candidates.find((folder) => existsSync(join(folder, "SKILL.md")));
+  const occupied = installed ?? candidates.find((folder) => existsSync(folder));
   let pinned;
   try {
     pinned = pinnedFolder(row, options.sourceBase);
   } catch (error) {
-    return { ...row, state: "cannot check", action: "fetch failed: check the network, then run again", target: installed, differences: [String(error.stderr || error.message).trim()] };
+    return { ...row, state: "cannot check", action: "fetch failed: check the network and the row, then run again", target: occupied ?? candidates[0], differences: [String(error.stderr || error.message).trim()] };
   }
-  const differences = differingFiles(pinned, installed);
+  if (!existsSync(join(pinned, "SKILL.md"))) {
+    return { ...row, state: "cannot check", action: "fix the Folder column", target: occupied ?? candidates[0], differences: [`${row.folder}: no SKILL.md there at ${row.commit}`] };
+  }
+  if (!occupied) return { ...row, state: "missing", action: "install", target: candidates[0] };
+  const differences = differingFiles(pinned, occupied);
+  if (!installed) return { ...row, state: "differs", action: "a folder without SKILL.md is in the way: show it, ask", target: occupied, differences };
   return differences.length === 0
-    ? { ...row, state: "installed", action: "none", target: installed }
-    : { ...row, state: "differs", action: "show the diff, ask", target: installed, differences };
+    ? { ...row, state: "installed", action: "none", target: occupied }
+    : { ...row, state: "differs", action: "show the diff, ask", target: occupied, differences };
 }
 
 const fetches = new Map();
@@ -107,12 +157,17 @@ function pinnedFolder(row, sourceBase) {
 function fetchFolder(url, commit, folder) {
   const checkout = mkdtempSync(join(tmpdir(), "nstack-pinned-"));
   const git = (...args) => execFileSync("git", ["-C", checkout, ...args], { stdio: ["ignore", "pipe", "pipe"] });
-  git("init", "-q");
-  git("remote", "add", "origin", url);
-  git("sparse-checkout", "set", folder);
-  git("fetch", "-q", "--depth", "1", "origin", commit);
-  git("checkout", "-q", "FETCH_HEAD");
-  return checkout;
+  try {
+    git("init", "-q");
+    git("remote", "add", "origin", url);
+    git("sparse-checkout", "set", folder);
+    git("fetch", "-q", "--depth", "1", "origin", commit);
+    git("checkout", "-q", "FETCH_HEAD");
+    return checkout;
+  } catch (error) {
+    rmSync(checkout, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 function cleanFetches() {
@@ -125,20 +180,35 @@ function differingFiles(expectedFolder, actualFolder) {
   const actual = filesUnder(actualFolder);
   const differences = [];
   for (const file of new Set([...expected.keys(), ...actual.keys()])) {
-    if (!actual.has(file)) differences.push(`${file}: missing here`);
+    const unreadable = actual.get(file)?.unreadable || expected.get(file)?.unreadable;
+    if (unreadable) differences.push(`${file}: cannot read: ${unreadable}`);
+    else if (!actual.has(file)) differences.push(`${file}: missing here`);
     else if (!expected.has(file)) differences.push(`${file}: not in the pinned commit`);
-    else if (!expected.get(file).equals(actual.get(file))) differences.push(`${file}: content differs`);
+    else if (!expected.get(file).content.equals(actual.get(file).content)) differences.push(`${file}: content differs`);
+    else if (expected.get(file).executable !== actual.get(file).executable) differences.push(`${file}: ${actual.get(file).executable ? "executable here, not in the pinned commit" : "not executable here"}`);
   }
   return differences.sort();
 }
 
+// Every file under a folder, following links; a broken link or a loop is reported, not thrown.
 function filesUnder(folder) {
   const files = new Map();
+  const visited = new Set();
   const walk = (directory) => {
+    const real = realpathSync(directory);
+    if (visited.has(real)) return;
+    visited.add(real);
     for (const entry of readdirSync(directory)) {
+      if (IGNORED_FILES.has(entry)) continue;
       const path = join(directory, entry);
-      if (statSync(path).isDirectory()) walk(path);
-      else files.set(relative(folder, path), readFileSync(path));
+      const name = relative(folder, path).split("\\").join("/");
+      try {
+        const stats = statSync(path);
+        if (stats.isDirectory()) walk(path);
+        else files.set(name, { content: readFileSync(path), executable: process.platform !== "win32" && (stats.mode & 0o111) !== 0 });
+      } catch (error) {
+        files.set(name, { unreadable: lstatSync(path).isSymbolicLink() ? "broken link" : error.code || error.message });
+      }
     }
   };
   if (existsSync(folder)) walk(folder);
@@ -160,8 +230,8 @@ function printStates(states, asJson) {
 
 const PREREQUISITES = [
   { tool: "git", required: true, neededBy: "every skill that reads a change", version: ["git", ["--version"]], ok: () => true },
-  { tool: "node", required: true, neededBy: "code-audit, security-diff-review, architecture, tech-design scripts", version: ["node", ["--version"]], ok: (text) => majorVersion(text) >= 18 },
-  { tool: "javac", required: false, neededBy: "check-state-flow (17 or newer; scripts/get-jdk.sh downloads one)", version: ["javac", ["-version"]], ok: (text) => majorVersion(text) >= 17 },
+  { tool: "node", required: true, neededBy: "code-audit, security-diff-review, architecture, tech-design scripts", version: ["node", ["--version"]], ok: (text) => majorVersion(text) >= 18, minimum: 18 },
+  { tool: "javac", required: false, neededBy: "check-state-flow (17 or newer; scripts/get-jdk.sh downloads one)", version: ["javac", ["-version"]], ok: (text) => majorVersion(text) >= 17, minimum: 17 },
   { tool: "gh", required: false, neededBy: "code-audit and security-diff-review on a pull request", version: ["gh", ["--version"]], ok: () => true },
   { tool: "curl", required: false, neededBy: "check-state-flow's JDK download", version: ["curl", ["--version"]], ok: () => true },
 ];
@@ -178,7 +248,8 @@ function reportPrerequisites() {
     const version = versionOf(prerequisite);
     const found = version !== null && prerequisite.ok(version);
     if (!found && prerequisite.required) missingRequired = true;
-    lines.push(`| ${prerequisite.tool} | ${found ? "yes" : prerequisite.required ? "no (required)" : "no"} | ${version ?? "-"} | ${prerequisite.neededBy} |`);
+    const answer = found ? "yes" : version === null ? "no" : `too old (needs ${prerequisite.minimum} or newer)`;
+    lines.push(`| ${prerequisite.tool} | ${!found && prerequisite.required ? `${answer}, required` : answer} | ${version ?? "-"} | ${prerequisite.neededBy} |`);
   }
   process.stdout.write(`${lines.join("\n")}\n`);
   return missingRequired ? EXIT_SOMETHING_TO_DO : EXIT_ALL_GOOD;

@@ -21,28 +21,29 @@ nstack skills call skills that live in other repos. This skill reads the list of
 ## Steps
 
 1. **Find the install folder.** The default is `~/.claude/skills/`. If the person uses another harness or a project folder, ask once and use that. Ask for nothing else you can read from disk.
-2. **Check the tools.** Run `node scripts/check-installed.mjs --prereqs` from this skill's folder. Show its table. A required tool that is missing: say which skills need it. No Node.js at all: walk steps 3 and 4 yourself, and say so once.
+2. **Check the tools.** Run the commands below from the root of the repo the person works in. `<skill dir>` is the folder this skill is installed in, the one that holds this `SKILL.md`. Run `node <skill dir>/scripts/check-installed.mjs --prereqs`. Show its table. A tool that is `too old` counts as missing. A required tool that is missing: say which skills need it. No Node.js at all: walk steps 3 and 4 yourself, and say so once.
 3. **Check each row** with the script, which reads [external-skills.md](external-skills.md), fetches each pinned commit, and compares every file:
 
    ```sh
-   node scripts/check-installed.mjs --folder "<install folder>" --folder .claude/skills
+   node <skill dir>/scripts/check-installed.mjs --folder "<install folder>" --folder .claude/skills
    ```
 
-   Exit `2`: a row is bad; show the line it names and stop. It gives each row one state:
+   `--folder` is repeatable and read in order; a relative one is read from the current folder. `--json` prints the states as JSON. Exit `0`: every row is `installed`. Exit `1`: a row needs an action. Exit `2`: a row is bad; show the line it names and stop. It gives each row one state:
 
    | State | Meaning | Action |
    | --- | --- | --- |
    | `installed` | The folder exists and every file matches the pinned commit | None |
    | `missing` | No folder | Install |
-   | `differs` | The folder exists and a file differs from the pinned commit | Show the diff, ask |
-   | `cannot check` | The pinned commit could not be fetched | Name the error; check the network, run again |
+   | `differs` | The folder exists and a file, or a file's executable bit, differs from the pinned commit; or a folder without `SKILL.md` is in the way | Show the diff, ask. Never copy into a folder that is in the way: the copy would nest inside it |
+   | `cannot check` | The pinned commit could not be fetched, or its Folder has no `SKILL.md` | Name the error; check the network or the row, run again |
 
 4. **Print the plan table** the script printed: one line per row with name, state, action, and folder, then the count of each state. If every row is `installed`, say so and stop.
 5. **Wait for approval.** Ask the person to approve the plan. A `differs` row needs its own yes.
 6. **Install.** For each approved row, fetch only its folder at its commit into a new empty temp folder, then copy it to the install folder:
 
+   `$tmp` is a new empty temp folder: on macOS and Linux, `tmp=$(mktemp -d)`; elsewhere, make one in the system temp folder.
+
    ```sh
-   tmp=$(mktemp -d)
    git -C "$tmp" init -q
    git -C "$tmp" remote add origin https://github.com/<owner>/<repo>.git
    git -C "$tmp" sparse-checkout set <folder>
