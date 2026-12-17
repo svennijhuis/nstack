@@ -68,4 +68,27 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
    | `2` | Your output is missing or malformed. Fix the JSON once and run the gate again. Still `2`: say the review did not finish. |
    | `4` | The diff was bigger than 80 KB, and the packet left changed lines out. Name them. Offer a review with `--max-diff-bytes 160000` or one of a smaller part. |
 
-6. **Report.** Show `$OUT/review-comment.md`: each finding with its severity, file and line, the attack path, the impact, and the fix. Give the path of `$OUT`. Say that the findings come from reading the code, not running it: confirm one before you act on it.
+6. **Report.** Write the report from the findings that passed the gate, in [Report](#report). Give the path of `$OUT`.
+
+## Report
+
+One line on the change: the base, the head, and whether uncommitted work is in it. Then one finding per defect, `high` first, then `medium`, `low`, `question`:
+
+- **Where:** `file:line`.
+- **What and why:** the defect, the attack class, and the impact.
+- **Scenario:** the attack path, step by step, from the attacker's input to the harm.
+- **Visual:** a Mermaid diagram of the attack path, only when it crosses more than one function or service.
+- **Importance:**
+
+  | Severity from the gate | Importance |
+  | --- | --- |
+  | `critical`, `high` | `high` |
+  | `medium` | `medium` |
+  | `low` | `low` |
+  | any, with confidence `low` | `question` |
+
+No finding: say so in one line.
+
+End with:
+
+**Things we did not test:** the files the packet left out (test files, and the changed lines gate exit `4` names), a review that did not finish (gate exit `2` twice), and that every finding comes from reading the code, not running it: confirm one before you act on it.
