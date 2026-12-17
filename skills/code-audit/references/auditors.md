@@ -12,12 +12,12 @@ Every runner starts. It first reads the changed lines of its part, and sets `not
 | B Tests | test design | no production code or test code changed |
 | C Fit | patterns, ADR | every changed file is docs or generated |
 | D State | state flow | no migration, database schema, or model of stored state changed, and no changed production code writes stored state |
-| E Security | security | every changed file is docs |
+| E Security | security | every changed file is docs, or `security-diff-review` finds nothing in the part for a security review (tests, lockfiles, vendored, generated, binary, translation) |
 | F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one that the Not for section of the `architecture` skill lists |
 
 ## What each runner reads
 
-Read the context of your part in the scope file before you check: `parts[].context` for auditors A, B, C, and E, `auditors.F.passes[]` for auditor F. Read every entry. A line range of a function sees the whole function, or its first line when `whole` is `false`, and its `borders`: read them, so a problem that crosses into the part before or after is seen. The lines of other parts are read only: report a finding there only when your own changed lines cause it.
+Read every file from the head tree of the brief, not from the checkout: line numbers in the scope file and in a finding are lines of the head. Read the context of your part in the scope file before you check: `parts[].context` for auditors A, B, C, and E, `auditors.F.passes[]` for auditor F. Read every entry. A line range of a function sees the whole function, or its first line when `whole` is `false`, and its `borders`: read them, so a problem that crosses into the part before or after is seen. The lines of other parts are read only: report a finding there only when your own changed lines cause it.
 
 | Auditor | Reads | Unit |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Auditor D works per resource, never per part: a model holds only when it holds e
 
 ## E Security
 
-Follow `security-diff-review` in part mode on your part: the scope file and your part id from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill, or the `security-audit` skill it needs, is not installed: return no findings, and one Not checked line with the reason `security-diff-review is not installed` or `security-audit is not installed`. Never install a skill during a review: `setup-nstack-skills` changes files, and this skill is report only.
+Follow `security-diff-review` in part mode on your part: give it the brief (scope file, commits file, head tree), your part id, and your runner folder. Its part mode maps each finding to the fields of [result-schema.md](result-schema.md) and sets its importance: return its findings as they are, each with an id. When it says its part has nothing for a security review (only tests, docs, lockfiles, and the like), set `nothing_to_check` to the reason it gives. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill, or the `security-audit` skill it needs, is not installed: return no findings, and one Not checked line with the reason `security-diff-review is not installed` or `security-audit is not installed`. Never install a skill during a review: `setup-nstack-skills` changes files, and this skill is report only.
 
 ## F Architecture
 

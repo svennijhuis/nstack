@@ -2,22 +2,59 @@ import { readHunks } from "./hunks.mjs";
 
 const DEFAULT_MODE = "100644";
 
-export function commitPerPart(git, scope) {
+// One commit pair per part, chained from the merge base: the diff of a pair is exactly that part's changed lines.
+// A part that only carries extra context (alsoReviews) gets the pair of each part that holds those lines.
+// With onlyPart, the chain stops once that part and the parts it reviews again are built.
+export function commitPerPart(git, scope, onlyPart = null) {
+  const owners = ownersOf(scope);
+  const wanted = onlyPart ? new Set([onlyPart, ...reviewedParts(scope, onlyPart, owners)]) : null;
+  const pairs = buildChain(git, scope, wanted);
+  const commits = [];
+  for (const part of scope.parts) {
+    if (onlyPart && part.id !== onlyPart) continue;
+    if (part.units.length > 0) commits.push(pairs.get(part.id));
+    for (const owner of reviewedParts(scope, part.id, owners)) commits.push({ ...pairs.get(owner), part: part.id, reviews: owner });
+  }
+  return commits;
+}
+
+function buildChain(git, scope, wanted) {
   const files = new Map(scope.files.filter((file) => !file.leftOut).map((file) => [file.path, new FileState(git, scope, file)]));
   return git.withTemporaryIndex((environment) => {
     git.run(["read-tree", scope.from], { environment });
     let previous = scope.from;
-    const commits = [];
+    const pairs = new Map();
+    const remaining = wanted ? new Set(wanted) : null;
     for (const part of scope.parts) {
+      if (remaining && remaining.size === 0) break;
+      if (part.units.length === 0) continue;
       const touched = applyPart(part, files);
       for (const file of touched) writeFileToIndex(git, environment, file);
       const tree = git.run(["write-tree"], { environment }).trim();
       const commit = git.commitTree(tree, previous, `scope-change ${part.id}`);
-      commits.push({ part: part.id, base: previous, head: commit });
+      pairs.set(part.id, { part: part.id, base: previous, head: commit });
+      remaining?.delete(part.id);
       previous = commit;
     }
-    return commits;
+    return pairs;
   });
+}
+
+function ownersOf(scope) {
+  const owners = new Map();
+  for (const part of scope.parts) for (const unit of part.units) owners.set(unit.id, part.id);
+  return owners;
+}
+
+// The parts that hold the lines a part reviews again. A unit that was cut into chunks is held by the parts of its chunks.
+function reviewedParts(scope, partId, owners) {
+  const part = scope.parts.find((entry) => entry.id === partId);
+  const result = new Set();
+  for (const reference of part?.alsoReviews || []) {
+    for (const [unitId, owner] of owners) if (unitId === reference || unitId.startsWith(`${reference}c`)) result.add(owner);
+  }
+  result.delete(partId);
+  return [...result];
 }
 
 function applyPart(part, files) {

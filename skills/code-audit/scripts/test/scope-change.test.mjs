@@ -202,6 +202,21 @@ describe("scope-change change", () => {
     assert.ok(document.parts.some((part) => part.alsoReviews.includes(logUnit)));
   });
 
+  it("gives a part that only reviews lines again the commit pair of the part that holds them, also with --part", () => {
+    const scopeFile = join(mkdtempSync(join(tmpdir(), "scope-change-scope-")), "scope.json");
+    execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "20000", "--out", scopeFile]);
+    const scope = JSON.parse(readFileSync(scopeFile, "utf8"));
+    const extra = scope.parts.find((part) => part.units.length === 0 && part.alsoReviews.length > 0);
+    const owner = scope.parts.find((part) => part.units.some((unit) => unit.id === extra.alsoReviews[0] || unit.id.startsWith(`${extra.alsoReviews[0]}c`)));
+    const all = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]).document.commits;
+    const ownerPair = all.find((entry) => entry.part === owner.id && !entry.reviews);
+    const only = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile, "--part", extra.id]).document.commits;
+    assert.ok(only.length > 0);
+    assert.deepEqual(only.find((entry) => entry.reviews === owner.id), { part: extra.id, base: ownerPair.base, head: ownerPair.head, reviews: owner.id });
+    const ownerOnly = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile, "--part", owner.id]).document.commits;
+    assert.deepEqual(ownerOnly.find((entry) => !entry.reviews), ownerPair);
+  });
+
   it("gives auditor D the state hints and auditor F one pass per touched module", () => {
     const { document } = repo.scope("--base", "main");
     assert.ok(Array.isArray(document.auditors.D.stateHints));
@@ -253,7 +268,7 @@ describe("scope-change commits", () => {
     execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "8000", "--out", scopeFile]);
     const scope = JSON.parse(readFileSync(scopeFile, "utf8"));
     const { document } = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]);
-    for (const commit of document.commits) {
+    for (const commit of document.commits.filter((entry) => !entry.reviews)) {
       const part = scope.parts.find((candidate) => candidate.id === commit.part);
       const expected = part.units.reduce((total, unit) => total + unit.changedLines, 0);
       const numstat = repo.git("diff", "--numstat", commit.base, commit.head).trim().split("\n").filter(Boolean);
@@ -267,7 +282,7 @@ describe("scope-change commits", () => {
     execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "8000", "--out", scopeFile]);
     const scope = JSON.parse(readFileSync(scopeFile, "utf8"));
     const { document } = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]);
-    for (const commit of document.commits) {
+    for (const commit of document.commits.filter((entry) => !entry.reviews)) {
       const diff = repo.git("diff", "-U0", commit.base, commit.head);
       const addedRanges = [...diff.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)]
         .filter((match) => match[2] !== "0")
@@ -320,5 +335,44 @@ describe("scope-change on JavaScript", () => {
   it("gives auditor D a hint for a status written in place", () => {
     const { document } = repo.scope("--base", "main");
     assert.ok(document.auditors.D.stateHints.some((hint) => hint.text === "row.status = \"read\";"), JSON.stringify(document.auditors.D.stateHints));
+  });
+});
+
+describe("scope-change head", () => {
+  let repo;
+
+  before(() => {
+    repo = new FixtureRepo();
+    repo.write("src/a.js", "export const a = 1;\n");
+    repo.commit("base");
+    repo.git("checkout", "-q", "-b", "change");
+    repo.write("src/a.js", "export const a = 2;\n");
+    repo.write("src/b.js", "export const b = 3;\n");
+    repo.commit("change");
+    repo.git("checkout", "-q", "main");
+  });
+
+  after(() => repo.remove());
+
+  it("writes the head files while another branch is checked out, and leaves the index and working tree alone", () => {
+    const out = mkdtempSync(join(tmpdir(), "scope-change-head-"));
+    execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--head", "change", "--out", join(out, "scope.json")]);
+    execFileSync("node", [SCRIPT, "head", "--repo", repo.directory, "--scope", join(out, "scope.json"), "--into", join(out, "head")]);
+    assert.equal(readFileSync(join(out, "head", "src/a.js"), "utf8"), "export const a = 2;\n");
+    assert.equal(readFileSync(join(out, "head", "src/b.js"), "utf8"), "export const b = 3;\n");
+    assert.equal(readFileSync(join(repo.directory, "src/a.js"), "utf8"), "export const a = 1;\n");
+    assert.equal(repo.git("status", "--porcelain"), "");
+    rmSync(out, { recursive: true, force: true });
+  });
+
+  it("includes uncommitted work for WORKTREE, and refuses a folder that is not empty", () => {
+    const out = mkdtempSync(join(tmpdir(), "scope-change-head-"));
+    repo.write("src/a.js", "export const a = 9;\n");
+    execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--head", "WORKTREE", "--out", join(out, "scope.json")]);
+    execFileSync("node", [SCRIPT, "head", "--repo", repo.directory, "--scope", join(out, "scope.json"), "--into", join(out, "head")]);
+    assert.equal(readFileSync(join(out, "head", "src/a.js"), "utf8"), "export const a = 9;\n");
+    assert.throws(() => execFileSync("node", [SCRIPT, "head", "--repo", repo.directory, "--scope", join(out, "scope.json"), "--into", join(out, "head")], { stdio: "pipe" }), /not empty/);
+    repo.git("checkout", "--", "src/a.js");
+    rmSync(out, { recursive: true, force: true });
   });
 });

@@ -18,9 +18,10 @@ Each word below has this one meaning only.
 - **Context:** what a part needs around it: the whole function its lines are in (its first line when the function is too big), the lines just before and after a line range, the callers and callees of its changed functions, and the imports of its files. The scope file lists it per part.
 - **Pass:** auditor F's unit, one module or a group of files of a huge module, with ids `m1` and up.
 - **Runner:** one session, one subagent, or one turn of yours, that runs one auditor on one part, pass, or resource.
-- **Brief:** the base and head, the scope file path, the results folder, and the repo's `AGENTS.md` path. The same for every runner.
+- **Head tree:** a folder with every file of the head of the change, written by `scope-change.mjs head`. With head `WORKTREE` it holds the uncommitted work too. Every runner reads code from the head tree, never from the checkout: the checkout can be another branch.
+- **Brief:** the base and head, the scope file path, the commits file path, the head tree path, the results folder, and the repo's `AGENTS.md` path. The same for every runner.
 - **Packet:** everything one runner gets, given in step 4. The brief is one part of it.
-- **Scratch folder:** a new folder outside the repo, one per run. It holds the scope file, the results folder, and one folder per runner.
+- **Scratch folder:** a new folder outside the repo, one per run. It holds the scope file, the commits file, the head tree, the results folder, and one folder per runner.
 
 ## Rules that outrank the rest
 
@@ -51,7 +52,12 @@ Each word below has this one meaning only.
    node "$SKILL_DIR/scripts/scope-change.mjs" change --base "$BASE" --head "$HEAD_REF" --out "$OUT/scope.json"
    ```
 
-   Leave out `--base` when the person named no base: the script finds the default branch. Add `--path <path>` for a path the person named. Exit `10`: no changed file; say so and stop. Exit `2`: show the error and stop. Make `$OUT/results/`.
+   Leave out `--base` when the person named no base: the script finds the default branch. Add `--path <path>` for a path the person named. Exit `10`: no changed file; say so and stop. Exit `2`: show the error and stop. Then write the commit pairs of every part, for auditor E, and the head tree, and make `$OUT/results/`:
+
+   ```sh
+   node "$SKILL_DIR/scripts/scope-change.mjs" commits --scope "$OUT/scope.json" --out "$OUT/commits.json"
+   node "$SKILL_DIR/scripts/scope-change.mjs" head --scope "$OUT/scope.json" --into "$OUT/head"
+   ```
 3. **Write the brief**, as [Words](#words) defines it.
 4. **Start every runner.** Use the first of these that you have:
    1. a tool that starts a new session and gives its result back to you;

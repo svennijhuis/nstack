@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { listChangedFiles } from "./lib/changed-files.mjs";
 import { parseFlags, runCli, UsageError } from "./lib/cli.mjs";
@@ -15,10 +15,14 @@ const USAGE = `Usage:
                             [--path <pathspec>]... [--part-bytes <n>] [--out <file>]
   scope-change.mjs modules  [--repo <dir>] [--head <ref>] [--path <pathspec>]... [--part-bytes <n>] [--out <file>]
   scope-change.mjs commits  --scope <file> [--repo <dir>] [--part <id>] [--out <file>]
+  scope-change.mjs head     --scope <file> --into <empty folder> [--repo <dir>]
 
 change   every changed file, the parts every changed line is in, the context of each part, and the coverage map
 modules  one pass per module (a huge module: one pass per group of files), for the architecture skill
-commits  one commit per part of a scope, chained from its merge base, for build-packet.cjs
+commits  one commit pair per part of a scope, chained from its merge base, for build-packet.cjs;
+         a part that only reviews lines again gets the pair of each part that holds them ("reviews")
+head     every file of the scope's head (uncommitted work included for WORKTREE) into a folder,
+         so a runner reads the head even when another branch is checked out
 
 Exit status: 0 written, 10 nothing changed, 2 usage or git error.`;
 const EXIT_WRITTEN = 0;
@@ -27,13 +31,13 @@ const DEFAULT_PART_BYTES = 60000;
 const DEFAULT_BASES = ["origin/HEAD", "origin/main", "origin/master", "main", "master"];
 const SCOPE_VERSION = 1;
 
-const COMMANDS = { change: describeChange, modules: describeModules, commits: describeCommits };
+const COMMANDS = { change: describeChange, modules: describeModules, commits: describeCommits, head: exportHead };
 const FLAGS = {
-  values: { "--repo": "repo", "--base": "base", "--head": "head", "--path": "paths", "--part-bytes": "partBytes", "--out": "out", "--scope": "scope", "--part": "part" },
+  values: { "--repo": "repo", "--base": "base", "--head": "head", "--path": "paths", "--part-bytes": "partBytes", "--out": "out", "--scope": "scope", "--part": "part", "--into": "into" },
   switches: { "--no-merge-base": ["mergeBase", false] },
   lists: ["paths"],
 };
-const DEFAULTS = { repo: ".", base: null, head: "HEAD", mergeBase: true, paths: [], partBytes: String(DEFAULT_PART_BYTES), out: null, scope: null, part: null };
+const DEFAULTS = { repo: ".", base: null, head: "HEAD", mergeBase: true, paths: [], partBytes: String(DEFAULT_PART_BYTES), out: null, scope: null, part: null, into: null };
 
 function main(argv) {
   const [command, ...rest] = argv;
@@ -42,7 +46,7 @@ function main(argv) {
   options.partBytes = Number(options.partBytes);
   if (!Number.isInteger(options.partBytes) || options.partBytes < 8000) throw new UsageError("--part-bytes must be a whole number of at least 8000");
   const result = COMMANDS[command](new Git(resolve(options.repo)), options);
-  writeResult(options.out, result.document);
+  if (result.document) writeResult(options.out, result.document);
   return result.empty ? EXIT_NOTHING_CHANGED : EXIT_WRITTEN;
 }
 
@@ -164,10 +168,19 @@ function describeModules(git, options) {
 function describeCommits(git, options) {
   if (!options.scope) throw new UsageError("commits needs --scope");
   const scope = JSON.parse(readFileSync(options.scope, "utf8"));
-  const commits = commitPerPart(git, scope);
-  const selected = options.part ? commits.filter((commit) => commit.part === options.part) : commits;
-  if (options.part && selected.length === 0) throw new UsageError(`no part ${options.part} in ${options.scope}`);
+  if (options.part && !scope.parts.some((part) => part.id === options.part)) throw new UsageError(`no part ${options.part} in ${options.scope}`);
+  const selected = commitPerPart(git, scope, options.part);
   return { document: { scope: options.scope, commits: selected }, empty: selected.length === 0 };
+}
+
+function exportHead(git, options) {
+  if (!options.scope || !options.into) throw new UsageError("head needs --scope and --into");
+  const scope = JSON.parse(readFileSync(options.scope, "utf8"));
+  if (existsSync(options.into) && readdirSync(options.into).length > 0) throw new UsageError(`${options.into} is not empty`);
+  mkdirSync(options.into, { recursive: true });
+  git.exportTree(git.commitOf(scope.head.sha), resolve(options.into));
+  process.stdout.write(`${resolve(options.into)}\n`);
+  return { document: null, empty: false };
 }
 
 process.exitCode = runCli(USAGE, main);

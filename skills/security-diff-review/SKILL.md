@@ -9,7 +9,7 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
 It has two modes:
 
 - **Whole change:** the person asks for a security review. You scope the change, start one runner per part, and merge their findings into one report.
-- **Part mode:** `code-audit` auditor E gives you its scope file and one part id. You are the runner of that part: step 1, then steps 4 to 7 for that part only, and you return its findings. Step 1 finds the scripts; skip its install offer, because `code-audit` is report only.
+- **Part mode:** `code-audit` auditor E gives you its brief (the scope file, the commits file, and the head tree), one part id, and a runner folder. You are the runner of that part: step 1, then steps 4 to 7 for that part only, and you return its findings. Step 1 finds the scripts; skip its install offer, because `code-audit` is report only.
 
 ## Rules that outrank the rest
 
@@ -21,7 +21,7 @@ It has two modes:
 
 **One runner per part.** In whole-change mode you start them. Use the first of these that you have: a tool that starts a new session, a tool that starts a subagent, or none: run them yourself, one after another, each from its own packet. A runner starts nothing itself. No second check, no baseline.
 
-**Read only.** While you review, use only file read and search tools. Run no code of the repository. Write only to `$OUT`. `scope-change.mjs commits` writes git objects for the part commits, but no branch, tag, or ref; `git gc` removes them.
+**Read only.** While you review, use only file read and search tools. Run no code of the repository. Write only to `$OUT`. `scope-change.mjs commits` writes git objects for the part commits, but no branch, tag, or ref; `git gc` removes them once git's prune grace period has passed.
 
 **Keep the output out of the repo.** `$OUT` is a new temp folder. The report names open defects: never commit it, never paste it into a public place.
 
@@ -29,7 +29,7 @@ It has two modes:
 
 ## Steps
 
-1. **Find the scripts.** Look for `security-audit/diff-review/build-packet.cjs` and for `code-audit/scripts/scope-change.mjs`, in the folder this skill is in, then in the project's skills folders, then in the user folder of your harness:
+1. **Find the scripts.** Look for `security-audit/diff-review/build-packet.cjs` and for `code-audit/scripts/scope-change.mjs`: first in the skills folder that holds this skill's folder, then in the project's skills folders, then in the user folder of your harness:
 
    | Harness | In the project | In the user folder |
    | --- | --- | --- |
@@ -48,7 +48,7 @@ It has two modes:
 
    On macOS and Linux, `mktemp -d` makes that folder.
 
-   Note the absolute paths. When each command runs in a new shell, write them out in every later command. In part mode, `$OUT` is the runner folder `code-audit` gave you.
+   Note the absolute paths. When each command runs in a new shell, write them out in every later command. In part mode, `$OUT` is not used: the brief gives the files, and `$RUN` is the runner folder `code-audit` gave you.
 
 2. **Pick the change.** Part mode: skip to step 4 with the scope file and part id you were given. Otherwise: `HEAD_REF` is the branch, commit, or pull-request head under review: the ref the person names, else `HEAD`. For a pull request, `HEAD_REF` is its head ref and `BASE` is its base ref. Otherwise set `BASE` only when the person names the merge target; the script then finds the default branch itself. Never pass the ref under review as `--base`. Set `HEAD_REF` to `WORKTREE` only when the person asks to review uncommitted work, or when the review is of the current checkout and `git status --porcelain` shows changes. Then say that uncommitted work is in the review.
 
@@ -58,36 +58,41 @@ It has two modes:
    node "$SCOPE" change --head "$HEAD_REF" --out "$OUT/scope.json"
    ```
 
-   When step 2 set `BASE`, add `--base "$BASE"`. Exit `10`: the diff is empty; say so and stop. Exit `2`: show the error and stop. Then start one runner per id in `auditors.E.parts` of `$OUT/scope.json`. Each runner gets this skill, the paths of step 1, the scope file, its part id, and its own folder `$OUT/<part>/`, and runs steps 4 to 7.
-
-4. **Build the part's commits.** `SCOPE_FILE` is `$OUT/scope.json` of step 3, or the scope file `code-audit` gave you in part mode. `PART` is the runner's part id, such as `p2`.
+   When step 2 set `BASE`, add `--base "$BASE"`. Exit `10`: the diff is empty; say so and stop. Exit `2`: show the error and stop. Then, once for the whole change, build the commit pairs of every part and write the files of the head to a folder:
 
    ```sh
-   node "$SCOPE" commits --scope "$SCOPE_FILE" --part "$PART" --out "$OUT/commits.json"
+   node "$SCOPE" commits --scope "$OUT/scope.json" --out "$OUT/commits.json"
+   node "$SCOPE" head --scope "$OUT/scope.json" --into "$OUT/head"
    ```
 
-   Its one entry gives `base` and `head`: two commits whose diff is exactly this part's changed lines. Set `PART_BASE` and `PART_HEAD` to them.
+   The head folder holds the head of the change, also when another branch is checked out; with `WORKTREE` it holds the uncommitted work too. Read code from there, never from the checkout. Then start one runner per id in `auditors.E.parts` of the scope file. Each runner gets this skill, the paths of step 1, `$OUT/scope.json`, `$OUT/commits.json`, `$OUT/head`, its part id, and its own folder `$OUT/<part>/` as `$RUN`, and runs steps 4 to 7.
 
-5. **Build the packet** from the repo root, with `BUDGET` 8, plus 2 for each file of the part, plus 1 for each 150 changed lines of the part, plus 1 for each entry in the part's `context.relations`:
+4. **Find the part's commit pairs.** `SCOPE_FILE`, `COMMITS_FILE`, and `HEAD_TREE` are the three paths of step 3, or of the brief in part mode. `PART` is the runner's part id, such as `p2`. The entries of `commits` in `COMMITS_FILE` whose `part` is `PART` each give a `base` and a `head`: two commits whose diff is exactly a set of changed lines. Do steps 5 to 7 once per entry, with `PART_BASE` and `PART_HEAD` set to them and each entry's files in its own subfolder of `$RUN`:
+   - an entry without `reviews` holds this part's own changed lines;
+   - an entry with `reviews` holds the lines of that other part. This part reviews them again, with the extra callers and callees in its own `context.relations`.
+
+   `COMMITS_FILE` is missing: build it with `node "$SCOPE" commits --scope "$SCOPE_FILE" --part "$PART" --out "$RUN/commits.json"`.
+
+5. **Build the packet** from the repo root. `BUDGET` is 8, plus 2 for each file of the entry's diff, plus 1 for each 150 changed lines of the entry, rounded up, plus 1 for each entry in the part's `context.relations`, and at most 40:
 
    ```sh
    node "$SKILL_DIR/diff-review/build-packet.cjs" --base "$PART_BASE" --head "$PART_HEAD" --no-merge-base \
-     --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json" --max-diff-bytes 240000 --budget "$BUDGET"
+     --out "$RUN/review-packet.md" --meta "$RUN/review-meta.json" --max-diff-bytes 240000 --budget "$BUDGET"
    ```
 
    | Exit | Do |
    | --- | --- |
    | `0` | Go on. |
-   | `10` | Nothing in this part for a security review. Read `$OUT/review-meta.json` and name each `path` with its `reason` (`test`, `doc`, `lockfile`, `vendored`, `generated`, `binary`, `translation`). This part is done. |
-   | `2` | Show the error. The part goes under Things we did not test, with the error. |
+   | `10` | Nothing in this entry for a security review. Read `$RUN/review-meta.json` and name each `path` with its `reason` (`test`, `doc`, `lockfile`, `vendored`, `generated`, `binary`, `translation`). This entry is done. |
+   | `2` | Show the error. The entry goes under Things we did not test, with the error. |
 
-6. **Review.** First read the part's context in the scope file: the callers in `context.relations` (where the input comes from), the callees (where the output goes), and the whole functions in `context.functions`. Then read `$OUT/review-packet.md` whole and follow it as the reviewer. Keep to its tool budget. Write only the JSON object it asks for to `$OUT/review-output.txt`. Line numbers in the packet are the lines at the head of the change.
+6. **Review.** First read the part's context in the scope file, from `HEAD_TREE`: the callers in `context.relations` (where the input comes from), the callees (where the output goes), and the whole functions in `context.functions`. Then read `$RUN/review-packet.md` whole and follow it as the reviewer. Keep to its tool budget. Write only the JSON object it asks for to `$RUN/review-output.txt`. Line numbers in the packet are the lines at the head of the change.
 
-7. **Gate.**
+7. **Gate.** `--repo` is `HEAD_TREE`, so the gate checks each place against the head, not against the checkout:
 
    ```sh
-   node "$SKILL_DIR/diff-review/gate.cjs" --input "$OUT/review-output.txt" \
-     --meta "$OUT/review-meta.json" --repo . --fail-on high --show-low low --markdown "$OUT/review-comment.md"
+   node "$SKILL_DIR/diff-review/gate.cjs" --input "$RUN/review-output.txt" \
+     --meta "$RUN/review-meta.json" --repo "$HEAD_TREE" --fail-on high --show-low low --markdown "$RUN/review-comment.md"
    ```
 
    | Exit | Meaning |
@@ -95,15 +100,18 @@ It has two modes:
    | `0` | No finding at `high` or above with confidence `medium` or more. |
    | `1` | At least one finding at `high` or above with confidence `medium` or more. |
    | `2` | Your output is missing or malformed. Fix the JSON once and run the gate again. Still `2`: the part goes under Things we did not test, as a review that did not finish. |
-   | `4` | The packet left changed lines out. The review of this part is not done: build the packet again with twice the `--max-diff-bytes`, review again, and gate again. Repeat until the exit is not `4`. |
+   | `4` | The packet left changed lines out. The review of this entry is not done: build the packet again with twice the `--max-diff-bytes`, review again, and gate again. Do this at most three times. Still `4`: the lines the gate names go under Things we did not test. |
 
-   In part mode, return the findings of `$OUT/review-comment.md` to `code-audit` by its result schema, and stop.
+   In part mode, return the findings of every entry's `review-comment.md` to `code-audit` by its result schema, and stop:
+   - **what:** the defect and the attack class. **why:** the missing control and the impact. **scenario:** the attack path. **check:** `security-audit diff review`, with the CWE when the finding has one. **importance:** by the table in [Report](#report). **where:** the file and line the gate checked.
+   - Every entry exited `10`: `nothing_to_check` is the paths and reasons of `review-meta.json`, such as `only test files: test/app.js (test)`.
+   - The lines the packet lists as `not shown`, and every entry that did not finish, go under `not_checked`.
 
-8. **Report.** When every runner is done, write the [Report](#report) from every finding in every part's `review-comment.md`, blocking and not. Give the path of `$OUT`.
+8. **Report.** When every runner is done, write the [Report](#report) from every finding in every entry's `review-comment.md`, blocking and not. Give the path of `$OUT`.
 
 ## Report
 
-One line on the change: the base, the head, and whether uncommitted work is in it. One line with the coverage: changed lines, lines in parts (`totals` in the scope file), parts, and parts reviewed. Then one finding per defect, `high` first, then `medium`, `low`, `question`. A defect two parts found once each is one finding:
+One line on the change: the base, the head, and whether uncommitted work is in it. One line with the coverage: changed lines, lines in parts (`totals` in the scope file), parts, and parts reviewed (every entry of the part gated, or exited `10` with each path named). Then one finding per defect, `high` first, then `medium`, `low`, `question`. A defect two parts found once each is one finding:
 
 - **Where:** `file:line`.
 - **What and why:** the defect, the attack class, and the impact.

@@ -88,6 +88,14 @@ export class Git {
     return this.run(["commit-tree", tree, "-p", parentSha, "-m", message], { environment: FIXED_COMMIT_IDENTITY }).trim();
   }
 
+  // Writes every file of a commit into a folder, through a temporary index: the repo's own index and working tree stay as they are.
+  exportTree(sha, folder) {
+    this.withTemporaryIndex((environment) => {
+      this.run(["read-tree", sha], { environment });
+      this.run(["checkout-index", "--all", "--force", `--prefix=${folder.replace(/\/?$/, "/")}`], { environment });
+    });
+  }
+
   withTemporaryIndex(work) {
     const folder = mkdtempSync(join(tmpdir(), "scope-change-index-"));
     try {
