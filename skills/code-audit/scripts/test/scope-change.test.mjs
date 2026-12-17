@@ -235,4 +235,19 @@ describe("scope-change commits", () => {
       assert.equal(actual, expected, `part ${commit.part}`);
     }
   });
+
+  it("keeps the line numbers of the head in every part commit, so a finding points at the real line", () => {
+    const scopeFile = join(mkdtempSync(join(tmpdir(), "scope-change-scope-")), "scope.json");
+    execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "8000", "--out", scopeFile]);
+    const scope = JSON.parse(execFileSync("cat", [scopeFile], { encoding: "utf8" }));
+    const { document } = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]);
+    for (const commit of document.commits) {
+      const diff = repo.git("diff", "-U0", commit.base, commit.head);
+      const addedRanges = [...diff.matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)]
+        .filter((match) => match[2] !== "0")
+        .map((match) => [Number(match[1]), Number(match[1]) + (match[2] === undefined ? 1 : Number(match[2])) - 1]);
+      const expected = scope.coverage.filter((entry) => entry.part === commit.part && entry.new).map((entry) => entry.new);
+      assert.deepEqual(addedRanges, expected, `part ${commit.part}`);
+    }
+  });
 });

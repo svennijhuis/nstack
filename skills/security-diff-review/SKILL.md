@@ -1,17 +1,27 @@
 ---
 name: security-diff-review
-description: Use when the user asks for a security check or security review of a branch, a diff, a pull request, or uncommitted work. Runs only the diff review mode of the security-audit skill, one read-only pass in this session, and reports the findings. Not for a whole-codebase audit.
+description: Use when the user asks for a security check or security review of a branch, a diff, a pull request, or uncommitted work. Runs only the diff review mode of the security-audit skill on one change, reviews every changed line whatever the size by splitting the change into parts that each keep their callers and callees, and reports the findings. Not for a whole-codebase audit.
+compatibility: Needs git, Node.js 18 or newer, the security-audit skill (setup-nstack-skills installs it), and the code-audit skill of nstack for scripts/scope-change.mjs.
 ---
 
-Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` installs, on one change: one packet, one read-only pass by you, one gate. It works in any harness that runs `node` and `git`: Claude Code, Codex, Cursor, GitHub Copilot.
+Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` installs, on one change: one packet per part, one read-only pass per packet, one gate per packet. It works in any harness that runs `node` and `git`: Claude Code, Codex, Cursor, GitHub Copilot.
+
+It has two modes:
+
+- **Whole change:** the person asks for a security review. You scope the change, start one runner per part, and merge their findings into one report.
+- **Part mode:** `code-audit` auditor E gives you its scope file and one part id. You are the runner of that part: steps 4 to 7 for that part only, and you return its findings.
 
 ## Rules that outrank the rest
 
 **Diff review only.** Never start the full audit, the unit review, or the six-phase audit, even when the security-audit skill offers them. A request for the whole codebase: say this skill reviews one change, and stop.
 
-**You are the reviewer.** Follow the packet yourself. Start no sub-agents. No second check, no baseline.
+**Every changed line is reviewed, whatever the size.** Never stop because the diff is big, and never report a review as complete while a packet left changed lines out. A big change is more parts, never less review.
 
-**Read only.** While you review, use only file read and search tools. Run no code of the repository. Write only to `$OUT`.
+**Every part keeps what is around it.** A runner reads its part's callers and callees from the scope file before it reviews: an attack path usually starts outside the changed lines.
+
+**One runner per part.** In whole-change mode you start them, with the first runner this harness has: a new session, else a subagent, else yourself one after another. A runner starts nothing itself. No second check, no baseline.
+
+**Read only.** While you review, use only file read and search tools. Run no code of the repository. Write only to `$OUT`. `scope-change.mjs commits` writes git objects for the part commits, but no branch, tag, or ref; `git gc` removes them.
 
 **Keep the output out of the repo.** `$OUT` is a new temp folder. The report names open defects: never commit it, never paste it into a public place.
 
@@ -19,7 +29,7 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
 
 ## Steps
 
-1. **Find the scripts.** Look for `security-audit/diff-review/build-packet.cjs` in the project's skills folders first, then in the user folder of your harness:
+1. **Find the scripts.** Look for `security-audit/diff-review/build-packet.cjs` and for `code-audit/scripts/scope-change.mjs`, in the folder this skill is in, then in the project's skills folders, then in the user folder of your harness:
 
    | Harness | In the project | In the user folder |
    | --- | --- | --- |
@@ -28,35 +38,50 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
    | Cursor | `.agents/skills/`, `.claude/skills/` | `~/.cursor/skills/` |
    | GitHub Copilot | `.agents/skills/`, `.github/skills/`, `.claude/skills/` | `~/.copilot/skills/` |
 
-   Missing: say so, run `setup-nstack-skills`, and look again. Still missing: say so and stop. Set `SKILL_DIR` to the absolute path of the `security-audit` folder you found, and make a new temp folder for the output:
+   `security-audit` missing: say so, run `setup-nstack-skills`, and look again. `code-audit` missing: say that this skill needs the `code-audit` skill of nstack, and stop. Set the paths, and make a new temp folder for the output:
 
    ```sh
    SKILL_DIR=<skills folder>/security-audit
+   SCOPE=<skills folder>/code-audit/scripts/scope-change.mjs
    OUT=$(mktemp -d)
    ```
 
-   Note the absolute paths of `$SKILL_DIR` and `$OUT`. When each command runs in a new shell, write those paths out in every later command.
+   Note the absolute paths. When each command runs in a new shell, write them out in every later command. In part mode, `$OUT` is the runner folder `code-audit` gave you.
 
-2. **Pick the change.** `HEAD_REF` is the branch, commit, or pull-request head under review: the ref the person names, else `HEAD`. For a pull request, `HEAD_REF` is its head ref and `BASE` is its base ref. Otherwise set `BASE` only when the person names the merge target; the script then finds the default branch itself. Never pass the ref under review as `--base`. Set `HEAD_REF` to `WORKTREE` only when the person asks to review uncommitted work, or when the review is of the current checkout and `git status --porcelain` shows changes. Then say that uncommitted work is in the review.
+2. **Pick the change.** Part mode: skip to step 4 with the scope file and part id you were given. Otherwise: `HEAD_REF` is the branch, commit, or pull-request head under review: the ref the person names, else `HEAD`. For a pull request, `HEAD_REF` is its head ref and `BASE` is its base ref. Otherwise set `BASE` only when the person names the merge target; the script then finds the default branch itself. Never pass the ref under review as `--base`. Set `HEAD_REF` to `WORKTREE` only when the person asks to review uncommitted work, or when the review is of the current checkout and `git status --porcelain` shows changes. Then say that uncommitted work is in the review.
 
-3. **Build the packet.** Run it from the repo root:
+3. **Scope the change**, from the repo root:
 
    ```sh
-   node "$SKILL_DIR/diff-review/build-packet.cjs" --head "$HEAD_REF" \
-     --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json" --max-diff-bytes 80000
+   node "$SCOPE" change --head "$HEAD_REF" --out "$OUT/scope.json"
    ```
 
-   When step 2 set `BASE`, add `--base "$BASE"` to that command.
+   When step 2 set `BASE`, add `--base "$BASE"`. Exit `10`: the diff is empty; say so and stop. Exit `2`: show the error and stop. Then start one runner per id in `auditors.E.parts` of `$OUT/scope.json`. Each runner gets this skill, the paths of step 1, the scope file, its part id, and its own folder `$OUT/<part>/`, and runs steps 4 to 7.
+
+4. **Build the part's commits:**
+
+   ```sh
+   node "$SCOPE" commits --scope "$SCOPE_FILE" --part "$PART" --out "$OUT/commits.json"
+   ```
+
+   It gives `base` and `head`: two commits whose diff is exactly this part's changed lines.
+
+5. **Build the packet** from the repo root, with `BUDGET` 8, plus 2 for each file of the part, plus 1 for each 150 changed lines of the part, plus 1 for each entry in the part's `context.relations`:
+
+   ```sh
+   node "$SKILL_DIR/diff-review/build-packet.cjs" --base "$PART_BASE" --head "$PART_HEAD" --no-merge-base \
+     --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json" --max-diff-bytes 240000 --budget "$BUDGET"
+   ```
 
    | Exit | Do |
    | --- | --- |
    | `0` | Go on. |
-   | `10` | Nothing to review; `review-packet.md` was not written. Read `$OUT/review-meta.json`. If `files` is empty, the diff is empty: say so and stop. Otherwise name each `path` with its `reason` (`test`, `doc`, `lockfile`, `vendored`, `generated`, `binary`, `translation`) and stop. |
-   | `2` | Show the error and stop. |
+   | `10` | Nothing in this part for a security review. Read `$OUT/review-meta.json` and name each `path` with its `reason` (`test`, `doc`, `lockfile`, `vendored`, `generated`, `binary`, `translation`). This part is done. |
+   | `2` | Show the error. The part goes under Things we did not test, with the error. |
 
-4. **Review.** Read `$OUT/review-packet.md` whole and follow it as the reviewer. Keep to its tool budget. Write only the JSON object it asks for to `$OUT/review-output.txt`.
+6. **Review.** First read the part's context in the scope file: the callers in `context.relations` (where the input comes from), the callees (where the output goes), and the whole functions in `context.functions`. Then read `$OUT/review-packet.md` whole and follow it as the reviewer. Keep to its tool budget. Write only the JSON object it asks for to `$OUT/review-output.txt`. Line numbers in the packet are the lines at the head of the change.
 
-5. **Gate.**
+7. **Gate.**
 
    ```sh
    node "$SKILL_DIR/diff-review/gate.cjs" --input "$OUT/review-output.txt" \
@@ -67,14 +92,16 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
    | --- | --- |
    | `0` | No finding at `high` or above with confidence `medium` or more. |
    | `1` | At least one finding at `high` or above with confidence `medium` or more. |
-   | `2` | Your output is missing or malformed. Fix the JSON once and run the gate again. Still `2`: say the review did not finish. |
-   | `4` | Not a pass. No finding blocks, but the diff was bigger than 80 KB and the packet left changed lines out. Name them, and say the review is incomplete. Offer a review with `--max-diff-bytes 160000` or one of a smaller part. |
+   | `2` | Your output is missing or malformed. Fix the JSON once and run the gate again. Still `2`: the part goes under Things we did not test, as a review that did not finish. |
+   | `4` | The packet left changed lines out. The review of this part is not done: build the packet again with twice the `--max-diff-bytes`, review again, and gate again. Repeat until the exit is not `4`. |
 
-6. **Report.** On gate exit `0`, `1`, or `4`, write the [Report](#report) from every finding in `$OUT/review-comment.md`, blocking and not. Exit `1` is the report of those findings. Give the path of `$OUT`.
+   In part mode, return the findings of `$OUT/review-comment.md` to `code-audit` by its result schema, and stop.
+
+8. **Report.** When every runner is done, write the [Report](#report) from every finding in every part's `review-comment.md`, blocking and not. Give the path of `$OUT`.
 
 ## Report
 
-One line on the change: the base, the head, and whether uncommitted work is in it. Then one finding per defect, `high` first, then `medium`, `low`, `question`:
+One line on the change: the base, the head, and whether uncommitted work is in it. One line with the coverage: changed lines, lines in parts (`totals` in the scope file), parts, and parts reviewed. Then one finding per defect, `high` first, then `medium`, `low`, `question`. A defect two parts found once each is one finding:
 
 - **Where:** `file:line`.
 - **What and why:** the defect, the attack class, and the impact.
@@ -91,8 +118,8 @@ One line on the change: the base, the head, and whether uncommitted work is in i
 
   The first row that matches wins.
 
-No finding in that file: say so in one line. Exit `0` still reports every medium, low, and question finding the file lists.
+No finding in any part: say so in one line. Exit `0` still reports every medium, low, and question finding the files list.
 
 End with:
 
-**Things we did not test:** every file the packet lists as `not shown`, with its reason (`test`, `doc`, `lockfile`, `vendored`, `generated`, `binary`, or `translation`); the changed lines gate exit `4` names; a review that did not finish (gate exit `2` twice); and that every finding comes from reading the code, not running it: confirm one before you act on it.
+**Things we did not test:** every file the scope file leaves out, with its reason; every file a packet lists as `not shown`, with its reason (`test`, `doc`, `lockfile`, `vendored`, `generated`, `binary`, or `translation`); every part whose packet or review did not finish, with the error; and that every finding comes from reading the code, not running it: confirm one before you act on it.

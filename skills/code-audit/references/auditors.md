@@ -1,12 +1,12 @@
 # Auditors
 
-Each auditor is one session, one subagent, or one turn of yours. It reads its packet, checks only what its section says, and returns findings by [Finding](../SKILL.md#finding). Every auditor writes only what [Report only](../SKILL.md#rules-that-outrank-the-rest) allows, and it reports what a skill would fix instead of fixing it.
+Each runner runs one auditor on one part, pass, or resource. It reads its packet, checks only what its auditor's section says, and writes its result by [result-schema.md](result-schema.md). Every runner writes only what [Report only](../SKILL.md#rules-that-outrank-the-rest) allows, and it reports what a skill would fix instead of fixing it.
 
 ## Nothing to check
 
-Every auditor starts on every change. It first reads the changed files in the brief, and returns `nothing to check: <reason>` when its row below matches the change. A dependency file is a package manifest or a lockfile. Docs are markdown and other docs, ADRs, and a skill or a prompt written in markdown. Generated files are files a tool writes.
+Every runner starts. It first reads the changed lines of its part, and sets `nothing_to_check` to the reason when its auditor's row below matches its part. A dependency file is a package manifest or a lockfile. Docs are markdown and other docs, ADRs, and a skill or a prompt written in markdown. Generated files are files a tool writes.
 
-| Auditor | Checks | Nothing to check when |
+| Auditor | Checks | Nothing to check when the part, pass, or resource |
 | --- | --- | --- |
 | A Code | principles, duplication, comments | no production code, test code, or dependency file changed |
 | B Tests | test design | no production code or test code changed |
@@ -15,11 +15,24 @@ Every auditor starts on every change. It first reads the changed files in the br
 | E Security | security | every changed file is docs |
 | F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one that the Not for section of the `architecture` skill lists |
 
+## What each runner reads
+
+Read the context of your part in the scope file before you check: `parts[].context` for auditors A, B, C, and E, `auditors.F.passes[]` for auditor F. Read every entry. A line range of a function sees the whole function, or its first line when `whole` is `false`, and its `borders`: read them, so a problem that crosses into the part before or after is seen. The lines of other parts are read only: report a finding there only when your own changed lines cause it.
+
+| Auditor | Reads | Unit |
+| --- | --- | --- |
+| A Code | its part's changed lines; the whole functions they are in; the callers and callees in `relations`; the imports; the whole repo for duplication | one part |
+| B Tests | the behavior its part adds or changes, and the tests that cover it: callers in `relations` that are test code, and the repo's tests for those functions | one part |
+| C Fit | its part; `AGENTS.md`; `docs/adr/`; `docs/align/`; the nearest code that does the same thing | one part |
+| D State | every writer of its resource in the whole repo, whatever part or module it is in | one resource, never split by part, size, or folder |
+| E Security | its part, the callers its input comes from, and the callees its output goes to | one part |
+| F Architecture | every file of its pass, whole, with the module's interface, dependencies, and dependents | one pass |
+
 ## A Code
 
 Production code or test code changed: run the three checks below, and also rule 3 of `principle-boundaries` on each changed dependency file. Neither changed, but a dependency file did: check only rule 3 of `principle-boundaries`, on each changed dependency file.
 
-1. **Principles.** Check the code the change adds or changes against the Rules of every skill whose name starts with `principle-`, in the skills folder this skill is in. Each skill's own trigger does not matter here: check every one. Skip each Workflow. Code the change does not touch counts only when the change copies it or builds on it.
+1. **Principles.** Check the code the change adds, changes, or touches against the Rules of every skill whose name starts with `principle-`, in the skills folder this skill is in. Touched means the whole function a changed line is in, as the Boy Scout rule of those skills says, and a caller whose call the change breaks. Each skill's own trigger does not matter here: check every one. Skip each Workflow. Other code counts only when the change copies it or builds on it.
 2. **Duplication.** When the change adds code, search the whole repo for each rule, constant, format, mapping, and block of logic it adds, by rules 3, 5 and 6 of `principle-dont-repeat-yourself`. Each copy is a finding that names the one place it should use.
 3. **Comments.** Check every comment in the files the change edits, the whole file, by `comment-root-cause`. Report each one with the row of its table it falls under and what that skill would do with it.
 
@@ -38,7 +51,11 @@ Follow `test-design` in review mode (its `references/review.md`) on the behavior
 
 ## D State
 
-Follow `check-state-flow` for each resource whose stored state the change writes, and for each resource that a changed migration, database schema, or model of stored state names, with these limits:
+Auditor D works per resource, never per part: a model holds only when it holds every writer, and a split by part or folder would hide the race between two writers.
+
+**The survey runner** reads every part's changed lines and `auditors.D.stateHints` in the scope file, and lists each resource whose stored state the change writes, and each resource that a changed migration, database schema, or model of stored state names, as `resources` with ids `r1` and up. It returns no findings. No resource: `nothing_to_check` with the reason, and an empty list.
+
+**Each resource runner** follows `check-state-flow` for its one resource, with these limits:
 
 - Work only in the auditor's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
 - Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this auditor.
@@ -57,8 +74,8 @@ Follow `check-state-flow` for each resource whose stored state the change writes
 
 ## E Security
 
-Follow `security-diff-review` on the change, with the base from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill is not installed: the auditor goes under Not checked, with the reason `security-diff-review is not installed`.
+Follow `security-diff-review` in part mode on your part: the scope file and your part id from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill is not installed: the auditor goes under Not checked, with the reason `security-diff-review is not installed`.
 
 ## F Architecture
 
-Follow `architecture` in review mode. Its Not checked line goes under Not checked.
+Follow `architecture` in review mode on your pass: the files of the pass, whole, with the module's interface, dependencies, and dependents from the scope file. A pass that holds only part of a huge module still judges the module: say which files it read. Its Not checked line goes under Not checked.
