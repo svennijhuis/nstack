@@ -74,7 +74,7 @@ Auditor D works per resource, never per part: a model holds only when it holds e
 
 ## E Security
 
-Follow `security-diff-review` in part mode on your part: the scope file and your part id from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill is not installed: the auditor goes under Not checked, with the reason `security-diff-review is not installed`.
+Follow `security-diff-review` in part mode on your part: the scope file and your part id from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill, or the `security-audit` skill it needs, is not installed: return no findings, and one Not checked line with the reason `security-diff-review is not installed` or `security-audit is not installed`. Never install a skill during a review: `setup-nstack-skills` changes files, and this skill is report only.
 
 ## F Architecture
 

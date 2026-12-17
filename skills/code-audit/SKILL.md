@@ -45,7 +45,7 @@ Each word below has this one meaning only.
 ## Steps
 
 1. **Scope.** The change is what the person names: a pull request (read its base and head with `gh`), a branch, a commit range, or a path. Named nothing: the current branch against its merge base with the default branch, plus uncommitted work (head `WORKTREE`).
-2. **Run the scope script** from the repo root, with `$SKILL_DIR` the absolute path of this skill's folder and `$OUT` a new scratch folder (`mktemp -d`):
+2. **Run the scope script** from the repo root. `$SKILL_DIR` is the absolute path of this skill's folder. `$OUT` is a new scratch folder outside the repo, in the system temp folder:
 
    ```sh
    node "$SKILL_DIR/scripts/scope-change.mjs" change --base "$BASE" --head "$HEAD_REF" --out "$OUT/scope.json"
@@ -53,15 +53,15 @@ Each word below has this one meaning only.
 
    Leave out `--base` when the person named no base: the script finds the default branch. Add `--path <path>` for a path the person named. Exit `10`: no changed file; say so and stop. Exit `2`: show the error and stop. Make `$OUT/results/`.
 3. **Write the brief**, as [Words](#words) defines it.
-4. **Start every runner**, with the first runner this harness has:
+4. **Start every runner.** Use the first of these that you have:
    1. a tool that starts a new session and gives its result back to you;
    2. a tool that starts a subagent;
-   3. none: run them yourself, one after another, each from its packet only.
+   3. none: run them yourself, one after another. Each inline runner starts from its packet only: it uses no finding, file read, or conclusion of an earlier runner, and it writes its result before the next runner starts.
 
    Start, all at once:
    - auditors A, B, C, and E: one runner per id in `auditors.<letter>.parts` of the scope file;
    - auditor F: one runner per pass in `auditors.F.passes`;
-   - auditor D: one survey runner first. When it returns, one runner per resource it lists.
+   - auditor D: one survey runner first. When it returns, one runner per resource it lists. The survey returns resources, never findings.
 
    Each runner gets its packet, as text: the brief, its auditor letter and its part, pass, or resource id, [Rules that outrank the rest](#rules-that-outrank-the-rest), the top of [auditors.md](references/auditors.md) up to and including What each runner reads, its auditor's section of auditors.md, [Finding](#finding), and [result-schema.md](references/result-schema.md). It writes its result to `$OUT/results/<letter>-<id>.json`.
 5. **Wait** for every runner.
@@ -71,14 +71,14 @@ Each word below has this one meaning only.
    node "$SKILL_DIR/scripts/gate.mjs" results --scope "$OUT/scope.json" --results "$OUT/results"
    ```
 
-   Exit `0`: go on. Exit `1`: for each runner it names, start that runner once more with the line the gate printed. A runner that fails the gate a second time goes under Things we did not check, with the gate's line as its reason. Then go on. Exit `2`: show the error and stop.
-7. **Merge** by [Merge](#merge). Write the rows to `$OUT/report.json` in the shape of [result-schema.md](references/result-schema.md#report), then:
+   Exit `0`: go on. Exit `1`: for each runner it names, start that runner once more with the line the gate printed. A runner that fails the gate a second time is not started again: list it in `not_checked_runners` of the report with the gate's line as its reason. Its well-formed findings stay, and go into the report like any other. Then go on. Exit `2`: show the error and stop.
+7. **Merge** by [Merge](#merge). Write the rows and the runners not checked to `$OUT/report.json` in the shape of [result-schema.md](references/result-schema.md#report), then:
 
    ```sh
    node "$SKILL_DIR/scripts/gate.mjs" report --scope "$OUT/scope.json" --results "$OUT/results" --report "$OUT/report.json"
    ```
 
-   Exit `1`: fix every row it names and run it again, until it passes.
+   Exit `1`: fix every row it names and run it again. The gate checks the results too: a runner it names that is not in `not_checked_runners` goes back to step 6. Exit `2`: show the error and stop.
 8. **Report** by [Report](#report).
 
 ## Finding
@@ -99,7 +99,7 @@ A runner returns a list. Each finding has:
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |
 
-- **Id:** the auditor letter, a dash, and a number, counted from 1 with no number used twice, such as `A-3`. When an auditor has more than one runner, its part, pass, or resource id goes between the dash and the number: `A-p2-3` is auditor A, part 2, finding 3; `F-m1-2` is auditor F, pass 1; `D-r2-1` is auditor D, resource 2.
+- **Id:** the auditor letter, a dash, and a number, counted from 1 with no number used twice, such as `A-3`. When an auditor has more than one runner, its part, pass, or resource id goes between the dash and the number: `A-p2-3` is auditor A, part 2, finding 3; `F-m1-2` is auditor F, pass 1; `D-r2-1` is auditor D, resource 2. The survey of auditor D does not count as a runner: with one resource, its ids are `D-1` and up.
 - **Check:** the check that found it, such as `principle-naming` rule 5.
 
 The runner ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. A runner with nothing to check returns no findings and its reason.
@@ -129,8 +129,8 @@ One line on the change. One line with the coverage the gate printed: changed lin
 
    `#` is the row number, counted from 1. It is not a finding id.
 
-   **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one. Under the table, one part per row with its why, every scenario Merge kept, its Visual when it has one, and every State flow field it holds.
+   **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one. The gate checks these against the results. Under the table, one section per row with its why, its `Doubt:` lines, every scenario Merge kept, its Visual when it has one, and every State flow field it holds.
 
    Then the count: findings the runners returned, and rows. Every id appears in Found by exactly once.
-2. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name and the chart its runner returned, as it came back. A resource runner failed or returned no chart: the reason is under Things we did not check.
-3. **Things we did not check.** Every file the scope file leaves out, with its reason. Every runner's Not checked lines. Every runner that failed twice, with the gate's line. None: write `none`.
+2. **State flow.** Only when auditor D returned at least one chart. One section per resource, with its name and the chart its runner returned, as it came back. A resource runner failed or returned no chart: the reason is under Things we did not check.
+3. **Things we did not check.** Every file the scope file leaves out, with its reason. Every runner's Not checked lines. Every runner in `not_checked_runners`, with its reason. None: write `none`.

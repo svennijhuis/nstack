@@ -9,7 +9,7 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
 It has two modes:
 
 - **Whole change:** the person asks for a security review. You scope the change, start one runner per part, and merge their findings into one report.
-- **Part mode:** `code-audit` auditor E gives you its scope file and one part id. You are the runner of that part: steps 4 to 7 for that part only, and you return its findings.
+- **Part mode:** `code-audit` auditor E gives you its scope file and one part id. You are the runner of that part: step 1, then steps 4 to 7 for that part only, and you return its findings. Step 1 finds the scripts; skip its install offer, because `code-audit` is report only.
 
 ## Rules that outrank the rest
 
@@ -19,7 +19,7 @@ It has two modes:
 
 **Every part keeps what is around it.** A runner reads its part's callers and callees from the scope file before it reviews: an attack path usually starts outside the changed lines.
 
-**One runner per part.** In whole-change mode you start them, with the first runner this harness has: a new session, else a subagent, else yourself one after another. A runner starts nothing itself. No second check, no baseline.
+**One runner per part.** In whole-change mode you start them. Use the first of these that you have: a tool that starts a new session, a tool that starts a subagent, or none: run them yourself, one after another, each from its own packet. A runner starts nothing itself. No second check, no baseline.
 
 **Read only.** While you review, use only file read and search tools. Run no code of the repository. Write only to `$OUT`. `scope-change.mjs commits` writes git objects for the part commits, but no branch, tag, or ref; `git gc` removes them.
 
@@ -38,13 +38,15 @@ It has two modes:
    | Cursor | `.agents/skills/`, `.claude/skills/` | `~/.cursor/skills/` |
    | GitHub Copilot | `.agents/skills/`, `.github/skills/`, `.claude/skills/` | `~/.copilot/skills/` |
 
-   `security-audit` missing: say so, run `setup-nstack-skills`, and look again. `code-audit` missing: say that this skill needs the `code-audit` skill of nstack, and stop. Set the paths, and make a new temp folder for the output:
+   `security-audit` missing: say so. In whole-change mode, offer to run `setup-nstack-skills`, and look again once it has run. In part mode, return the Not checked line `security-audit is not installed` and stop. `code-audit` missing: say that this skill needs the `code-audit` skill of nstack, and stop. Set the paths, and make a new temp folder for the output:
 
    ```sh
    SKILL_DIR=<skills folder>/security-audit
    SCOPE=<skills folder>/code-audit/scripts/scope-change.mjs
-   OUT=$(mktemp -d)
+   OUT=<a new empty folder in the system temp folder>
    ```
+
+   On macOS and Linux, `mktemp -d` makes that folder.
 
    Note the absolute paths. When each command runs in a new shell, write them out in every later command. In part mode, `$OUT` is the runner folder `code-audit` gave you.
 

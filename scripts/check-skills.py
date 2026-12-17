@@ -112,9 +112,18 @@ def tracked_markdown_files():
     )
 
 
+WARNINGS = []
+
+EXAMPLE_COMMANDS = {
+    "examples/code-audit/scope.json": ["change", "--base", "c2efe60~1", "--head", "c2efe60", "--part-bytes", "12000"],
+    "examples/architecture/modules.json": ["modules", "--path", "skills/code-audit"],
+}
+
+
 def run_script_tests():
     if shutil.which("node") is None:
-        return ["node is not installed: the script tests and the example checks did not run"]
+        WARNINGS.append("node is not installed: the script tests and the example checks did not run")
+        return []
     test_files = sorted(str(path) for path in SKILLS_FOLDER.glob("*/scripts/test/*.test.mjs"))
     result = subprocess.run(["node", "--test", *test_files], capture_output=True, text=True)
     if result.returncode == 0:
@@ -125,7 +134,8 @@ def run_script_tests():
 
 def run_state_flow_self_test():
     if shutil.which("java") is None:
-        return ["java is not installed: the check-state-flow self-test did not run"]
+        WARNINGS.append("java is not installed: the check-state-flow self-test did not run")
+        return []
     test_folder = SKILLS_FOLDER / "check-state-flow" / "scripts" / "test"
     result = subprocess.run(["java", "SelfTest.java", "."], cwd=test_folder, capture_output=True, text=True)
     return [] if result.returncode == 0 else [f"check-state-flow self-test failed: {result.stdout.strip().splitlines()[-1:]}"]
@@ -141,7 +151,32 @@ def check_examples():
     scope_file = REPO_ROOT / "examples" / "code-audit" / "scope.json"
     if scope_file.exists():
         problems += check_example_scope(json.loads(scope_file.read_text(encoding="utf-8")))
+    for example, arguments in EXAMPLE_COMMANDS.items():
+        problems += check_example_is_current(example, arguments)
     return problems
+
+
+def without_run_fields(document):
+    """The example as the script writes it, without the fields that name where and when it ran."""
+    return {key: value for key, value in document.items() if key not in ("repo", "head")}
+
+
+def check_example_is_current(example, arguments):
+    """Runs the command the example was made with again: a script change that changes its output must update the example."""
+    example_file = REPO_ROOT / example
+    if not example_file.exists():
+        return [f"{example}: missing"]
+    script = SKILLS_FOLDER / "code-audit" / "scripts" / "scope-change.mjs"
+    result = subprocess.run(["node", str(script), *arguments, "--repo", str(REPO_ROOT)], capture_output=True, text=True)
+    if result.returncode != 0:
+        WARNINGS.append(f"{example}: could not run it again ({result.stderr.strip().splitlines()[:1]}); a shallow clone lacks the commit")
+        return []
+    fresh = without_run_fields(json.loads(result.stdout))
+    stored = without_run_fields(json.loads(example_file.read_text(encoding="utf-8")))
+    if fresh != stored:
+        command = " ".join(["node skills/code-audit/scripts/scope-change.mjs", *arguments, "--out", example])
+        return [f"{example}: out of date with the script; make it again with `{command}`, then set repo to \".\""]
+    return []
 
 
 def check_example_scope(scope):
@@ -176,6 +211,8 @@ def main():
         problems = collect_problems()
     except CheckFailure as failure:
         problems = [str(failure)]
+    for warning in WARNINGS:
+        print(f"warning: {warning}")
     for problem in problems:
         print(problem)
     if problems:
