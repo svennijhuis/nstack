@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, before, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "scope-change.mjs");
+const FIXED_IDENTITY = { GIT_AUTHOR_NAME: "test", GIT_AUTHOR_EMAIL: "test@localhost", GIT_COMMITTER_NAME: "test", GIT_COMMITTER_EMAIL: "test@localhost" };
+
+class FixtureRepo {
+  constructor() {
+    this.directory = mkdtempSync(join(tmpdir(), "scope-change-test-"));
+    this.git("init", "-q", "-b", "main");
+  }
+
+  git(...args) {
+    return execFileSync("git", ["-c", "core.quotePath=false", ...args], { cwd: this.directory, encoding: "utf8", env: { ...process.env, ...FIXED_IDENTITY } });
+  }
+
+  write(path, content) {
+    mkdirSync(dirname(join(this.directory, path)), { recursive: true });
+    writeFileSync(join(this.directory, path), content);
+  }
+
+  commit(message) {
+    this.git("add", "-A");
+    this.git("commit", "-q", "-m", message);
+  }
+
+  scope(...args) {
+    return runScript(["change", "--repo", this.directory, ...args]);
+  }
+
+  remove() {
+    rmSync(this.directory, { recursive: true, force: true });
+  }
+}
+
+function runScript(args) {
+  const outFile = join(mkdtempSync(join(tmpdir(), "scope-change-out-")), "out.json");
+  try {
+    execFileSync("node", [SCRIPT, ...args, "--out", outFile], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    return { status: 0, document: JSON.parse(execFileSync("cat", [outFile], { encoding: "utf8" })) };
+  } catch (error) {
+    return { status: error.status, stderr: String(error.stderr) };
+  }
+}
+
+function functionLines(name, bodyLines) {
+  return [`function ${name}(input) {`, ...bodyLines.map((line) => `  ${line}`), "}"].join("\n");
+}
+
+function linesCoveredByParts(document) {
+  const covered = new Map();
+  for (const entry of document.coverage) {
+    for (const side of ["old", "new"]) {
+      if (!entry[side]) continue;
+      for (let line = entry[side][0]; line <= entry[side][1]; line += 1) {
+        const key = `${entry.file}:${side}:${line}`;
+        assert.ok(!covered.has(key), `line ${key} is in two parts`);
+        covered.set(key, entry.part);
+      }
+    }
+  }
+  return covered;
+}
+
+function changedLinesOf(repo, from, to, file) {
+  const path = file.path;
+  const diff = repo.git("diff", "-M", "-U0", from, to, "--", ...new Set([file.oldPath, file.path]));
+  const lines = [];
+  let oldLine = 0;
+  let newLine = 0;
+  for (const text of diff.split("\n")) {
+    const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
+    if (header) {
+      oldLine = Number(header[1]);
+      newLine = Number(header[2]);
+    } else if (text.startsWith("-") && !text.startsWith("---")) {
+      lines.push(`${path}:old:${oldLine}`);
+      oldLine += 1;
+    } else if (text.startsWith("+") && !text.startsWith("+++")) {
+      lines.push(`${path}:new:${newLine}`);
+      newLine += 1;
+    }
+  }
+  return lines;
+}
+
+describe("scope-change change", () => {
+  const repo = new FixtureRepo();
+
+  before(() => {
+    for (let index = 1; index <= 60; index += 1) repo.write(`src/feature${index % 6}/file${index}.js`, `${functionLines(`work${index}`, ["return input;"])}\n`);
+    repo.write("src/core/total.js", `${functionLines("computeTotal", ["return input * 2;"])}\n`);
+    repo.write("src/billing/charge.js", "import { computeTotal } from '../core/total.js';\nexport const charge = (order) => computeTotal(order);\n");
+    repo.write("src/orders/place.js", "import { computeTotal } from '../core/total.js';\nexport const place = (order) => computeTotal(order) + 1;\n");
+    repo.write("src/big/huge.js", `${functionLines("huge", Array.from({ length: 3000 }, (_, line) => `const value${line} = input + ${line};`))}\n`);
+    repo.write("src/old-name.js", `${functionLines("renamed", ["return 1;"])}\n`);
+    repo.write("src/café/menu.js", `${functionLines("menu", ["return 'soup';"])}\n`);
+    repo.write("package-lock.json", "{}\n");
+    repo.commit("base");
+    repo.git("checkout", "-q", "-b", "change");
+    for (let index = 1; index <= 60; index += 1) repo.write(`src/feature${index % 6}/file${index}.js`, `${functionLines(`work${index}`, ["return input + 1;"])}\n`);
+    repo.write("src/core/total.js", `${functionLines("computeTotal", ["return input * 3;"])}\n`);
+    repo.write("src/big/huge.js", `${functionLines("huge", Array.from({ length: 3000 }, (_, line) => `const value${line} = input - ${line};`))}\n`);
+    repo.git("mv", "src/old-name.js", "src/new-name.js");
+    repo.write("src/new-name.js", `${functionLines("renamed", ["return 2;"])}\n`);
+    repo.write("src/café/menu.js", `${functionLines("menu", ["return 'stew';"])}\n`);
+    repo.write("dist/bundle.min.js", "var a=1;\n");
+    repo.write("src/generated/api.js", "// @generated by a tool\nexport const api = 1;\n");
+    repo.write("package-lock.json", "{\"lockfileVersion\": 3}\n");
+    repo.commit("change");
+  });
+
+  after(() => repo.remove());
+
+  it("reviews all 60 small files, none dropped", () => {
+    const { document } = repo.scope("--base", "main", "--part-bytes", "20000");
+    const reviewed = document.files.filter((file) => !file.leftOut).map((file) => file.path);
+    for (let index = 1; index <= 60; index += 1) assert.ok(reviewed.includes(`src/feature${index % 6}/file${index}.js`));
+    assert.equal(document.totals.linesInParts, document.totals.changedLines);
+  });
+
+  it("puts every changed line of every reviewed file in exactly one part", () => {
+    const { document } = repo.scope("--base", "main", "--part-bytes", "20000");
+    const covered = linesCoveredByParts(document);
+    for (const file of document.files.filter((entry) => !entry.leftOut)) {
+      for (const key of changedLinesOf(repo, "main", "change", file)) assert.ok(covered.has(key), `${key} is in no part`);
+    }
+  });
+
+  it("names the lockfile, the minified bundle, and the generated file, and leaves only those out", () => {
+    const { document } = repo.scope("--base", "main");
+    const leftOut = Object.fromEntries(document.files.filter((file) => file.leftOut).map((file) => [file.path, file.leftOut]));
+    assert.deepEqual(leftOut, { "dist/bundle.min.js": "generated", "package-lock.json": "lockfile", "src/generated/api.js": "generated" });
+  });
+
+  it("keeps the renamed file and the non-ASCII path readable", () => {
+    const { document } = repo.scope("--base", "main");
+    const renamed = document.files.find((file) => file.path === "src/new-name.js");
+    assert.equal(renamed.status, "renamed");
+    assert.equal(renamed.oldPath, "src/old-name.js");
+    assert.ok(document.files.some((file) => file.path === "src/café/menu.js"));
+  });
+
+  it("gives the changed function its callers from two other modules", () => {
+    const { document } = repo.scope("--base", "main");
+    const part = document.parts.find((candidate) => candidate.units.some((unit) => unit.file === "src/core/total.js"));
+    const callers = part.context.relations.filter((entry) => entry.kind === "caller" && entry.name === "computeTotal").flatMap((entry) => entry.hits.map((hit) => hit.file));
+    assert.ok(callers.includes("src/billing/charge.js"));
+    assert.ok(callers.includes("src/orders/place.js"));
+  });
+
+  it("splits a 3000-line function into line ranges, each with the function signature and its borders", () => {
+    const { document } = repo.scope("--base", "main", "--part-bytes", "20000");
+    const hugeParts = document.parts.filter((part) => part.units.some((unit) => unit.file === "src/big/huge.js"));
+    assert.ok(hugeParts.length > 1);
+    for (const part of hugeParts) {
+      assert.ok(part.units.every((unit) => unit.chunk !== null));
+      assert.ok(part.context.functions.some((span) => span.file === "src/big/huge.js" && span.firstLine.startsWith("function huge")));
+      assert.ok(part.context.borders.some((border) => border.file === "src/big/huge.js" && border.readOnly));
+    }
+  });
+
+  it("lets every part read the lines across its borders, so a bug over a border is seen", () => {
+    const { document } = repo.scope("--base", "main", "--part-bytes", "20000");
+    const chunks = document.parts.flatMap((part) => part.units.filter((unit) => unit.file === "src/big/huge.js").map((unit) => ({ unit, part })));
+    for (const { unit, part } of chunks) {
+      const range = unit.new || unit.old;
+      const border = part.context.borders.find((entry) => entry.file === unit.file);
+      assert.ok(border.start < range[0] || range[0] === 1);
+      assert.ok(border.end > range[1]);
+    }
+  });
+
+  it("gives auditor D the state hints and auditor F one pass per touched module", () => {
+    const { document } = repo.scope("--base", "main");
+    assert.ok(Array.isArray(document.auditors.D.stateHints));
+    const modules = document.auditors.F.passes.map((pass) => pass.module);
+    assert.ok(modules.includes("src/core"));
+    assert.ok(modules.includes("src/big"));
+  });
+
+  it("refuses a ref that starts with a dash", () => {
+    const result = repo.scope("--base", "--output=/tmp/x");
+    assert.equal(result.status, 2);
+  });
+
+  it("exits 10 when nothing changed", () => {
+    const result = runScript(["change", "--repo", repo.directory, "--base", "change", "--head", "change"]);
+    assert.equal(result.status, 10);
+  });
+});
+
+describe("scope-change commits", () => {
+  const repo = new FixtureRepo();
+
+  before(() => {
+    repo.write("src/a.js", `${functionLines("alpha", Array.from({ length: 400 }, (_, line) => `const a${line} = ${line};`))}\n`);
+    repo.write("src/b.js", `${functionLines("beta", ["return 1;"])}\n`);
+    repo.write("src/gone.js", "export const gone = 1;\n");
+    repo.commit("base");
+    repo.git("checkout", "-q", "-b", "change");
+    repo.write("src/a.js", `${functionLines("alpha", Array.from({ length: 400 }, (_, line) => `const a${line} = ${line} + 1;`))}\n`);
+    repo.write("src/b.js", `${functionLines("beta", ["return 2;"])}\n`);
+    repo.write("src/new.js", "export const fresh = 1;\n");
+    repo.git("rm", "-q", "src/gone.js");
+    repo.commit("change");
+  });
+
+  after(() => repo.remove());
+
+  it("chains one commit per part, and the last one has the same tree as the head", () => {
+    const scopeFile = join(mkdtempSync(join(tmpdir(), "scope-change-scope-")), "scope.json");
+    execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "8000", "--out", scopeFile]);
+    const { document } = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]);
+    assert.ok(document.commits.length > 1);
+    const last = document.commits[document.commits.length - 1].head;
+    assert.equal(repo.git("rev-parse", `${last}^{tree}`), repo.git("rev-parse", "change^{tree}"));
+  });
+
+  it("gives each part commit exactly the changed lines of that part", () => {
+    const scopeFile = join(mkdtempSync(join(tmpdir(), "scope-change-scope-")), "scope.json");
+    execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "8000", "--out", scopeFile]);
+    const scope = JSON.parse(execFileSync("cat", [scopeFile], { encoding: "utf8" }));
+    const { document } = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]);
+    for (const commit of document.commits) {
+      const part = scope.parts.find((candidate) => candidate.id === commit.part);
+      const expected = part.units.reduce((total, unit) => total + unit.changedLines, 0);
+      const numstat = repo.git("diff", "--numstat", commit.base, commit.head).trim().split("\n").filter(Boolean);
+      const actual = numstat.reduce((total, line) => total + Number(line.split("\t")[0]) + Number(line.split("\t")[1]), 0);
+      assert.equal(actual, expected, `part ${commit.part}`);
+    }
+  });
+});
