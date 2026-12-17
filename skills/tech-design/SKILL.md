@@ -1,6 +1,7 @@
 ---
 name: tech-design
 description: Use when the user wants to write, continue, review, or finish a technical design or design doc for a feature, API, integration, or data change.
+compatibility: Uses Node.js 18 or newer for checks 1 to 6 of the ready gate (scripts/ready-check.mjs); without it, the agent walks those checks itself.
 ---
 
 A technical design developers can build is too big for one session, and most of what it needs is not known yet. This skill charts that design as a shared map at `docs/design/<yyyy-mm-dd>-<name>/`, finds every gap, claims one gap per session, and closes any other `open` or `waiting-on-input` gap whose outcome that answer states in full, until a developer or an agent can build from the design without guessing.

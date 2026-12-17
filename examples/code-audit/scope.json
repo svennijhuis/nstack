@@ -1,0 +1,835 @@
+{
+  "version": 1,
+  "repo": ".",
+  "base": {
+    "ref": "c2efe60~1",
+    "sha": "7eee5327c0d3d8f50f710863a749eca834ad819d"
+  },
+  "from": "7eee5327c0d3d8f50f710863a749eca834ad819d",
+  "head": {
+    "ref": "c2efe60",
+    "sha": "c2efe60dc3caa227b9fe5f5d891eb56351a0b8df"
+  },
+  "worktree": false,
+  "pathspec": [],
+  "partBytes": 12000,
+  "files": [
+    {
+      "path": "skills/setup-nstack-skills/SKILL.md",
+      "oldPath": "skills/setup-nstack-skills/SKILL.md",
+      "status": "modified",
+      "added": 13,
+      "deleted": 5,
+      "module": "skills/setup-nstack-skills"
+    },
+    {
+      "path": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+      "oldPath": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+      "status": "added",
+      "added": 193,
+      "deleted": 0,
+      "module": "skills/setup-nstack-skills/scripts"
+    },
+    {
+      "path": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+      "oldPath": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+      "status": "added",
+      "added": 85,
+      "deleted": 0,
+      "module": "skills/setup-nstack-skills/scripts/test"
+    }
+  ],
+  "totals": {
+    "changedFiles": 3,
+    "reviewedFiles": 3,
+    "leftOutFiles": 0,
+    "changedLines": 296,
+    "linesInParts": 296,
+    "leftOutLines": 0,
+    "parts": 4
+  },
+  "parts": [
+    {
+      "id": "p1",
+      "units": [
+        {
+          "id": "skills/setup-nstack-skills/SKILL.md#h1",
+          "file": "skills/setup-nstack-skills/SKILL.md",
+          "hunk": 0,
+          "chunk": null,
+          "old": null,
+          "new": [
+            4,
+            4
+          ],
+          "changedLines": 1
+        },
+        {
+          "id": "skills/setup-nstack-skills/SKILL.md#h2",
+          "file": "skills/setup-nstack-skills/SKILL.md",
+          "hunk": 1,
+          "chunk": null,
+          "old": [
+            22,
+            24
+          ],
+          "new": [
+            23,
+            31
+          ],
+          "changedLines": 12
+        },
+        {
+          "id": "skills/setup-nstack-skills/SKILL.md#h3",
+          "file": "skills/setup-nstack-skills/SKILL.md",
+          "hunk": 2,
+          "chunk": null,
+          "old": null,
+          "new": [
+            38,
+            38
+          ],
+          "changedLines": 1
+        },
+        {
+          "id": "skills/setup-nstack-skills/SKILL.md#h4",
+          "file": "skills/setup-nstack-skills/SKILL.md",
+          "hunk": 3,
+          "chunk": null,
+          "old": [
+            32,
+            32
+          ],
+          "new": [
+            40,
+            40
+          ],
+          "changedLines": 2
+        },
+        {
+          "id": "skills/setup-nstack-skills/SKILL.md#h5",
+          "file": "skills/setup-nstack-skills/SKILL.md",
+          "hunk": 4,
+          "chunk": null,
+          "old": [
+            46,
+            46
+          ],
+          "new": [
+            54,
+            54
+          ],
+          "changedLines": 2
+        }
+      ],
+      "alsoReviews": [],
+      "context": {
+        "functions": [
+          {
+            "file": "skills/setup-nstack-skills/SKILL.md",
+            "side": "new",
+            "start": 1,
+            "end": 57,
+            "firstLine": "---",
+            "whole": true
+          }
+        ],
+        "borders": [],
+        "relations": [],
+        "imports": [
+          {
+            "file": "skills/setup-nstack-skills/SKILL.md",
+            "lines": []
+          }
+        ]
+      },
+      "bytes": 11818
+    },
+    {
+      "id": "p2",
+      "units": [
+        {
+          "id": "skills/setup-nstack-skills/scripts/check-installed.mjs#h1",
+          "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+          "hunk": 0,
+          "chunk": null,
+          "old": null,
+          "new": [
+            1,
+            193
+          ],
+          "changedLines": 193
+        }
+      ],
+      "alsoReviews": [],
+      "context": {
+        "functions": [
+          {
+            "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+            "side": "new",
+            "start": 1,
+            "end": 193,
+            "firstLine": "#!/usr/bin/env node",
+            "whole": false
+          }
+        ],
+        "borders": [],
+        "relations": [],
+        "imports": [
+          {
+            "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+            "lines": [
+              {
+                "line": 2,
+                "text": "import { execFileSync, spawnSync } from \"node:child_process\";"
+              },
+              {
+                "line": 3,
+                "text": "import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from \"node:fs\";"
+              },
+              {
+                "line": 4,
+                "text": "import { homedir, tmpdir } from \"node:os\";"
+              },
+              {
+                "line": 5,
+                "text": "import { dirname, join, relative } from \"node:path\";"
+              },
+              {
+                "line": 6,
+                "text": "import { fileURLToPath } from \"node:url\";"
+              }
+            ]
+          }
+        ]
+      },
+      "bytes": 11364
+    },
+    {
+      "id": "p3",
+      "units": [
+        {
+          "id": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs#h1",
+          "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+          "hunk": 0,
+          "chunk": null,
+          "old": null,
+          "new": [
+            1,
+            85
+          ],
+          "changedLines": 85
+        }
+      ],
+      "alsoReviews": [],
+      "context": {
+        "functions": [
+          {
+            "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+            "side": "new",
+            "start": 1,
+            "end": 85,
+            "firstLine": "import assert from \"node:assert/strict\";",
+            "whole": true
+          }
+        ],
+        "borders": [],
+        "relations": [],
+        "imports": [
+          {
+            "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+            "lines": [
+              {
+                "line": 1,
+                "text": "import assert from \"node:assert/strict\";"
+              },
+              {
+                "line": 2,
+                "text": "import { execFileSync } from \"node:child_process\";"
+              },
+              {
+                "line": 3,
+                "text": "import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";"
+              },
+              {
+                "line": 4,
+                "text": "import { tmpdir } from \"node:os\";"
+              },
+              {
+                "line": 5,
+                "text": "import { dirname, join } from \"node:path\";"
+              },
+              {
+                "line": 6,
+                "text": "import { after, before, describe, it } from \"node:test\";"
+              },
+              {
+                "line": 7,
+                "text": "import { fileURLToPath } from \"node:url\";"
+              }
+            ]
+          }
+        ]
+      },
+      "bytes": 9347
+    },
+    {
+      "id": "p4",
+      "units": [],
+      "alsoReviews": [
+        "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs#h1"
+      ],
+      "context": {
+        "functions": [
+          {
+            "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+            "side": "new",
+            "start": 1,
+            "end": 85,
+            "firstLine": "import assert from \"node:assert/strict\";",
+            "whole": true
+          }
+        ],
+        "borders": [],
+        "relations": [
+          {
+            "kind": "caller",
+            "name": "check",
+            "hits": [
+              {
+                "file": "skills/code-audit/scripts/test/gate.test.mjs",
+                "line": 29,
+                "text": "  return { id, where: { file: \"src/total.js\", line: 2 }, what: \"returns the wrong total\", check: \"principle-functions rule 1\", scenario: \"computeTotal(2) returns 6\", importance, visual: null, state_flow: null, ...extra };"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 10,
+                "text": "const SCRIPT = join(HERE, \"..\", \"ready-check.mjs\");"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 21,
+                "text": "describe(\"ready-check\", () => {"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 25,
+                "text": "    folder = join(mkdtempSync(join(tmpdir(), \"ready-check-\")), \"design\");"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 42,
+                "text": "  it(\"fails check 1 on a missing folder and a gap with a bad status\", () => {"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 51,
+                "text": "  it(\"fails check 2 when a state field has no value\", () => {"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 56,
+                "text": "  it(\"fails check 3 on sections out of order\", () => {"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 66,
+                "text": "  it(\"fails check 4 on n/a without a reason, and on n/a where the size forbids it\", () => {"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 74,
+                "text": "  it(\"fails check 4 on a blank section\", () => {"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 79,
+                "text": "  it(\"fails check 5 over the line budget\", () => {"
+              },
+              {
+                "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+                "line": 84,
+                "text": "  it(\"fails check 6 on an open gap\", () => {"
+              }
+            ],
+            "bytes": 1497,
+            "slice": 2
+          },
+          {
+            "kind": "caller",
+            "name": "git",
+            "hits": [
+              {
+                "file": "skills/code-audit/scripts/test/gate.test.mjs",
+                "line": 13,
+                "text": "  return execFileSync(\"git\", args, { cwd: directory, encoding: \"utf8\", env: { ...process.env, ...IDENTITY } });"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/gate.test.mjs",
+                "line": 39,
+                "text": "    git(repo, \"init\", \"-q\", \"-b\", \"main\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/gate.test.mjs",
+                "line": 42,
+                "text": "    git(repo, \"add\", \"-A\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/gate.test.mjs",
+                "line": 43,
+                "text": "    git(repo, \"commit\", \"-q\", \"-m\", \"base\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/gate.test.mjs",
+                "line": 44,
+                "text": "    git(repo, \"checkout\", \"-q\", \"-b\", \"change\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/gate.test.mjs",
+                "line": 46,
+                "text": "    git(repo, \"commit\", \"-q\", \"-am\", \"change\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 15,
+                "text": "    this.git(\"init\", \"-q\", \"-b\", \"main\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 18,
+                "text": "  git(...args) {"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 19,
+                "text": "    return execFileSync(\"git\", [\"-c\", \"core.quotePath=false\", ...args], { cwd: this.directory, encoding: \"utf8\", env: { ...process.env, ...FIXED_IDENTITY } });"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 28,
+                "text": "    this.git(\"add\", \"-A\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 29,
+                "text": "    this.git(\"commit\", \"-q\", \"-m\", message);"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 72,
+                "text": "  const diff = repo.git(\"diff\", \"-M\", \"-U0\", from, to, \"--\", ...new Set([file.oldPath, file.path]));"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 105,
+                "text": "    repo.git(\"checkout\", \"-q\", \"-b\", \"change\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 109,
+                "text": "    repo.git(\"mv\", \"src/old-name.js\", \"src/new-name.js\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 206,
+                "text": "    repo.git(\"checkout\", \"-q\", \"-b\", \"change\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 210,
+                "text": "    repo.git(\"rm\", \"-q\", \"src/gone.js\");"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 222,
+                "text": "    assert.equal(repo.git(\"rev-parse\", `${last}^{tree}`), repo.git(\"rev-parse\", \"change^{tree}\"));"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 233,
+                "text": "      const numstat = repo.git(\"diff\", \"--numstat\", commit.base, commit.head).trim().split(\"\\n\").filter(Boolean);"
+              },
+              {
+                "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+                "line": 245,
+                "text": "      const diff = repo.git(\"diff\", \"-U0\", commit.base, commit.head);"
+              }
+            ],
+            "bytes": 2344,
+            "slice": 2
+          }
+        ],
+        "imports": [
+          {
+            "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+            "lines": [
+              {
+                "line": 1,
+                "text": "import assert from \"node:assert/strict\";"
+              },
+              {
+                "line": 2,
+                "text": "import { execFileSync } from \"node:child_process\";"
+              },
+              {
+                "line": 3,
+                "text": "import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";"
+              },
+              {
+                "line": 4,
+                "text": "import { tmpdir } from \"node:os\";"
+              },
+              {
+                "line": 5,
+                "text": "import { dirname, join } from \"node:path\";"
+              },
+              {
+                "line": 6,
+                "text": "import { after, before, describe, it } from \"node:test\";"
+              },
+              {
+                "line": 7,
+                "text": "import { fileURLToPath } from \"node:url\";"
+              }
+            ]
+          }
+        ]
+      },
+      "bytes": 8045
+    }
+  ],
+  "coverage": [
+    {
+      "unit": "skills/setup-nstack-skills/SKILL.md#h1",
+      "file": "skills/setup-nstack-skills/SKILL.md",
+      "old": null,
+      "new": [
+        4,
+        4
+      ],
+      "lines": 1,
+      "part": "p1"
+    },
+    {
+      "unit": "skills/setup-nstack-skills/SKILL.md#h2",
+      "file": "skills/setup-nstack-skills/SKILL.md",
+      "old": [
+        22,
+        24
+      ],
+      "new": [
+        23,
+        31
+      ],
+      "lines": 12,
+      "part": "p1"
+    },
+    {
+      "unit": "skills/setup-nstack-skills/SKILL.md#h3",
+      "file": "skills/setup-nstack-skills/SKILL.md",
+      "old": null,
+      "new": [
+        38,
+        38
+      ],
+      "lines": 1,
+      "part": "p1"
+    },
+    {
+      "unit": "skills/setup-nstack-skills/SKILL.md#h4",
+      "file": "skills/setup-nstack-skills/SKILL.md",
+      "old": [
+        32,
+        32
+      ],
+      "new": [
+        40,
+        40
+      ],
+      "lines": 2,
+      "part": "p1"
+    },
+    {
+      "unit": "skills/setup-nstack-skills/SKILL.md#h5",
+      "file": "skills/setup-nstack-skills/SKILL.md",
+      "old": [
+        46,
+        46
+      ],
+      "new": [
+        54,
+        54
+      ],
+      "lines": 2,
+      "part": "p1"
+    },
+    {
+      "unit": "skills/setup-nstack-skills/scripts/check-installed.mjs#h1",
+      "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+      "old": null,
+      "new": [
+        1,
+        193
+      ],
+      "lines": 193,
+      "part": "p2"
+    },
+    {
+      "unit": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs#h1",
+      "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+      "old": null,
+      "new": [
+        1,
+        85
+      ],
+      "lines": 85,
+      "part": "p3"
+    }
+  ],
+  "auditors": {
+    "A": {
+      "parts": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ]
+    },
+    "B": {
+      "parts": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ]
+    },
+    "C": {
+      "parts": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ]
+    },
+    "E": {
+      "parts": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ]
+    },
+    "D": {
+      "runner": "one runner per stored resource; the survey lists the resources",
+      "stateHints": []
+    },
+    "F": {
+      "passes": [
+        {
+          "id": "m1",
+          "module": "skills/setup-nstack-skills",
+          "files": [
+            "skills/setup-nstack-skills/SKILL.md",
+            "skills/setup-nstack-skills/external-skills.md"
+          ],
+          "interface": [],
+          "dependencies": [],
+          "dependents": [],
+          "wholeModule": true
+        },
+        {
+          "id": "m2",
+          "module": "skills/setup-nstack-skills/scripts",
+          "files": [
+            "skills/setup-nstack-skills/scripts/check-installed.mjs"
+          ],
+          "interface": [
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 24,
+              "text": "class UsageError extends Error {}"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 26,
+              "text": "function main(argv) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 43,
+              "text": "function parseOptions(args) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 56,
+              "text": "function setOption(options, flag, value) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 63,
+              "text": "function readRows(listPath) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 72,
+              "text": "function cellsOf(text) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 76,
+              "text": "function rowOf(cells, line, listPath) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 84,
+              "text": "function stateOf(row, options) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 101,
+              "text": "function pinnedFolder(row, sourceBase) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 107,
+              "text": "function fetchFolder(url, commit, folder) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 118,
+              "text": "function cleanFetches() {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 123,
+              "text": "function differingFiles(expectedFolder, actualFolder) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 135,
+              "text": "function filesUnder(folder) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 148,
+              "text": "function printStates(states, asJson) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 169,
+              "text": "function majorVersion(text) {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 174,
+              "text": "function reportPrerequisites() {"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 187,
+              "text": "function versionOf({ version: [command, args] }) {"
+            }
+          ],
+          "dependencies": [
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 2,
+              "text": "import { execFileSync, spawnSync } from \"node:child_process\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 3,
+              "text": "import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from \"node:fs\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 4,
+              "text": "import { homedir, tmpdir } from \"node:os\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 5,
+              "text": "import { dirname, join, relative } from \"node:path\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/check-installed.mjs",
+              "line": 6,
+              "text": "import { fileURLToPath } from \"node:url\";"
+            }
+          ],
+          "dependents": [],
+          "wholeModule": true
+        },
+        {
+          "id": "m3",
+          "module": "skills/setup-nstack-skills/scripts/test",
+          "files": [
+            "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs"
+          ],
+          "interface": [
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 12,
+              "text": "function check(args) {"
+            }
+          ],
+          "dependencies": [
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 1,
+              "text": "import assert from \"node:assert/strict\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 2,
+              "text": "import { execFileSync } from \"node:child_process\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 3,
+              "text": "import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 4,
+              "text": "import { tmpdir } from \"node:os\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 5,
+              "text": "import { dirname, join } from \"node:path\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 6,
+              "text": "import { after, before, describe, it } from \"node:test\";"
+            },
+            {
+              "file": "skills/setup-nstack-skills/scripts/test/check-installed.test.mjs",
+              "line": 7,
+              "text": "import { fileURLToPath } from \"node:url\";"
+            }
+          ],
+          "dependents": [
+            {
+              "file": "skills/code-audit/scripts/test/gate.test.mjs",
+              "line": 6,
+              "text": "import { after, before, beforeEach, describe, it } from \"node:test\";"
+            },
+            {
+              "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
+              "line": 6,
+              "text": "import { after, before, describe, it } from \"node:test\";"
+            },
+            {
+              "file": "skills/tech-design/scripts/test/ready-check.test.mjs",
+              "line": 6,
+              "text": "import { afterEach, beforeEach, describe, it } from \"node:test\";"
+            }
+          ],
+          "wholeModule": true
+        }
+      ]
+    }
+  }
+}

@@ -4,7 +4,15 @@
 
 ## How to run the gate
 
-Walk every check below, in order. Print one line per check: `pass` or `fail`, and for a fail the file, the line, and what is wrong. Run all checks even after a fail, so the human sees the whole list once.
+Checks 1 to 6 are decided by a script. Run it from the skill folder, with the design folder:
+
+```sh
+node scripts/ready-check.mjs docs/design/<yyyy-mm-dd>-<name>
+```
+
+Print its lines as they are. Exit `2`: the folder does not exist; say so and stop. No Node.js: walk checks 1 to 6 yourself, and say so once.
+
+Then walk checks 7 to 29, in order. Print one line per check: `pass` or `fail`, and for a fail the file, the line, and what is wrong. Run all checks even after a fail, so the human sees the whole list once.
 
 A check with nothing to check is a fail, not a pass. No requirements, no acceptance criteria, or a required diagram that is not drawn fails every check that reads them. Write `fail: nothing to check`. A section marked `n/a: <reason>` where the size allows it is not nothing to check.
 
@@ -14,7 +22,7 @@ On a strict ready, any fail stops ready and leaves the status unchanged. `ready 
 
 ### Structure
 
-1. The folder holds every entry in [structure.md](structure.md).
+1. The folder holds every entry in [structure.md](structure.md). `gaps.md` has the columns of structure.md in order, ids `G-001` and up used once, a type and a status from its lists, and `waiting on`, `asked`, and `due` filled only on a `waiting-on-input` row.
 2. The `design.md` header and `state.md` have every field, in order, with a value.
 3. All 15 sections are present, in order, with the exact headings.
 4. No section is blank. Every `n/a` has a reason. No `n/a` sits in a section the size forbids, see [sizes.md](sizes.md).
