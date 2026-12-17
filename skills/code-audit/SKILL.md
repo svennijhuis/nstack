@@ -15,6 +15,8 @@ You are the orchestrator. You scope the change once, start one lane per group of
 
 **One finding per problem.** Each finding follows [Finding](#finding). Merge duplicates by [Merge](#merge).
 
+**Never drop a finding.** Every finding a lane returns is in the report, as its own row or inside one merged row. Never leave one out, lower its importance, or judge it wrong yourself. You think a finding is wrong: keep it, and add your doubt to it.
+
 ## Steps
 
 1. **Scope.** The change is what the person names: a pull request (read it with `gh`), a branch, a commit range, or a path. Named nothing: the current branch against its merge base with the default branch, plus uncommitted work. No changed file: say so and stop.
@@ -58,13 +60,14 @@ A lane returns a list. Each finding has:
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |
 
-- **Check:** the lane and the check that found it.
+- **Id:** the lane letter and a number, such as `A-3`. A part of a split lane adds its part number: `A2-3`.
+- **Check:** the check that found it, such as `principle-naming` rule 5.
 
 The lane ends its list with its own Not tested lines: each gate, rule, or file it could not check, with the reason.
 
 ## Merge
 
-Two findings are one when they name the same file, their places overlap, and the root problem is the same. Keep the highest importance, keep every scenario that differs, and list every check that found it. The same place with a different problem stays two findings.
+Two findings are one when they name the same file, their places overlap, and the root problem is the same. Keep the highest importance, keep every scenario that differs, and list every id and check it holds. The same place with a different problem stays two findings.
 
 A merged finding that holds a lane D finding keeps its pointer to the [State flow](#report) chapter: the resource, the path number, and the boxes.
 
@@ -72,6 +75,13 @@ A merged finding that holds a lane D finding keeps its pointer to the [State flo
 
 One line on the change and the lanes that ran, then three chapters:
 
-1. **Findings.** `high` first, then `medium`, `low`, `question`.
+1. **Findings.** First a table, `high` first, then `medium`, `low`, `question`:
+
+   | # | Importance | Where | What | Found by |
+   | --- | --- | --- | --- | --- |
+
+   **Found by** lists every finding the row holds: its id, its check, and the runner that returned it (`session <name>`, `subagent <name>`, or `inline`). Under the table, one part per row with its why, scenario, and visual.
+
+   Then the count: findings the lanes returned, and rows. Every id appears in Found by exactly once.
 2. **State flow.** Only when lane D ran. One part per resource, with its name and the chart lane D returned, as it came back.
 3. **Things we did not test.** Every closed gate, every lane's Not tested lines, and every lane that failed, each with its reason. None: write `none`.

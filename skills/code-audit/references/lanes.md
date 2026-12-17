@@ -42,7 +42,7 @@ Follow `check-state-flow` for each resource whose stored state the change writes
 
 ## E Security
 
-Follow `security-diff-review` on the change, with the base from the brief. Its report already has the Finding fields and importance: return its findings as they are, without the path of its temp folder, which names open defects. Its Things we did not test lines go under Not tested. The skill is missing: the lane goes under Not tested, with `setup-nstack-skills`.
+Follow `security-diff-review` on the change, with the base from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id, without the path of its temp folder, which names open defects. Its Things we did not test lines go under Not tested. The skill is missing: the lane goes under Not tested, with `setup-nstack-skills`.
 
 ## F Architecture
 
