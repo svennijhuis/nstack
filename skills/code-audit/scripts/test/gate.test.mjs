@@ -26,7 +26,7 @@ function emptyResult(auditor, part, extra = {}) {
 }
 
 function finding(id, importance, extra = {}) {
-  return { id, where: { file: "src/total.js", line: 2 }, what: "returns the wrong total", check: "principle-functions rule 1", scenario: "computeTotal(2) returns 6", importance, visual: null, state_flow: null, ...extra };
+  return { id, where: { file: "src/total.js", line: 2 }, what: "returns the wrong total", why: "callers pay three times the price", check: "principle-functions rule 1", scenario: "computeTotal(2) returns 6", importance, visual: null, state_flow: null, ...extra };
 }
 
 describe("gate", () => {
@@ -39,6 +39,7 @@ describe("gate", () => {
     git(repo, "init", "-q", "-b", "main");
     mkdirSync(join(repo, "src"));
     writeFileSync(join(repo, "src/total.js"), "function computeTotal(input) {\n  return input * 2;\n}\n");
+    writeFileSync(join(repo, "src/other.js"), "export const other = 1;\n");
     git(repo, "add", "-A");
     git(repo, "commit", "-q", "-m", "base");
     git(repo, "checkout", "-q", "-b", "change");
@@ -94,7 +95,7 @@ describe("gate", () => {
   it("fails on an auditor D finding with a Visual and no State flow", () => {
     writeResult(emptyResult("D", "survey", { resources: [{ id: "r1", name: "order" }] }));
     writeResult(emptyResult("D", "r1", { findings: [finding("D-1", "question", { visual: "flowchart TD" })] }));
-    assert.match(checkResults().output, /auditor D finding has State flow and no Visual/);
+    assert.match(checkResults().output, /auditor D finding has a State flow \{ resource, path, boxes \} and no Visual/);
   });
 
   it("fails when a resource from the survey has no result", () => {
@@ -120,5 +121,67 @@ describe("gate", () => {
     writeFileSync(reportFile, JSON.stringify({ rows: [{ importance: "low", ids: ["A-1", "C-1"] }] }));
     const { status, output } = gate(["report", "--repo", repo, "--scope", scopeFile, "--results", results, "--report", reportFile]);
     assert.equal(status, 0, output);
+  });
+
+  function checkReport(report) {
+    const reportFile = join(results, "report.json");
+    writeFileSync(reportFile, JSON.stringify(report));
+    return gate(["report", "--scope", scopeFile, "--results", results, "--report", reportFile]);
+  }
+
+  it("takes --repo from the scope file when it is not given", () => {
+    const { status, output } = gate(["results", "--scope", scopeFile, "--results", results]);
+    assert.equal(status, 0, output);
+  });
+
+  it("accepts a runner that failed twice when the report lists it under not_checked_runners", () => {
+    rmSync(join(results, "B-p1.json"));
+    assert.match(checkReport({ rows: [] }).output, /B-p1: no result/);
+    const { status, output } = checkReport({ rows: [], not_checked_runners: [{ runner: "B-p1", reason: "failed twice" }] });
+    assert.equal(status, 0, output);
+  });
+
+  it("fails a finding on a file outside the change and its context", () => {
+    writeResult(emptyResult("A", "p1", { findings: [finding("A-1", "low", { where: { file: "src/other.js", line: 1 } })] }));
+    assert.match(checkResults().output, /src\/other\.js is not a changed file or in this runner's context/);
+  });
+
+  it("fails a path that starts with ./ and a line range that runs backwards", () => {
+    writeResult(emptyResult("A", "p1", { findings: [finding("A-1", "low", { where: { file: "./src/total.js", line: 2 } }), finding("A-2", "low", { where: { file: "src/total.js", line: 3, end_line: 2 } })] }));
+    const { output } = checkResults();
+    assert.match(output, /A-1: Where file \.\/src\/total\.js is not relative to the repo root/);
+    assert.match(output, /A-2: end_line 2 is before line 3/);
+  });
+
+  it("fails a finding without why and a null finding, without crashing", () => {
+    writeResult(emptyResult("A", "p1", { findings: [null, finding("A-1", "low", { why: "" })] }));
+    const { status, output } = checkResults();
+    assert.equal(status, 1);
+    assert.match(output, /not an object/);
+    assert.match(output, /A-1: no why/);
+  });
+
+  it("fails a survey that returns findings, a bad resource and a bad State flow", () => {
+    writeResult(emptyResult("D", "survey", { resources: [{ id: "survey", name: "x" }, { id: "r1", name: "order" }], findings: [finding("D-1", "low")] }));
+    writeResult(emptyResult("D", "r1", { findings: [finding("D-1", "low", { state_flow: { resource: "order", path: "x", boxes: [] } })] }));
+    const { output } = checkResults();
+    assert.match(output, /the survey returns no findings/);
+    assert.match(output, /resource \{"id":"survey","name":"x"\} needs an id r1 and up/);
+    assert.match(output, /D-r1 D-1: an auditor D finding has a State flow/);
+  });
+
+  it("fails a result file that belongs to no runner", () => {
+    writeResult(emptyResult("A", "p9"));
+    assert.match(checkResults().output, /A-p9\.json: no runner has this part, pass, or resource/);
+  });
+
+  it("fails a report row that merges findings on different files, has no ids or a bad importance", () => {
+    writeResult(emptyResult("D", "survey", { resources: [{ id: "r1", name: "order" }] }));
+    writeResult(emptyResult("D", "r1", { findings: [finding("D-1", "low", { where: { file: "src/other.js", line: 1 }, state_flow: { resource: "order", path: null, boxes: [] } })] }));
+    writeResult(emptyResult("A", "p1", { findings: [finding("A-1", "low")] }));
+    const { output } = checkReport({ rows: [{ importance: "low", ids: ["A-1", "D-1"] }, { importance: "urgent", ids: [] }] });
+    assert.match(output, /row 1: merges findings in different files/);
+    assert.match(output, /row 2: no ids/);
+    assert.match(output, /row 2: importance "urgent"/);
   });
 });
