@@ -72,6 +72,7 @@ export class WordIndex {
     this.git = git;
     this.headSha = headSha;
     this.hitsByWord = new Map();
+    this.importsByFile = new Map();
   }
 
   hits(word) {
@@ -80,12 +81,33 @@ export class WordIndex {
   }
 
   callersOf(name, ownFile, ownSpan) {
-    return this.hits(name).filter((hit) => isCode(hit.file) && !nameDefinedOn(hit.text) && !insideSpan(hit, ownFile, ownSpan));
+    return this.hits(name).filter((hit) => isCode(hit.file) && !nameDefinedOn(hit.text) && !insideSpan(hit, ownFile, ownSpan) && this.canReach(hit.file, ownFile));
   }
 
-  definitionsOf(name) {
-    return this.hits(name).filter((hit) => isCode(hit.file) && nameDefinedOn(hit.text) === name);
+  definitionsOf(name, callingFile) {
+    return this.hits(name).filter((hit) => isCode(hit.file) && nameDefinedOn(hit.text) === name && this.canReach(callingFile, hit.file));
   }
+
+  canReach(fromFile, toFile) {
+    if (fromFile === toFile || posix.dirname(fromFile) === posix.dirname(toFile)) return true;
+    const names = [fileStem(toFile), posix.basename(posix.dirname(toFile))].filter((name) => name && name !== "." && name !== "index");
+    return this.importsOf(fromFile).some((entry) => names.some((name) => new RegExp(`(^|[^\\w$])${escapeRegExp(name)}([^\\w$]|$)`).test(entry.text)));
+  }
+
+  importsOf(file) {
+    if (!this.importsByFile.has(file)) this.importsByFile.set(file, importLines(this.git.fileAt(this.headSha, file) || ""));
+    return this.importsByFile.get(file);
+  }
+}
+
+function fileStem(path) {
+  const name = posix.basename(path);
+  const dot = name.indexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function insideSpan(hit, file, span) {

@@ -67,8 +67,9 @@ class PartBuilder {
 
   placeUnit(unit, file) {
     const withoutRelations = fixedContextCost({ ...unit, relations: [] }, file, this.budget);
-    const relationBudget = Math.max(this.budget - withoutRelations - SMALLEST_CHUNK_BYTES - DIFF_CONTEXT_LINES_ESTIMATE * BYTES_PER_LINE_ESTIMATE, SMALLEST_RELATION_SLICE_BYTES);
-    const [ownRelations, ...spreadRelations] = sliceRelations(unit.relations, relationBudget);
+    const ownRoom = this.budget - withoutRelations - SMALLEST_CHUNK_BYTES - DIFF_CONTEXT_LINES_ESTIMATE * BYTES_PER_LINE_ESTIMATE;
+    const spreadRoom = Math.max(this.budget - withoutRelations, SMALLEST_RELATION_SLICE_BYTES);
+    const [ownRelations, ...spreadRelations] = sliceRelations(unit.relations, ownRoom, spreadRoom);
     const fittedUnit = { ...unit, relations: ownRelations };
     if (this.costWith([fittedUnit], [file]) <= this.budget) {
       if (this.costWith([fittedUnit], [file], this.current) > this.budget) this.flush();
@@ -138,7 +139,7 @@ function addFunction(part, unit, budget) {
   const key = `${unit.file}:${span.side}:${span.start}`;
   if (part.context.functions.some((existing) => existing.key === key)) return;
   part.context.functions.push({ key, file: unit.file, side: span.side, start: span.start, end: span.end, firstLine: span.firstLine, whole });
-  part.bytes += whole ? span.bytes : span.firstLine.length + 2 * BORDER_LINES * BYTES_PER_LINE_ESTIMATE;
+  part.bytes += whole ? span.bytes : span.firstLine.length + 1;
 }
 
 function addBorders(part, unit) {
@@ -158,12 +159,13 @@ function fixedContextCost(unit, file, budget) {
   return part.bytes + 2 * BORDER_LINES * BYTES_PER_LINE_ESTIMATE;
 }
 
-function sliceRelations(relations, sliceBudget) {
+function sliceRelations(relations, firstSliceBudget, laterSliceBudget) {
   const slices = [[]];
   let sliceBytes = 0;
+  const budgetOf = (index) => (index === 0 ? Math.max(firstSliceBudget, 0) : laterSliceBudget);
   for (const relation of relations) {
-    for (const piece of piecesOf(relation, sliceBudget)) {
-      if (sliceBytes + piece.bytes > sliceBudget && slices[slices.length - 1].length > 0) {
+    for (const piece of piecesOf(relation, laterSliceBudget)) {
+      if (sliceBytes + piece.bytes > budgetOf(slices.length - 1) && (slices[slices.length - 1].length > 0 || slices.length === 1)) {
         slices.push([]);
         sliceBytes = 0;
       }
@@ -194,7 +196,7 @@ function piecesOf(relation, sliceBudget) {
 }
 
 function chunksOf(unit, chunkBudget) {
-  const limit = Math.max(chunkBudget - DIFF_CONTEXT_LINES_ESTIMATE * BYTES_PER_LINE_ESTIMATE, SMALLEST_CHUNK_BYTES);
+  const limit = chunkBudget - DIFF_CONTEXT_LINES_ESTIMATE * BYTES_PER_LINE_ESTIMATE;
   const boundaries = [];
   let start = 0;
   let bytes = 0;

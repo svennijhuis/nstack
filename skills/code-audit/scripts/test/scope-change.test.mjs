@@ -97,6 +97,7 @@ describe("scope-change change", () => {
     repo.write("src/core/total.js", `${functionLines("computeTotal", ["return input * 2;"])}\n`);
     repo.write("src/billing/charge.js", "import { computeTotal } from '../core/total.js';\nexport const charge = (order) => computeTotal(order);\n");
     repo.write("src/orders/place.js", "import { computeTotal } from '../core/total.js';\nexport const place = (order) => computeTotal(order) + 1;\n");
+    repo.write("src/elsewhere/other.js", "function computeTotal(items) { return items.length; }\nexport const count = (items) => computeTotal(items);\n");
     repo.write("src/big/huge.js", `${functionLines("huge", Array.from({ length: 3000 }, (_, line) => `const value${line} = input + ${line};`))}\n`);
     repo.write("src/old-name.js", `${functionLines("renamed", ["return 1;"])}\n`);
     repo.write("src/café/menu.js", `${functionLines("menu", ["return 'soup';"])}\n`);
@@ -179,9 +180,22 @@ describe("scope-change change", () => {
     }
   });
 
-  it("keeps every part within the budget, and spreads 300 callers over extra parts that review the same change", () => {
+  it("keeps every part within the budget, at small and large budgets", () => {
+    for (const budget of ["8000", "12000", "20000", "60000"]) {
+      const { document } = repo.scope("--base", "main", "--part-bytes", budget);
+      for (const part of document.parts) assert.ok(part.bytes <= Number(budget), `${part.id} is ${part.bytes} bytes at budget ${budget}`);
+      assert.equal(document.totals.linesInParts, document.totals.changedLines);
+    }
+  });
+
+  it("keeps only callers that import the changed file or sit next to it", () => {
+    const { document } = repo.scope("--base", "main");
+    const callers = document.parts.flatMap((part) => part.context.relations.filter((entry) => entry.kind === "caller" && entry.name === "computeTotal").flatMap((entry) => entry.hits.map((hit) => hit.file)));
+    assert.ok(!callers.includes("src/elsewhere/other.js"));
+  });
+
+  it("spreads 300 callers over extra parts that review the same change", () => {
     const { document } = repo.scope("--base", "main", "--part-bytes", "20000");
-    for (const part of document.parts) assert.ok(part.bytes <= 20000, `${part.id} is ${part.bytes} bytes`);
     const callerFiles = new Set(document.parts.flatMap((part) => part.context.relations.filter((entry) => entry.name === "logEvent" && entry.kind === "caller").flatMap((entry) => entry.hits.map((hit) => hit.file))));
     assert.equal(callerFiles.size, 300);
     const logUnit = document.coverage.find((entry) => entry.file === "src/util/log.js").unit;

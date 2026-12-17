@@ -3,7 +3,7 @@
   "repo": ".",
   "head": {
     "ref": "HEAD",
-    "sha": "c2efe60dc3caa227b9fe5f5d891eb56351a0b8df"
+    "sha": "e94530e0f9fd5118426f7640db70ced26725feb0"
   },
   "pathspec": [
     "skills/code-audit"
@@ -449,92 +449,92 @@
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 6,
+          "line": 8,
           "text": "export function unitsOfFile(file) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 22,
+          "line": 24,
           "text": "function lineRange(start, count) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 26,
+          "line": 28,
           "text": "export function splitIntoParts(modules, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 33,
+          "line": 35,
           "text": "class PartBuilder {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 102,
+          "line": 106,
           "text": "function emptyPart() {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 106,
+          "line": 110,
           "text": "function clonePart(part) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 110,
+          "line": 114,
           "text": "function addUnit(part, unit, file, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 116,
+          "line": 120,
           "text": "function addContext(part, unit, file, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 131,
+          "line": 135,
           "text": "function addFunction(part, unit, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 140,
+          "line": 144,
           "text": "function addBorders(part, unit) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 147,
+          "line": 151,
           "text": "function diffBytes(unit) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 151,
+          "line": 155,
           "text": "function fixedContextCost(unit, file, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 157,
+          "line": 161,
           "text": "function sliceRelations(relations, sliceBudget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 173,
+          "line": 177,
           "text": "function piecesOf(relation, sliceBudget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 192,
+          "line": 196,
           "text": "function chunksOf(unit, chunkBudget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 209,
+          "line": 213,
           "text": "function chunkUnit(unit, first, last, number, total) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 224,
+          "line": 228,
           "text": "function unitReference(unit) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 228,
+          "line": 232,
           "text": "export function coverageMap(parts) {"
         }
       ],

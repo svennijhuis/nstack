@@ -123,7 +123,7 @@ function relationsOf(hunk, file, wordIndex) {
   if (!isCode(file.path)) return [];
   const ownNames = definedNames(hunk);
   const callers = ownNames.map((name) => relation("caller", name, wordIndex.callersOf(name, file.path, hunk.function)));
-  const callees = calledNames(hunk, ownNames).map((name) => relation("callee", name, wordIndex.definitionsOf(name)));
+  const callees = calledNames(hunk, ownNames).map((name) => relation("callee", name, wordIndex.definitionsOf(name, file.path)));
   return [...callers, ...callees].filter((entry) => entry.hits.length > 0);
 }
 

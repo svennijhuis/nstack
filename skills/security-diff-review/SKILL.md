@@ -58,13 +58,13 @@ It has two modes:
 
    When step 2 set `BASE`, add `--base "$BASE"`. Exit `10`: the diff is empty; say so and stop. Exit `2`: show the error and stop. Then start one runner per id in `auditors.E.parts` of `$OUT/scope.json`. Each runner gets this skill, the paths of step 1, the scope file, its part id, and its own folder `$OUT/<part>/`, and runs steps 4 to 7.
 
-4. **Build the part's commits:**
+4. **Build the part's commits.** `SCOPE_FILE` is `$OUT/scope.json` of step 3, or the scope file `code-audit` gave you in part mode. `PART` is the runner's part id, such as `p2`.
 
    ```sh
    node "$SCOPE" commits --scope "$SCOPE_FILE" --part "$PART" --out "$OUT/commits.json"
    ```
 
-   It gives `base` and `head`: two commits whose diff is exactly this part's changed lines.
+   Its one entry gives `base` and `head`: two commits whose diff is exactly this part's changed lines. Set `PART_BASE` and `PART_HEAD` to them.
 
 5. **Build the packet** from the repo root, with `BUDGET` 8, plus 2 for each file of the part, plus 1 for each 150 changed lines of the part, plus 1 for each entry in the part's `context.relations`:
 
