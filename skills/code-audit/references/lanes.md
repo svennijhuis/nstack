@@ -45,4 +45,4 @@ Follow `security-diff-review` on the change, with the base from the brief. Its r
 
 ## F Architecture
 
-Follow `check-architecture` in review mode, scoped to the modules the change adds or edits. Leave out its top recommendation. Its Not checked line goes under Not tested.
+Follow `architecture` in review mode, scoped to the modules the change adds or edits. Leave out its top recommendation. Its Not checked line goes under Not tested.

@@ -1,6 +1,6 @@
 ---
-name: check-architecture
-description: Use only when the user types /check-architecture, asks to check the architecture of a path or a change with check-architecture, or code-audit calls it. Not while you write code, and not for a version bump, config, docs, or a rename. Report only. Finds shallow modules and leaking seams with the deletion test, says whether the code was ready for the change, and names the refactor that keeps the next change of that kind in one place.
+name: architecture
+description: Use only when the user types /architecture, asks to check the architecture of a path or a change with the architecture skill, or code-audit calls it. Not while you write code, and not for a version bump, config, docs, or a rename. Report only. Finds shallow modules and leaking seams with the deletion test, says whether the code was ready for the change, and names the refactor that keeps the next change of that kind in one place.
 ---
 
 A deep module hides a lot of behavior behind a small interface. A shallow one has an interface almost as wide as what it hides, so every change spreads to its callers. Find the modules where depth would pay, and say so. Change nothing.
