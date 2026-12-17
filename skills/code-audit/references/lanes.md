@@ -40,11 +40,20 @@ Follow `test-design` in review mode (its `references/review.md`) on the behavior
 
 Follow `check-state-flow` for each resource whose stored state the change writes, with these limits:
 
-- Work only in the lane's scratch folder. When `docs/check-state-flow/<resource>/Model.java` exists, copy it there and update the copy to the change.
-- Run Full steps 1, 2, 3, 5 and 6. Do not replay paths (step 4): replay writes tests. Skip steps 7 and 8, Fix and check again, and every write to `docs/check-state-flow/`.
-- No JDK and `scripts/get-jdk.sh` fails: write no tests. Put the lane under Not checked, with the reason.
-- Return the chart from `chart/report.md` for each resource, as a `mermaid` code block, exactly as the checker wrote it: also when every rule holds. Never redraw, trim, or merge it. The checker wrote no chart: put the reason from its chart notes under Not checked.
-- Each path the checker prints for a `BROKEN` rule is one `question` finding. It names the rule, the path number as the checker prints it, the boxes the path marks in the resource's chart in the State flow chapter, and the `file:line` of each step. It draws no diagram of its own. A `NEVER` goal is one `question` finding. An `UNKNOWN` rule goes under Not checked.
+- Work only in the lane's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
+- Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this lane.
+- Pick the steps by what is stored for the resource:
+
+  | Stored in `docs/check-state-flow/<resource>/` | Run |
+  | --- | --- |
+  | `Model.java`, and `notes.md` with a sync commit | Regenerate steps 1, 2, 4 and 5. In step 4, replay no path. Skip step 3, which writes a section, and step 6 |
+  | `Model.java`, and no sync commit | Copy `Model.java` into the scratch folder and update the copy to the change. Then Full steps 2, 3, 5 and 6. Not Full step 1: it would replace the copy with the example model |
+  | nothing | Full steps 1, 2, 3, 5 and 6 |
+
+  Never replay a path (Full step 4): replay writes tests. Skip Full steps 7 and 8, and Fix and check again.
+- No JDK and `scripts/get-jdk.sh` fails: put the lane under Not checked, with the reason.
+- For each resource, return from `chart/report.md`, unchanged: the paragraph that starts with "A box is marked", the `mermaid` fence under it, and the `Chart notes:` list. Do this also when every rule holds. Do not put the file or the fence inside another fence. Never redraw, trim, or merge a chart. No `mermaid` fence in `report.md`: return its `Chart notes:` list under Not checked.
+- Each path the checker prints for a `BROKEN` rule is one `question` finding. Fill its **State flow** field: the resource, the path number as the checker prints it, and the boxes the path marks. Its Scenario gives the `file:line` of each step. A `NEVER` goal is one `question` finding, with a State flow field that has no path number. An `UNKNOWN` rule goes under Not checked.
 
 ## E Security
 

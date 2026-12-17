@@ -36,6 +36,18 @@ One per candidate:
 - **Scenario:** the next change that would hurt, and the files it would touch.
 - **Refactor:** what goes behind the deeper interface, and what its interface becomes, in plain words.
 - **Visual:** a Mermaid diagram of the module before and after.
-- **Strength:** `strong` or `worth exploring`. In review mode, `strong` is importance `high` and `worth exploring` is importance `question`.
+- **Strength:** `strong` or `worth exploring`.
+
+In review mode, return each candidate as a `code-audit` Finding instead, with these fields:
+
+| Finding field | From |
+| --- | --- |
+| Where | Where |
+| What and why | Friction, Ready, and Refactor |
+| Scenario | Scenario |
+| Visual | Visual |
+| Importance | `high` when Strength is `strong`, `question` when it is `worth exploring` |
+| Id | given by the lane, such as `F-1` |
+| Check | `architecture` rule 3, the deletion test |
 
 End with the line **Not checked:** each part of the scope you could not read, with the reason. Called with a path or with nothing, put one top recommendation above that line, and stop after the report. To act on a candidate, the person starts `/tech-design`. In review mode, give no top recommendation.
