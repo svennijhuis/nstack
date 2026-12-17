@@ -13,6 +13,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](docs/skills/align-code/README.md). |
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
 | `comment-root-cause` | "check the comments" | Deletes every comment in the files a change edits, the whole file, not the rest of the repo. A comment that covers a shortcut means: fix the root cause. A business rule, a why, a decision, a constraint, or an outside fact with its source goes in an ADR in `docs/adr/`. A required license header and a required tool directive may stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
+| `security-diff-review` | "security check this branch" | Runs the diff review of `security-audit` on one change: one read-only pass, then a gate that checks the findings. Reports each defect with its place, why, its attack path as a scenario, and importance (high, medium, low, or question), and ends with what it did not test. Never a whole-codebase audit: [SKILL.md](skills/security-diff-review/SKILL.md). |
 | `test-design` | "check the test design" | The agent acts as the tester whenever it adds or changes behavior or writes tests, also inside `tdd`, `implement` and `code-review`: it picks the TMAP technique the behavior needs (classes and boundary values, fault paths, every way a call it makes can fail, combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the intensity the risk needs, lists the situations with ids, and builds them red then green with the `tdd` skill as table-driven tests named by situation. When a person can reach the behavior on a screen, it also clicks through the playground or dev server. Inside `implement` and `code-review` it starts only through the `## Tests` section `setup-agents-md` writes in `AGENTS.md`. When it reviews code or tests, or you ask, it reports behavior with no test first, then missing situations and tests that repeat or mask each other: [SKILL.md](skills/test-design/SKILL.md). |
 | `check-state-flow` | "check the order state flow", "did my feature break the order flow?" | For code that writes stored state. Models the resource in Java, runs the model checker that comes with the skill, replays each shortest broken path against the code, and turns real bugs into regression tests. Shows each rule can fail, writes `report.md` with a Mermaid chart that marks where a rule breaks, and on a later call regenerates from the commits since the last check. Needs a JDK 17+; without one it downloads a pinned, checksum-checked JDK into a cache folder, and only when that fails does it write one test per rule instead. The checker has its own self-test (`scripts/test`): [SKILL.md](skills/check-state-flow/SKILL.md). |
 | `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, error handling in its own function. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
@@ -30,19 +31,38 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 flowchart TD
     A[setup-nstack-skills<br/>once: install the external skills] --> B{More than one repo?}
     B -->|Yes| C[setup-home-repo<br/>once: skills, pointers, MCP, hooks]
-    B -->|No| D
-    C -->|calls, per child repo| D[setup-agents-md<br/>lean AGENTS.md, code standards, ADRs, glossary]
+    B -->|No| D[setup-agents-md<br/>lean AGENTS.md, code standards, ADRs, glossary]
+    C -->|calls, per child repo| D
     D -->|code written many ways| I[align-code<br/>one or more standards per area, report]
-    I --> E
     D --> E[tech-design<br/>per feature. One repo: start it there.<br/>Several repos: start it in the home repo]
+    I --> E
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
     F <-->|a test for new behavior| T[test-design<br/>technique, situations, red then green]
     F <-->|a comment in a touched file| R[comment-root-cause<br/>delete it, fix the cause, why to an ADR]
     F -->|before the PR| V[code-audit<br/>report only: every check, one report]
-    F -->|now and then| G[setup-agents-md advise<br/>reports drift and shipped designs]
-    G -->|once a feature has shipped| H[setup-agents-md<br/>shipped decisions become ADRs,<br/>the design folder is offered for deletion]
-    H --> E
+    F -->|before the PR| S[security-diff-review<br/>one read-only pass over the change]
+    F -->|now and then: drift report,<br/>shipped designs become ADRs| D
+
+    subgraph X[External skills, installed by setup-nstack-skills]
+        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd]
+        PS[cursor/plugins pstack<br/>technical-writing, unslop]
+        DS[cursor/plugins cursor-team-kit<br/>deslop]
+        CF[cloudflare/security-audit-skill<br/>security-audit]
+    end
+
+    A -.->|installs| X
+    D -.->|uses| MP
+    E -.->|uses| MP
+    E -.->|uses| PS
+    E -.->|uses| DS
+    I -.->|uses| MP
+    I -.->|uses| R
+    T -.->|uses| MP
+    S -.->|uses| CF
 ```
+
+Solid arrows are the order you run the skills in. Dotted arrows are skills that
+another skill calls.
 
 A design from start to shipped:
 
@@ -87,6 +107,7 @@ install them. The list is in
 - `setup-agents-md` uses `domain-modeling`, in the Terms section it writes
   into each repo.
 - `test-design` and `principle-error-handling` use `tdd`.
+- `security-diff-review` uses the scripts of `security-audit`.
 
 ## Install
 
