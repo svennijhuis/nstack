@@ -13,7 +13,7 @@ Every lane starts on every change. It first reads the changed files in the brief
 | C Fit | patterns, ADR | every changed file is docs or generated |
 | D State | state flow | no migration, database schema, or model of stored state changed, and no changed production code writes stored state |
 | E Security | security | every changed file is docs |
-| F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one `architecture` lists under [Not for](../../architecture/SKILL.md#not-for) |
+| F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one that the Not for section of the `architecture` skill lists |
 
 ## A Code
 
