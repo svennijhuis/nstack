@@ -60,9 +60,20 @@ def check_relative_links(markdown_file):
         if target.startswith(EXTERNAL_LINK_PREFIXES):
             continue
         path_part = target.split("#", 1)[0]
-        if not (markdown_file.parent / path_part).exists():
+        linked_path = (markdown_file.parent / path_part).resolve()
+        if not linked_path.exists():
             problems.append(f"{relative(markdown_file)}: broken link {target}")
+        elif leaves_its_skill_folder(markdown_file, linked_path):
+            problems.append(f"{relative(markdown_file)}: link {target} leaves the skill folder, so it breaks when the skill is copied alone")
     return problems
+
+
+def leaves_its_skill_folder(markdown_file, linked_path):
+    file_parts = markdown_file.relative_to(REPO_ROOT).parts
+    if file_parts[0] != "skills":
+        return False
+    skill_folder = SKILLS_FOLDER / file_parts[1]
+    return not linked_path.is_relative_to(skill_folder)
 
 
 def check_readme_lists_every_skill(skill_folders):
