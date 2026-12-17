@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "nstack",
+  "description": "The agent skills I use every day, cleaned up so anyone can use them.",
+  "author": {
+    "name": "Sven Nijhuis"
+  },
+  "repository": "https://github.com/svennijhuis/nstack",
+  "license": "MIT"
+}
