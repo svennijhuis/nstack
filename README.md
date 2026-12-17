@@ -7,13 +7,21 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 
 | Skill | Say | What it does |
 |---|---|---|
-| `tech-design` | "tech design" | Charts a technical design as a shared map, finds every gap, and closes them one per session until a developer or an agent can build from it without guessing. |
-| `setup-home-repo` | "set up a home repo" | Creates, updates, audits, and cleans up one repo that holds your shared skills, steering files, MCP servers, and hooks. Local only or git, and how it hands over to `setup-agents-md`: [README](skills/setup-home-repo/README.md). |
-| `setup-agents-md` | "set up AGENTS.md" | Creates, trims, and audits a repo's `AGENTS.md`, keeps only what the code cannot say, and puts decisions (ADRs) and the glossary in the repo they belong to. What goes in the docs and what does not: [README](skills/setup-agents-md/README.md). |
-| `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](skills/align-code/README.md). |
+| `tech-design` | "tech design" | Charts a technical design as a shared map, finds every gap, claims one per session, and closes any other `open` or `waiting-on-input` gap whose outcome that answer states in full, until a developer or an agent can build from it without guessing. |
+| `setup-home-repo` | "set up a home repo" | Creates, updates, audits, and cleans up one repo that holds your shared skills, steering files, MCP servers, and hooks. Local only or git, and how it hands over to `setup-agents-md`: [README](docs/skills/setup-home-repo/README.md). |
+| `setup-agents-md` | "set up AGENTS.md" | Creates, trims, and audits a repo's `AGENTS.md`, keeps only what the code cannot say, and puts decisions (ADRs) and the glossary in the repo they belong to. What goes in the docs and what does not: [README](docs/skills/setup-agents-md/README.md). |
+| `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](docs/skills/align-code/README.md). |
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
-| `comment-root-cause` | "check the comments" | Asks why a comment is there and whether the code can be better. A comment that covers a shortcut means: fix the root cause. A business rule, a decision, or API docs stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
+| `comment-root-cause` | "check the comments" | Deletes every comment in the files a change edits, the whole file, not the rest of the repo. A comment that covers a shortcut means: fix the root cause. A business rule, a why, a decision, a constraint, or an outside fact with its source goes in an ADR in `docs/adr/`. A required license header and a required tool directive may stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
 | `security-diff-review` | "security check this branch" | Runs the diff review of `security-audit` on one change: one read-only pass, then a gate that checks the findings. Reports each defect with its place, why, its attack path as a scenario, and importance (high, medium, low, or question), and ends with what it did not test. Never a whole-codebase audit: [SKILL.md](skills/security-diff-review/SKILL.md). |
+| `test-design` | "check the test design" | The agent acts as the tester whenever it adds or changes behavior or writes tests, also inside `tdd`, `implement` and `code-review`: it picks the TMAP technique the behavior needs (classes and boundary values, fault paths, every way a call it makes can fail, combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the intensity the risk needs, lists the situations with ids, and builds them red then green with the `tdd` skill as table-driven tests named by situation. When a person can reach the behavior on a screen, it also clicks through the playground or dev server. Inside `implement` and `code-review` it starts only through the `## Tests` section `setup-agents-md` writes in `AGENTS.md`. When it reviews code or tests, or you ask, it reports behavior with no test first, then missing situations and tests that repeat or mask each other: [SKILL.md](skills/test-design/SKILL.md). |
+| `check-state-flow` | "check the order state flow", "did my feature break the order flow?" | For code that writes stored state. Models the resource in Java, runs the model checker that comes with the skill, replays each shortest broken path against the code, and turns real bugs into regression tests. Shows each rule can fail, writes `report.md` with a Mermaid chart that marks where a rule breaks, and on a later call regenerates from the commits since the last check. Needs a JDK 17+; without one it downloads a pinned, checksum-checked JDK into a cache folder, and only when that fails does it write one test per rule instead. The checker has its own self-test (`scripts/test`): [SKILL.md](skills/check-state-flow/SKILL.md). |
+| `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, error handling in its own function. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
+| `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. For a function, the name and its arguments together show the intent of each argument and the order they go in. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
+| `principle-dont-repeat-yourself` | "remove the duplication" | Removes duplicated code and knowledge in the code you add, change or touch, so every piece of knowledge has one place. Copies elsewhere are listed: [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
+| `principle-data-abstraction` | "check the type design" | Checks every type you write or touch: an object hides its data behind behavior, a data structure only holds data, never a hybrid of both. No getters and setters by reflex, no call chains through other objects, no business logic in data transfer types or active records. Works in any language and follows that language's best practice: [SKILL.md](skills/principle-data-abstraction/SKILL.md). |
+| `principle-error-handling` | "check the error handling" | Checks all error handling you add, change or touch: exceptions rather than return codes, try-catch-finally first, context with each exception, exception classes defined for the caller, the special case pattern, no null returned or passed. Any language: [SKILL.md](skills/principle-error-handling/SKILL.md). |
+| `principle-boundaries` | "check the boundaries" | Checks every place your code uses third-party code: the third-party interface stays inside one boundary the repo owns, is never passed around the code, a new dependency must be needed, learning tests pin its behavior, and code that does not exist yet gets the interface you wish you had. Any language: [SKILL.md](skills/principle-boundaries/SKILL.md). |
 
 ## How they work together
 
@@ -23,27 +31,30 @@ flowchart TD
     B -->|Yes| C[setup-home-repo<br/>once: skills, pointers, MCP, hooks]
     B -->|No| D[setup-agents-md<br/>lean AGENTS.md, code standards, ADRs, glossary]
     C -->|calls, per child repo| D
-    D -->|code written many ways| I[align-code<br/>one standard per area, report]
+    D -->|code written many ways| I[align-code<br/>one or more standards per area, report]
     D --> E[tech-design<br/>per feature. One repo: start it there.<br/>Several repos: start it in the home repo]
     I --> E
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
-    F <-->|a new comment| R[comment-root-cause<br/>fix the cause, not the symptom]
+    F <-->|a test for new behavior| T[test-design<br/>technique, situations, red then green]
+    F <-->|a comment in a touched file| R[comment-root-cause<br/>delete it, fix the cause, why to an ADR]
     F -->|before the PR| S[security-diff-review<br/>one read-only pass over the change]
     F -->|now and then: drift report,<br/>shipped designs become ADRs| D
 
     subgraph X[External skills, installed by setup-nstack-skills]
-        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents]
+        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd]
         PS[cursor/plugins pstack<br/>technical-writing, unslop]
         DS[cursor/plugins cursor-team-kit<br/>deslop]
         CF[cloudflare/security-audit-skill<br/>security-audit]
     end
 
     A -.->|installs| X
+    D -.->|uses| MP
     E -.->|uses| MP
     E -.->|uses| PS
     E -.->|uses| DS
     I -.->|uses| MP
     I -.->|uses| R
+    T -.->|uses| MP
     S -.->|uses| CF
 ```
 
@@ -53,9 +64,9 @@ another skill calls.
 A design from start to shipped:
 
 1. `/tech-design new <name>` charts the design and lists its gaps.
-2. `/tech-design <name>` closes one gap per session.
-3. `/tech-design <name> ready` runs the gate and writes the tickets.
-4. `/tech-design <name> committed` records the sign-off. Builders start.
+2. `/tech-design <name>` claims one gap per session, and closes any other `open` or `waiting-on-input` gap whose outcome that answer states in full. `/tech-design <name> batch` claims and closes every answered frontier grilling gap in that turn.
+3. `/tech-design <name> ready` runs the gate. The design goes to its approvers for review. A rejected design goes back to discussion.
+4. `/tech-design <name> approved` records the sign-off. Builders start.
 5. After the feature ships, `/setup-agents-md` in the repo that holds the
    design asks if it shipped, turns its decisions into ADRs, and offers to
    delete the folder.
@@ -64,7 +75,8 @@ A design from start to shipped:
 - **Who owns what.** `setup-home-repo` owns the home repo and the one line in
   each child repo that points home. `setup-agents-md` owns the rest of a repo's
   `AGENTS.md`, its ADRs, and its glossary. `tech-design` owns `docs/design/`.
-  `align-code` owns `docs/align/`.
+  `align-code` owns `docs/align/`. `check-state-flow` owns `docs/check-state-flow/`.
+  `test-design` owns `docs/test-design/`.
 - **One branch per repo.** The two setup skills put every change to a repo on
   one local branch, after you approve the plan. You review and push it.
   `tech-design` writes only its design folder and commits nothing. You commit
@@ -74,8 +86,8 @@ A design from start to shipped:
   or another `CLAUDE.md` hides `AGENTS.md`. Then it is one line: `@AGENTS.md`.
 
 The details are in the READMEs of
-[setup-home-repo](skills/setup-home-repo/README.md) and
-[setup-agents-md](skills/setup-agents-md/README.md).
+[setup-home-repo](docs/skills/setup-home-repo/README.md) and
+[setup-agents-md](docs/skills/setup-agents-md/README.md).
 
 Some skills call skills that live in other repos. Run `setup-nstack-skills` to
 install them. The list is in
@@ -87,9 +99,35 @@ install them. The list is in
 - `align-code` uses `grilling`, `domain-modeling`, `research`,
   `codebase-design`, `code-review`, `comment-root-cause`, and
   `writing-for-agents`.
+- `setup-agents-md` uses `domain-modeling`, in the Terms section it writes
+  into each repo.
+- `test-design` and `principle-error-handling` use `tdd`.
 - `security-diff-review` uses the scripts of `security-audit`.
 
 ## Install
+
+Pick the plugin install or the copy install. Using both installs each skill twice.
+
+Add this repo as a marketplace, then install the `nstack` plugin.
+
+```bash
+# Claude Code
+claude plugin marketplace add svennijhuis/nstack
+claude plugin install nstack@nstack
+
+# Codex
+codex plugin marketplace add svennijhuis/nstack
+codex plugin add nstack@nstack
+
+# GitHub Copilot
+copilot plugin marketplace add svennijhuis/nstack
+copilot plugin install nstack@nstack
+```
+
+Cursor reads the root `plugin.json` and the skills in `skills/`. Clone the repo
+into `~/.cursor/plugins/local/nstack`, reload the window, and open Customize.
+
+Or copy the skills into the user skills folder:
 
 ```bash
 git clone https://github.com/svennijhuis/nstack
@@ -101,7 +139,8 @@ cp -R nstack/skills/* ~/.copilot/skills/   # GitHub Copilot
 
 Create the target folder first if it does not exist (`mkdir -p ~/.cursor/skills`).
 
-Then say "set up nstack" to pull in the external skills.
+Then say "set up nstack" to pull in the external skills. That step still applies
+after either install.
 
 With a home repo, `setup-home-repo` moves the skills from the user folder into
 it, after you approve the plan.
@@ -115,7 +154,7 @@ it, after you approve the plan.
   Start the agent in the repo that should hold the design. With a home repo,
   start in the child repo the design is about. When the design spans several
   repos, start in the home repo. Either way its decisions end up as ADRs in
-  the repos they change. See [setup-agents-md](skills/setup-agents-md/README.md).
+  the repos they change. See [setup-agents-md](docs/skills/setup-agents-md/README.md).
 
 ## Make them yours
 

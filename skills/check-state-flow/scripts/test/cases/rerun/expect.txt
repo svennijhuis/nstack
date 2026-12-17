@@ -1,0 +1,6 @@
+args: --max-states 5000
+exit 1
+out: UNKNOWN OtherAtMostOne
+out: Rerun without exploring past the states that break NoBug
+out: HOLDS   OtherAtMostOne
+report: The chart is from the last rerun
