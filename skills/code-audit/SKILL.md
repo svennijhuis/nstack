@@ -3,13 +3,17 @@ name: code-audit
 description: Use only when the user types /code-audit, or asks to audit a change, diff, branch, commit range, or pull request with code-audit. Not while you write code, and not for any other review request unless the user names this skill. Report only. Runs the nstack checks on one change with six auditors in parallel (principles, duplication, comments, test design, patterns, ADRs, state flow, security, architecture), merges duplicate findings, and changes no file.
 ---
 
-You are the orchestrator. You scope the change once, start one auditor per group of checks, and merge what they return into one report. You check nothing outside an auditor. With the third runner of step 3 you run each auditor yourself, as that auditor, from its brief only.
+You are the orchestrator. You scope the change once, start one auditor per group of checks, and merge what they return into one report. You check nothing outside an auditor. With the third runner of step 3 you run each auditor yourself, as that auditor, from its packet only.
 
-Words used in one meaning only:
+## Words
+
+Each word below has this one meaning only.
 
 - **Check:** what an auditor does to the change. **Not checked:** a rule or file an auditor did not check, or an auditor that failed.
 - **Nothing to check:** the change has nothing in an auditor's scope, by that auditor's row in [Nothing to check](references/auditors.md#nothing-to-check). The auditor did look: this is not Not checked.
 - **Test:** test code only, as in auditor B Tests and "behavior that no test covers".
+- **Brief:** the diff command, the changed files, and the repo's `AGENTS.md` path. The same for every auditor.
+- **Packet:** everything one auditor gets, given in step 3. The brief is one part of it.
 - **Scratch folder:** a new folder outside the repo, one per auditor.
 
 ## Rules that outrank the rest
@@ -31,13 +35,13 @@ Words used in one meaning only:
 ## Steps
 
 1. **Scope.** The change is what the person names: a pull request (read it with `gh`), a branch, a commit range, or a path. Named nothing: the current branch against its merge base with the default branch, plus uncommitted work. No changed file: say so and stop.
-2. **Write the change brief:** the diff command, the changed files, and the repo's `AGENTS.md` path. Every auditor gets the same brief.
+2. **Write the brief**, as [Words](#words) defines it.
 3. **Start all six auditors** of [auditors.md](references/auditors.md), all at once, with the first runner this harness has:
    1. a tool that starts a new session and gives its result back to you;
    2. a tool that starts a subagent;
-   3. none: run the auditors yourself, one after another, each from its brief only.
+   3. none: run the auditors yourself, one after another, each from its packet only.
 
-   Each auditor gets, as text: the brief, [Rules that outrank the rest](#rules-that-outrank-the-rest), the top of [auditors.md](references/auditors.md) up to and including Nothing to check, its own section of auditors.md, and [Finding](#finding). A diff too big for one auditor's context: split that auditor by folder, number the parts from 1, and give each part the same brief plus its part number.
+   Each auditor gets its packet, as text: the brief, [Rules that outrank the rest](#rules-that-outrank-the-rest), the top of [auditors.md](references/auditors.md) up to and including Nothing to check, its own section of auditors.md, and [Finding](#finding). A diff too big for one auditor's context: split that auditor by folder, number the parts from 1, and give each part the same packet plus its part number.
 4. **Wait** for every auditor. An auditor that returns no output at all, or fails: note it once for Things we did not check, with the reason. Never run its check a second time.
 5. **Merge** by [Merge](#merge).
 6. **Report** by [Report](#report).
@@ -90,7 +94,7 @@ One line on the change. Then one line per auditor that had nothing to check, wit
 
    `#` is the row number, counted from 1. It is not a finding id.
 
-   **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one. Under the table, one part per row with its why, every scenario Merge kept, and its Visual or State flow field.
+   **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one. Under the table, one part per row with its why, every scenario Merge kept, its Visual when it has one, and every State flow field it holds.
 
    Then the count: findings the auditors returned, and rows. Every id appears in Found by exactly once.
 2. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name and the chart auditor D returned, as it came back. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.

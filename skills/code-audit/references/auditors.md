@@ -1,6 +1,6 @@
 # Auditors
 
-Each auditor is one session, one subagent, or one turn of yours. It reads the change brief, checks only what its section says, and returns findings by [Finding](../SKILL.md#finding). Every auditor writes only what [Report only](../SKILL.md#rules-that-outrank-the-rest) allows, and it reports what a skill would fix instead of fixing it.
+Each auditor is one session, one subagent, or one turn of yours. It reads its packet, checks only what its section says, and returns findings by [Finding](../SKILL.md#finding). Every auditor writes only what [Report only](../SKILL.md#rules-that-outrank-the-rest) allows, and it reports what a skill would fix instead of fixing it.
 
 ## Nothing to check
 
@@ -38,7 +38,7 @@ Follow `test-design` in review mode (its `references/review.md`) on the behavior
 
 ## D State
 
-Follow `check-state-flow` for each resource whose stored state the change writes, with these limits:
+Follow `check-state-flow` for each resource whose stored state the change writes, and for each resource that a changed migration, database schema, or model of stored state names, with these limits:
 
 - Work only in the auditor's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
 - Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this auditor.
