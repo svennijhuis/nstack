@@ -3,7 +3,7 @@
   "repo": ".",
   "head": {
     "ref": "HEAD",
-    "sha": "22846bf6859977a5636cc4750abc39898779a195"
+    "sha": "8f01da51f5e7932d25762628138a85e2807bc529"
   },
   "pathspec": [
     "skills/code-audit"
@@ -80,68 +80,73 @@
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 38,
+          "line": 42,
           "text": "function main(argv) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 49,
+          "line": 53,
           "text": "function writeResult(outPath, document) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 55,
+          "line": 59,
           "text": "function describeChange(git, options) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 81,
+          "line": 85,
           "text": "function resolveRange(git, options) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 89,
+          "line": 93,
           "text": "function withContext(git, from, headSha, file, wordIndex) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 96,
+          "line": 100,
           "text": "function relationsOf(hunk, file, wordIndex) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 104,
+          "line": 108,
           "text": "function relation(kind, name, hits) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 108,
+          "line": 112,
           "text": "function groupByModule(reviewed) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 117,
+          "line": 121,
           "text": "function totalsOf(files, parts) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 131,
+          "line": 135,
           "text": "function withoutKeys(part) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 144,
+          "line": 148,
           "text": "function auditorPlan(git, headSha, parts, reviewed, touchedModules, wordIndex, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 156,
+          "line": 160,
           "text": "function describeModules(git, options) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 164,
+          "line": 168,
           "text": "function describeCommits(git, options) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/scope-change.mjs",
+          "line": 176,
+          "text": "function exportHead(git, options) {"
         }
       ],
       "dependencies": [
@@ -168,7 +173,7 @@
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 2,
-          "text": "import { readFileSync, writeFileSync } from \"node:fs\";"
+          "text": "import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from \"node:fs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
@@ -296,12 +301,12 @@
         },
         {
           "file": "skills/code-audit/scripts/lib/git.mjs",
-          "line": 133,
+          "line": 141,
           "text": "function parseGrepLine(line, sha) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/git.mjs",
-          "line": 144,
+          "line": 152,
           "text": "export function refuseUnsafeRef(ref) {"
         },
         {
@@ -361,32 +366,47 @@
         },
         {
           "file": "skills/code-audit/scripts/lib/part-commits.mjs",
-          "line": 5,
-          "text": "export function commitPerPart(git, scope) {"
+          "line": 8,
+          "text": "export function commitPerPart(git, scope, onlyPart = null) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/part-commits.mjs",
-          "line": 23,
+          "line": 21,
+          "text": "function buildChain(git, scope, wanted) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/part-commits.mjs",
+          "line": 43,
+          "text": "function ownersOf(scope) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/part-commits.mjs",
+          "line": 50,
+          "text": "function reviewedParts(scope, partId, owners) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/part-commits.mjs",
+          "line": 60,
           "text": "function applyPart(part, files) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/part-commits.mjs",
-          "line": 33,
+          "line": 70,
           "text": "class FileState {"
         },
         {
           "file": "skills/code-audit/scripts/lib/part-commits.mjs",
-          "line": 76,
+          "line": 113,
           "text": "function splitLines(text) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/part-commits.mjs",
-          "line": 82,
+          "line": 119,
           "text": "function joinLines(lines, endsWithNewline) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/part-commits.mjs",
-          "line": 87,
+          "line": 124,
           "text": "function writeFileToIndex(git, environment, state) {"
         },
         {
