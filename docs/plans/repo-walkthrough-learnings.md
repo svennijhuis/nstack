@@ -7,6 +7,9 @@ Source: [GoogleCloudPlatform/devrel-demos `agents/repo-walkthrough`](https://git
 1. **Never stop, never drop.** Every changed file is reviewed, whatever the size of the change. Their script keeps 24 files and drops the rest. `security-diff-review` today stops at 80 KB with exit `4`. Both go: a change that is too big for one pass is split into parts, and every part is reviewed. When a part is still too big, it is split again, down to one function. The only files left out are files that are not code (`lockfile`, `binary`, `generated`, `vendored`), and each is named under Not checked.
 2. **No ranking.** Every file gets the same review. A one-line change can be the bug. The order of the parts does not matter, because none is skipped.
 3. **Each auditor reads its own unit.** How far an auditor looks, and how it splits a big change, follows what it checks. The split is never one rule for all.
+4. **Split down to lines, run the parts in parallel.** A part that is too big is split again: module, then file, then function, then line ranges. Each part runs in its own session or subagent, by the runner order `code-audit` already has (new session, else subagent, else one after another in this session). The orchestrator starts every part itself, so there is still no nested fan-out. More work means more parts, never a stop.
+5. **Every part keeps what is around it.** However small a part is, it gets its context with it: the whole function its lines are in, the lines just before and after the part (read only, so a bug across a part border is seen), the callers and callees of its changed functions, and the imports of its file. When a part plus its context does not fit, the part gets smaller. The context never gets cut. When the context alone does not fit (a function with 200 callers), the callers are spread over extra parts, each with the changed function in full.
+6. **Proof that everything was reviewed.** The scope script writes a coverage map: each changed line, and the part that holds it. The gate checks that every changed line is in a part, that every part returned a result, and that every part had its context. A line no part covered fails the gate and is reviewed in a new part. The report ends with the count: changed lines, lines reviewed, parts, runners.
 
 ## The picture
 
@@ -22,18 +25,21 @@ flowchart TD
     S --> F[F Architecture<br/>unit: one whole module]
 
     A --> AS{Too big?}
-    AS -->|yes| AP[parts by module,<br/>then by file, then by function]
+    AS -->|yes| AP[parts by module, file,<br/>function, then lines]
     B --> BS{Too big?}
-    BS -->|yes| BP[parts by module]
+    BS -->|yes| BP[parts by module, file,<br/>function, then lines]
     CF --> CS{Too big?}
-    CS -->|yes| CP[parts by module]
-    D --> DP[one pass per resource<br/>never split by size or folder]
+    CS -->|yes| CP[parts by module, file,<br/>function, then lines]
+    D --> DP[one runner per resource<br/>never split by size or folder]
     E --> ES{Over 80 KB?}
-    ES -->|yes| EP[one packet per module,<br/>then per file, then per function<br/>no exit 4]
-    F --> FP[one pass per module]
+    ES -->|yes| EP[one packet per module, file,<br/>function, then lines<br/>no exit 4]
+    F --> FP[one runner per module<br/>a huge module: per file,<br/>each with the module interface]
 
-    AP & BP & CP & DP & EP & FP --> M[Merge: every part, every finding]
-    AS & BS & CS & ES -->|no| M
+    AP & BP & CP & EP --> X[every part runs in its own<br/>session or subagent,<br/>with its context attached]
+    X & DP & FP --> G{Gate: every changed line<br/>in a part, every part returned?}
+    AS & BS & CS & ES -->|no| G
+    G -->|a line is missing| X
+    G -->|yes| M[Merge: every part, every finding]
     M --> R[One report.<br/>Not checked names only non-code files<br/>and auditors that failed]
 ```
 
@@ -41,12 +47,12 @@ flowchart TD
 
 | Auditor | Reads | A big change splits into | Why this unit |
 | --- | --- | --- | --- |
-| A Code | the changed lines; the whole files they are in; the direct callers and callees of each changed function; the whole repo for duplication | parts by module, then file, then function | The Boy Scout rule of the `principle-*` skills covers "the code you add, change or touch", not only the diff. A changed signature breaks its callers. |
-| B Tests | the behavior the change adds or changes, and the tests that cover it | parts by module | `test-design` needs the behavior and its tests together. |
-| C Fit | the change, `AGENTS.md`, `docs/adr/`, `docs/align/`, and the nearest code that does the same thing | parts by module | A pattern is judged against the code that already does it. |
-| D State | for each resource the change writes, **every** writer of that resource in the whole repo, whatever module it is in | one pass per resource. Never by size or folder | A state model is only true when it holds every writer. A split by folder would cut a resource in half and hide the race between two writers. The rings do not apply: `check-state-flow` already finds the writers itself. |
-| E Security | the changed lines, the callers its input comes from, and the callees its output goes to | one packet per module, then file, then function, each with its own gate | An attack path usually starts outside the changed lines. |
-| F Architecture | every module the change lands in, whole: its public interface, who depends on it, and what it depends on | one pass per module | The deletion test is about a module's shape, not the diff. |
+| A Code | the changed lines; the whole files they are in; the direct callers and callees of each changed function; the whole repo for duplication | parts by module, then file, function, lines | The Boy Scout rule of the `principle-*` skills covers "the code you add, change or touch", not only the diff. A changed signature breaks its callers. |
+| B Tests | the behavior the change adds or changes, and the tests that cover it | parts by module, then file, function, lines | `test-design` needs the behavior and its tests together. |
+| C Fit | the change, `AGENTS.md`, `docs/adr/`, `docs/align/`, and the nearest code that does the same thing | parts by module, then file, function, lines | A pattern is judged against the code that already does it. |
+| D State | for each resource the change writes, **every** writer of that resource in the whole repo, whatever module it is in | one runner per resource. Never by size or folder: a resource with many writers gets more time, not a cut | A state model is only true when it holds every writer. A split by folder would cut a resource in half and hide the race between two writers. The rings do not apply: `check-state-flow` already finds the writers itself. |
+| E Security | the changed lines, the callers its input comes from, and the callees its output goes to | one packet per module, then file, function, lines, each with its own gate | An attack path usually starts outside the changed lines. |
+| F Architecture | every module the change lands in, whole: its public interface, who depends on it, and what it depends on | one runner per module. A huge module: one part per file, each with the module's whole public interface and its dependents | The deletion test is about a module's shape, not the diff. |
 
 ## Steps, by skill
 
@@ -66,7 +72,8 @@ Today step 3 says "a diff too big for one auditor's context: split that auditor 
   - the non-code files it leaves out, each with its reason;
   - for each changed function: its direct callers and callees (file:line), and the tests that call it. It finds them by searching for the name, which works in any language; with a language server or `ctags`, it uses that;
   - for each changed file: its module, the module's public interface, and the modules it imports and that import it;
-  - for each auditor: its parts, split by the table above. Every changed file is in exactly one part of every auditor that reads it.
+  - for each auditor: its parts, split by the table above, down to line ranges, each with its context (rule 5);
+  - the coverage map: each changed line and the part that holds it (rule 6).
 - Auditor D gets no parts from the script. It gets the list of resources the change writes, and finds every writer itself, as `check-state-flow` already does.
 - Git calls are hardened, as theirs are: a `...` range resolves to the merge base, a ref that starts with `-` is refused, and `-c core.quotePath=false` keeps non-ASCII paths readable.
 - Test on a fixture repo:
@@ -75,11 +82,14 @@ Today step 3 says "a diff too big for one auditor's context: split that auditor 
   - one generated file and one lockfile: named, left out;
   - a renamed file and a non-ASCII path;
   - a changed function with callers in two other modules: both callers in A and E;
-  - one resource written from two modules: auditor D gets one pass with both writers.
+  - one resource written from two modules: auditor D gets one pass with both writers;
+  - one function of 3,000 changed lines: split into line ranges, each part with the whole function signature, its callers, and the lines around its borders; the coverage map holds every line;
+  - a bug that crosses a part border: found, because each part sees the lines around it.
 
 ### 1b. `security-diff-review`: never stop at 80 KB
 
-- Today: a diff over 80 KB ends with exit `4`, "the review is incomplete", and an offer to run again. New: the skill splits the change into packets of at most 80 KB, by module, then by file, then by function, and reviews every packet, each with its own gate. The report merges them. It never ends incomplete because of size.
+- Today: a diff over 80 KB ends with exit `4`, "the review is incomplete", and an offer to run again. New: the skill splits the change into packets of at most 80 KB, by module, then file, function, and line ranges, and reviews every packet, each with its own gate. The report merges them. It never ends incomplete because of size.
+- The packets run in parallel, one session or subagent each, by the same runner order as `code-audit`. Its rule "Start no sub-agents" changes to: one runner per packet, started by this skill, and a runner starts nothing itself.
 - Each packet also holds the callers and callees of its changed functions.
 - `build-packet.cjs` is the pinned `cloudflare/security-audit-skill`, which nstack does not edit. First check whether it takes a list of paths. If not, `security-diff-review` gets a small wrapper that builds each packet's diff itself.
 
@@ -93,7 +103,7 @@ The model writes data, a script rejects bad data. That is how their builder work
   - importance is one of the four values;
   - Where names a file in the scope, and a line that exists;
   - auditor D findings have State flow and no Visual;
-  - every part of every auditor returned a result;
+  - every changed line is in the coverage map, and every part of every auditor returned a result;
   - after the merge, every id appears in Found by exactly once and the counts add up;
   - a merged row's importance is the highest of its proven findings.
 - The model keeps the judgment: whether two findings are the same root problem, and Doubt lines.
