@@ -85,6 +85,29 @@ install them. The list is in
 
 ## Install
 
+Pick the plugin install or the copy install. Using both installs each skill twice.
+
+Add this repo as a marketplace, then install the `nstack` plugin.
+
+```bash
+# Claude Code
+claude plugin marketplace add svennijhuis/nstack
+claude plugin install nstack@nstack
+
+# Codex
+codex plugin marketplace add svennijhuis/nstack
+codex plugin add nstack@nstack
+
+# GitHub Copilot
+copilot plugin marketplace add svennijhuis/nstack
+copilot plugin install nstack@nstack
+```
+
+Cursor reads the root `plugin.json` and the skills in `skills/`. Clone the repo
+into `~/.cursor/plugins/local/nstack`, reload the window, and open Customize.
+
+Or copy the skills into the user skills folder:
+
 ```bash
 git clone https://github.com/svennijhuis/nstack
 cp -R nstack/skills/* ~/.claude/skills/    # Claude Code
@@ -95,7 +118,8 @@ cp -R nstack/skills/* ~/.copilot/skills/   # GitHub Copilot
 
 Create the target folder first if it does not exist (`mkdir -p ~/.cursor/skills`).
 
-Then say "set up nstack" to pull in the external skills.
+Then say "set up nstack" to pull in the external skills. That step still applies
+after either install.
 
 With a home repo, `setup-home-repo` moves the skills from the user folder into
 it, after you approve the plan.
