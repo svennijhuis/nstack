@@ -4,10 +4,10 @@
 
 ## How to run the gate
 
-Checks 1 to 6 are decided by a script. Run it from the skill folder, with the design folder:
+Checks 1 to 6 are decided by a script. Run it from the root of the repo the design is in. `<skill dir>` is the folder this skill is installed in, the one that holds its `SKILL.md`:
 
 ```sh
-node scripts/ready-check.mjs docs/design/<yyyy-mm-dd>-<name>
+node <skill dir>/scripts/ready-check.mjs docs/design/<yyyy-mm-dd>-<name>
 ```
 
 Print its lines as they are. Exit `2`: the folder does not exist; say so and stop. No Node.js: walk checks 1 to 6 yourself, and say so once.

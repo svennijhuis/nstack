@@ -26,8 +26,13 @@ const GAP_COLUMNS = ["id", "question", "category", "type", "status", "owner", "w
 const GAP_TYPES = ["research", "prototype", "grilling", "task"];
 const GAP_STATUSES = ["open", "research", "waiting-on-input", "decided", "accepted-risk"];
 const OPEN_STATUSES = ["open", "research", "waiting-on-input"];
-const NOT_APPLICABLE = /^n\/a\b/i;
+const STATUSES = ["draft", "discussion", "ready", "approved", "abandoned"];
+const TYPES = ["web", "api", "data", "integration"];
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const LIST_MARKER = /^([-*+]|\d+[.)])\s+/;
+const NOT_APPLICABLE = /^n\/a\s*(:|$)/i;
 const NOT_APPLICABLE_WITH_REASON = /^n\/a:\s*\S/i;
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 class Design {
   constructor(folder) {
@@ -39,23 +44,50 @@ class Design {
   }
 
   lines(file) {
-    return this.has(file) ? readFileSync(join(this.folder, file), "utf8").split("\n") : [];
+    if (!this.has(file) || !statSync(join(this.folder, file)).isFile()) return [];
+    return readFileSync(join(this.folder, file), "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).map((text) => text.trimEnd());
   }
 
   size() {
-    const line = this.lines("state.md").find((text) => text.startsWith("Size:"));
-    return line ? line.slice("Size:".length).trim() : null;
+    const size = lineValue(headerBlock(this.lines("state.md")), "Size");
+    return Object.hasOwn(SIZES, size ?? "") ? size : null;
   }
 }
 
+// Which lines are inside a fenced code block (``` or ~~~, closed by the same mark at least as long).
+function codeLines(lines) {
+  const inCode = [];
+  let open = null;
+  for (const text of lines) {
+    const fence = text.match(FENCE);
+    if (open) {
+      inCode.push(true);
+      if (fence && fence[1][0] === open[0] && fence[1].length >= open.length && text.trim() === fence[1]) open = null;
+    } else {
+      inCode.push(Boolean(fence));
+      if (fence) open = fence[1];
+    }
+  }
+  return inCode;
+}
+
 function headingsOutsideCode(lines, marker) {
+  const inCode = codeLines(lines);
   const headings = [];
-  let inFence = false;
   lines.forEach((text, index) => {
-    if (text.trimStart().startsWith("```")) inFence = !inFence;
-    else if (!inFence && text.startsWith(marker)) headings.push({ title: text.slice(marker.length).trim(), line: index + 1 });
+    if (!inCode[index] && text.startsWith(marker)) headings.push({ title: text.slice(marker.length).trim(), line: index + 1 });
   });
   return headings;
+}
+
+// The lines before the first ## heading: the title and the fields under it.
+function headerBlock(lines) {
+  const end = lines.findIndex((text) => text.startsWith("## "));
+  return end === -1 ? lines : lines.slice(0, end);
+}
+
+function missingFile(design, file) {
+  return design.has(file) ? [] : [`${file}: missing, so nothing to check`];
 }
 
 function checkFolder(design) {
@@ -68,24 +100,30 @@ function checkFolder(design) {
 }
 
 function checkGapsShape(design) {
-  const rows = tableRows(design.lines("gaps.md"));
-  if (rows.length === 0) return design.has("gaps.md") ? ["gaps.md: no table"] : [];
+  if (!design.has("gaps.md")) return [];
+  const rows = gapTable(design.lines("gaps.md"));
+  if (rows.length === 0) return ["gaps.md: no table"];
   const [header, ...body] = rows;
   const problems = [];
-  const columns = header.cells.map((cell) => cell.toLowerCase());
+  const columns = header.cells.map((cell) => plain(cell).toLowerCase());
   if (columns.join("|") !== GAP_COLUMNS.join("|")) problems.push(`gaps.md:${header.line}: columns are ${columns.join(", ")}, expected ${GAP_COLUMNS.join(", ")}`);
   const seen = new Set();
   for (const row of body) {
-    const gap = Object.fromEntries(GAP_COLUMNS.map((column, index) => [column, (row.cells[index] || "").replace(/`/g, "")]));
+    if (row.cells.length !== GAP_COLUMNS.length) problems.push(`gaps.md:${row.line}: ${row.cells.length} cells, expected ${GAP_COLUMNS.length}`);
+    const gap = Object.fromEntries(GAP_COLUMNS.map((column, index) => [column, plain(row.cells[index] || "")]));
     problems.push(...gapRowProblems(gap, row.line, seen));
     seen.add(gap.id);
   }
   return problems;
 }
 
+function plain(cell) {
+  return cell.replace(/`/g, "").trim();
+}
+
 function gapRowProblems(gap, line, seen) {
   const problems = [];
-  if (!/^G-\d{3,}$/.test(gap.id)) problems.push(`gaps.md:${line}: id ${JSON.stringify(gap.id)} is not G-001 and up`);
+  if (!/^G-\d{3,}$/.test(gap.id) || /^G-0+$/.test(gap.id)) problems.push(`gaps.md:${line}: id ${JSON.stringify(gap.id)} is not G-001 and up`);
   if (seen.has(gap.id)) problems.push(`gaps.md:${line}: id ${gap.id} is used twice`);
   if (!GAP_TYPES.includes(gap.type)) problems.push(`gaps.md:${line}: type ${JSON.stringify(gap.type)} is not one of ${GAP_TYPES.join(", ")}`);
   if (!GAP_STATUSES.includes(gap.status)) problems.push(`gaps.md:${line}: status ${JSON.stringify(gap.status)} is not one of ${GAP_STATUSES.join(", ")}`);
@@ -98,37 +136,85 @@ function gapRowProblems(gap, line, seen) {
   return problems;
 }
 
-function tableRows(lines) {
+// The rows of the first table outside code: the header and the body, without the separator line.
+function gapTable(lines) {
+  const inCode = codeLines(lines);
   const rows = [];
-  lines.forEach((text, index) => {
-    const trimmed = text.trim();
-    if (!trimmed.startsWith("|") || /^\|[\s:|-]+\|$/.test(trimmed)) return;
-    rows.push({ line: index + 1, cells: trimmed.slice(1, trimmed.endsWith("|") ? -1 : undefined).split("|").map((cell) => cell.trim()) });
-  });
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    const isRow = !inCode[index] && trimmed.startsWith("|");
+    if (!isRow && rows.length > 0) break;
+    if (isRow && !/^\|[\s:|-]+\|?$/.test(trimmed)) rows.push({ line: index + 1, cells: splitCells(trimmed) });
+  }
   return rows;
 }
 
+// Cells of a table row: split on | that is not escaped (\|) and not inside `code`.
+function splitCells(row) {
+  const cells = [];
+  let cell = "";
+  let inCode = false;
+  const body = row.slice(1);
+  for (let index = 0; index < body.length; index += 1) {
+    const character = body[index];
+    if (character === "\\" && body[index + 1] === "|") {
+      cell += "|";
+      index += 1;
+    } else if (character === "`") {
+      inCode = !inCode;
+      cell += character;
+    } else if (character === "|" && !inCode) {
+      cells.push(cell.trim());
+      cell = "";
+    } else {
+      cell += character;
+    }
+  }
+  if (cell.trim() !== "") cells.push(cell.trim());
+  return cells;
+}
+
 function checkHeaders(design) {
-  return [...checkDesignHeader(design.lines("design.md")), ...checkState(design.lines("state.md"))];
+  const missing = [...missingFile(design, "design.md"), ...missingFile(design, "state.md")];
+  return [...missing, ...checkDesignHeader(design.lines("design.md")), ...checkState(design.lines("state.md"))];
 }
 
 function checkDesignHeader(lines) {
+  if (lines.length === 0) return [];
   const problems = [];
-  if (!/^# \S/.test(lines[0] || "")) problems.push("design.md:1: the first line is not the title (# <name>)");
-  const owner = lines.slice(1).find((text) => text.trim() !== "");
-  if (!/^Owner: \S/.test(owner || "")) problems.push("design.md:2: the line after the title is not Owner: <person>");
+  if (!/^# \S/.test(lines[0])) problems.push("design.md:1: the first line is not the title (# <name>)");
+  const rest = headerBlock(lines).slice(1);
+  const filled = rest.map((text, index) => ({ text, line: index + 2 })).filter((entry) => entry.text.trim() !== "");
+  if (!/^Owner: \S/.test(filled[0]?.text || "")) problems.push("design.md:2: the line after the title is not Owner: <person>");
+  for (const extra of filled.slice(1)) problems.push(`design.md:${extra.line}: text between Owner and ## Summary`);
   return problems;
 }
 
 function checkState(lines) {
+  if (lines.length === 0) return [];
   const problems = [];
-  if (!/^# .+: state$/.test(lines[0] || "")) problems.push("state.md:1: the first line is not # <name>: state");
-  problems.push(...fieldsInOrder(lines, STATE_FIELDS, "state.md"));
-  if (!SIZES[lineValue(lines, "Size")]) problems.push(`state.md: Size is ${JSON.stringify(lineValue(lines, "Size"))}, not small, medium, or big`);
+  const header = headerBlock(lines);
+  if (!/^# .+: state$/.test(lines[0])) problems.push("state.md:1: the first line is not # <name>: state");
+  problems.push(...fieldsInOrder(header, STATE_FIELDS, "state.md"));
+  problems.push(...stateValueProblems(header));
   problems.push(...sectionHasText(lines, "Destination", "state.md"));
   const notes = lines.findIndex((text) => text.trim() === "## Notes");
   if (notes === -1) problems.push("state.md: no ## Notes");
   else problems.push(...fieldsInOrder(lines.slice(notes), NOTE_FIELDS, "state.md", notes));
+  return problems;
+}
+
+function stateValueProblems(header) {
+  const problems = [];
+  const value = (field) => lineValue(header, field);
+  if (value("Status") !== null && !STATUSES.includes(value("Status"))) problems.push(`state.md: Status is ${JSON.stringify(value("Status"))}, not one of ${STATUSES.join(", ")}`);
+  if (!Object.hasOwn(SIZES, value("Size") ?? "")) problems.push(`state.md: Size is ${JSON.stringify(value("Size"))}, not small, medium, or big`);
+  const types = (value("Types") ?? "").split(",").map((type) => type.trim());
+  if (value("Types") !== null && !(types.length === 1 && types[0] === "none") && !types.every((type) => TYPES.includes(type))) {
+    problems.push(`state.md: Types is ${JSON.stringify(value("Types"))}, not none or a list of ${TYPES.join(", ")}`);
+  }
+  for (const field of ["Created", "Updated"]) if (value(field) !== null && !DATE.test(value(field))) problems.push(`state.md: ${field} is ${JSON.stringify(value(field))}, not yyyy-mm-dd`);
+  if (DATE.test(value("Created") ?? "") && DATE.test(value("Updated") ?? "") && value("Updated") < value("Created")) problems.push("state.md: Updated is before Created");
   return problems;
 }
 
@@ -164,6 +250,7 @@ function bodyUntilNextHeading(lines, start, marker) {
 }
 
 function checkSections(design) {
+  if (!design.has("design.md")) return missingFile(design, "design.md");
   const found = headingsOutsideCode(design.lines("design.md"), "## ");
   const problems = [];
   found.forEach((heading, index) => {
@@ -174,6 +261,7 @@ function checkSections(design) {
 }
 
 function checkNoBlankSection(design) {
+  if (!design.has("design.md")) return missingFile(design, "design.md");
   const lines = design.lines("design.md");
   const size = design.size();
   const problems = [];
@@ -189,9 +277,9 @@ function sectionsOf(lines) {
   return headings.map((heading, index) => {
     const end = index + 1 < headings.length ? headings[index + 1].line - 1 : lines.length;
     const body = lines.slice(heading.line, end);
-    const firstSubsection = body.findIndex((text) => text.startsWith("### "));
-    const ownBody = firstSubsection === -1 ? body : body.slice(0, firstSubsection);
-    return { ...heading, ownBody, subsections: subsectionsOf(body, heading.line) };
+    const subsections = subsectionsOf(body, heading.line);
+    const ownBody = subsections.length === 0 ? body : body.slice(0, subsections[0].line - heading.line - 1);
+    return { ...heading, ownBody, subsections };
   });
 }
 
@@ -211,19 +299,23 @@ function blankProblems(section) {
   return problems;
 }
 
+function marker(text) {
+  return text.trim().replace(LIST_MARKER, "");
+}
+
 function notApplicableProblems(section, size) {
   const problems = [];
-  const reasonProblem = (text, line) => (NOT_APPLICABLE.test(text.trim()) && !NOT_APPLICABLE_WITH_REASON.test(text.trim()) ? [`design.md:${line}: n/a without a reason`] : []);
+  const reasonProblem = (text, line) => (NOT_APPLICABLE.test(marker(text)) && !NOT_APPLICABLE_WITH_REASON.test(marker(text)) ? [`design.md:${line}: n/a without a reason`] : []);
   section.ownBody.forEach((text, offset) => {
     problems.push(...reasonProblem(text, section.line + offset + 1));
-    if (NOT_APPLICABLE.test(text.trim()) && !(SECTION_NA_ALLOWED[size] || []).includes(section.title)) {
+    if (NOT_APPLICABLE.test(marker(text)) && !(SECTION_NA_ALLOWED[size] || []).includes(section.title)) {
       problems.push(`design.md:${section.line + offset + 1}: n/a in ## ${section.title}, which size ${size} does not allow`);
     }
   });
   for (const subsection of section.subsections) {
     subsection.body.forEach((text, offset) => {
       problems.push(...reasonProblem(text, subsection.line + offset + 1));
-      if (NOT_APPLICABLE.test(text.trim()) && !SUBSECTION_NA_ALLOWED.includes(section.title)) {
+      if (NOT_APPLICABLE.test(marker(text)) && !SUBSECTION_NA_ALLOWED.includes(section.title)) {
         problems.push(`design.md:${subsection.line + offset + 1}: n/a in ### ${subsection.title} under ## ${section.title}, where it is not allowed`);
       }
     });
@@ -232,24 +324,32 @@ function notApplicableProblems(section, size) {
 }
 
 function checkBudget(design) {
-  const budget = SIZES[design.size()];
-  if (!budget) return [`state.md: no size, so no line budget`];
+  if (!design.has("design.md")) return missingFile(design, "design.md");
+  const size = design.size();
+  if (!size) return [`state.md: no size, so no line budget`];
+  const budget = SIZES[size];
   const lines = design.lines("design.md");
-  const count = lines[lines.length - 1] === "" ? lines.length - 1 : lines.length;
+  let count = lines.length;
+  while (count > 0 && lines[count - 1] === "") count -= 1;
   return count <= budget ? [] : [`design.md: ${count} lines, over the ${budget}-line budget of size ${design.size()}`];
 }
 
 function checkNoOpenGap(design) {
-  const [, ...body] = tableRows(design.lines("gaps.md"));
+  if (!design.has("gaps.md")) return missingFile(design, "gaps.md");
+  const [, ...body] = gapTable(design.lines("gaps.md"));
   const statusIndex = GAP_COLUMNS.indexOf("status");
   return body
-    .filter((row) => OPEN_STATUSES.includes((row.cells[statusIndex] || "").replace(/`/g, "")))
-    .map((row) => `gaps.md:${row.line}: ${row.cells[0]} is ${row.cells[statusIndex].replace(/`/g, "")}: ${row.cells[1]}`);
+    .filter((row) => OPEN_STATUSES.includes(plain(row.cells[statusIndex] || "")))
+    .map((row) => `gaps.md:${row.line}: ${plain(row.cells[0] || "")} is ${plain(row.cells[statusIndex])}: ${row.cells[1] || ""}`);
 }
 
 const CHECKS = [checkFolder, checkHeaders, checkSections, checkNoBlankSection, checkBudget, checkNoOpenGap];
 
 function main(argv) {
+  if (argv.length === 1 && (argv[0] === "--help" || argv[0] === "-h")) {
+    process.stdout.write(`${USAGE}\n`);
+    return EXIT_PASS;
+  }
   if (argv.length !== 1 || argv[0].startsWith("-") || !existsSync(argv[0]) || !statSync(argv[0]).isDirectory()) {
     process.stderr.write(`${USAGE}\n`);
     return EXIT_USAGE;

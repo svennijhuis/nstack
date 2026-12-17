@@ -89,4 +89,65 @@ describe("ready-check", () => {
   it("exits 2 for a folder that does not exist", () => {
     assert.equal(readyCheck(join(folder, "nope")).status, 2);
   });
+
+  it("reads files with Windows line ends, a byte order mark and trailing spaces", () => {
+    for (const file of ["design.md", "state.md", "gaps.md"]) edit(file, (text) => `\uFEFF${text.split("\n").map((line) => `${line}  `).join("\r\n")}`);
+    const { status, output } = readyCheck(folder);
+    assert.equal(status, 0, output);
+  });
+
+  it("reads escaped pipes and pipes in code as part of a cell, and only the first table as gaps", () => {
+    edit("gaps.md", (text) => `${text.replace("Module, then file", "Module \\| file, `a|b`, then file")}\n## Notes\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n`);
+    const { status, output } = readyCheck(folder);
+    assert.equal(status, 0, output);
+  });
+
+  it("fails a gap row with missing cells and the id G-000", () => {
+    edit("gaps.md", (text) => text.replace("| G-003 | Does a review rank files and skip some? | behaviour | grilling | decided | Sven Nijhuis | - | - | - | No. A one-line change can be the bug. | - |", "| G-000 | Short row | behaviour | grilling | decided |"));
+    const { output } = readyCheck(folder);
+    assert.match(output, /1 fail: gaps.md:7: 5 cells, expected 11/);
+    assert.match(output, /1 fail: gaps.md:7: id "G-000"/);
+  });
+
+  it("ignores headings inside ~~~ and four-backtick fences", () => {
+    edit("design.md", (text) => text.replace("### Overview\n", "### Overview\n\n~~~\n## Not a heading\n~~~\n\n````\n```\n### Not a subsection\n```\n````\n"));
+    const { status, output } = readyCheck(folder);
+    assert.equal(status, 0, output);
+  });
+
+  it("fails a bad Status, Types, date and Size, and reads fields only above the first ## heading", () => {
+    edit("state.md", (text) => text.replace("Status: ready", "Status: done").replace("Types: none", "Types: api, mobile").replace("Created: 2026-12-17", "Created: 17-12-2026").replace("Size: small", "Size: toString"));
+    const { output } = readyCheck(folder);
+    assert.match(output, /2 fail: state.md: Status is "done"/);
+    assert.match(output, /2 fail: state.md: Types is "api, mobile"/);
+    assert.match(output, /2 fail: state.md: Created is "17-12-2026"/);
+    assert.match(output, /2 fail: state.md: Size is "toString"/);
+    assert.match(output, /5 fail: state.md: no size/);
+  });
+
+  it("fails text between Owner and the first section", () => {
+    edit("design.md", (text) => text.replace(/^(Owner: .*)$/m, "$1\nReviewer: someone"));
+    assert.match(readyCheck(folder).output, /2 fail: design.md:\d+: text between Owner and ## Summary/);
+  });
+
+  it("sees n/a in a list item, and does not read prose that starts with N/A as a marker", () => {
+    edit("design.md", (text) => text.replace("### Overview\n\n", "### Overview\n\n- n/a\n\nN/A values in the input are kept as text.\n\n"));
+    const { output } = readyCheck(folder);
+    assert.match(output, /4 fail: design.md:\d+: n\/a without a reason/);
+    assert.equal(output.match(/n\/a/g).length, 1, output);
+  });
+
+  it("fails checks 3 to 6 when design.md and gaps.md are missing", () => {
+    rmSync(join(folder, "design.md"));
+    rmSync(join(folder, "gaps.md"));
+    const { output } = readyCheck(folder);
+    for (const check of [3, 4, 5]) assert.match(output, new RegExp(`${check} fail: design.md: missing`));
+    assert.match(output, /6 fail: gaps.md: missing/);
+  });
+
+  it("does not count blank lines at the end toward the budget", () => {
+    edit("design.md", (text) => `${text}${"\n".repeat(400)}`);
+    const { status, output } = readyCheck(folder);
+    assert.equal(status, 0, output);
+  });
 });
