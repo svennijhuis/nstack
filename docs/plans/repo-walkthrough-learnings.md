@@ -1,120 +1,142 @@
 # Plan: what nstack takes from repo-walkthrough
 
-Source: [GoogleCloudPlatform/devrel-demos `agents/repo-walkthrough`](https://github.com/GoogleCloudPlatform/devrel-demos/tree/main/agents/repo-walkthrough), added in [PR #1567](https://github.com/GoogleCloudPlatform/devrel-demos/pull/1567). nstack takes the way it is built. It does not take the HTML, the voice, or the video.
+Source: [GoogleCloudPlatform/devrel-demos `agents/repo-walkthrough`](https://github.com/GoogleCloudPlatform/devrel-demos/tree/main/agents/repo-walkthrough), added in [PR #1567](https://github.com/GoogleCloudPlatform/devrel-demos/pull/1567). nstack takes the way it is built. It does not take the HTML, the voice, the video, or its limits.
 
-## What they do that nstack does not do yet
+## Three rules for every step
 
-| # | Learning | Where they do it |
-| --- | --- | --- |
-| L1 | A script reads the repo or diff first and hands the model a small, ranked packet. The model never reads the raw diff. | `fetch_repo.py`: it drops binaries, lockfiles, vendored and generated files, ranks by lines changed and then by how central the path is, keeps 24 files, and cuts each patch to 16 lines. |
-| L2 | The model writes structured data against a written schema. A script rejects bad data before anything is shown. | `references/data-schema.md` plus `build_walkthrough.mjs`: it rejects edges to unknown nodes, cues for files the narration never names, and overlapping nodes. |
-| L3 | Example outputs are in the repo, and the tests run the validator on them. One example is the skill run on its own repo. | `examples/self-walkthrough/`, `examples/diff-…/`, `tests/test_pipeline.mjs` |
-| L4 | `--check-prereqs`, plus a test that the skill still works when its folder is copied alone. | `build_walkthrough.mjs --check-prereqs`, the standalone copy test in `TESTING.md` |
-| L5 | `compatibility` in the frontmatter names what the skill needs to run. | `SKILL.md` frontmatter |
-| L6 | Git arguments are hardened: `...` ranges resolve to the merge base, a ref that starts with `-` is refused, `core.quotePath=false` keeps non-ASCII paths readable. | `fetch_repo.py` `fetch_git_diff` |
+1. **Never stop, never drop.** Every changed file is reviewed, whatever the size of the change. Their script keeps 24 files and drops the rest. `security-diff-review` today stops at 80 KB with exit `4`. Both go: a change that is too big for one pass is split into parts, and every part is reviewed. When a part is still too big, it is split again, down to one function. The only files left out are files that are not code (`lockfile`, `binary`, `generated`, `vendored`), and each is named under Not checked.
+2. **No ranking.** Every file gets the same review. A one-line change can be the bug. The order of the parts does not matter, because none is skipped.
+3. **Each auditor reads its own unit.** How far an auditor looks, and how it splits a big change, follows what it checks. The split is never one rule for all.
 
-The 24-file cap is theirs, not nstack's. nstack is close but not there: `security-diff-review` caps its packet at 80 KB. Beyond that it does not review the rest. It names the lines it left out, ends with exit `4` (review incomplete), and offers a second run. Step 1b replaces that with parts.
+## The picture
 
-## Rules for every step
+```mermaid
+flowchart TD
+    C[The change<br/>PR, branch, range, or path] --> S[scope-change script<br/>every changed file, nothing ranked,<br/>non-code files named and left out]
 
-1. **Rank, never cut.** A script ranks files so the most important come first. It never drops a changed file. A change too big for one pass is split into parts, and every part is reviewed. Only files that are not code (`lockfile`, `binary`, `generated`, `vendored`) are left out, and each is named under Not checked with its reason.
-2. **Look around the change, not only at it.** A review reads three rings:
+    S --> A[A Code<br/>unit: the change and what is around it]
+    S --> B[B Tests<br/>unit: the changed behavior]
+    S --> CF[C Fit<br/>unit: the change and the same pattern elsewhere]
+    S --> D[D State<br/>unit: one stored resource]
+    S --> E[E Security<br/>unit: the change and where its input comes from]
+    S --> F[F Architecture<br/>unit: one whole module]
 
-   | Ring | What | Who needs it |
-   | --- | --- | --- |
-   | 1. The change | the changed lines | every auditor |
-   | 2. Around it | the whole files the change touches, the direct callers and callees of every changed function, the tests for them | the `principle-*` skills (the Boy Scout rule: "the code you add, change or touch"), `principle-dont-repeat-yourself` (copies elsewhere), `test-design`, `security-diff-review` (where the input comes from) |
-   | 3. The big parts | the modules the change lands in: their public interface, who depends on them, and what they depend on | `architecture`, and the fit auditor (existing patterns, ADRs) |
+    A --> AS{Too big?}
+    AS -->|yes| AP[parts by module,<br/>then by file, then by function]
+    B --> BS{Too big?}
+    BS -->|yes| BP[parts by module]
+    CF --> CS{Too big?}
+    CS -->|yes| CP[parts by module]
+    D --> DP[one pass per resource<br/>never split by size or folder]
+    E --> ES{Over 80 KB?}
+    ES -->|yes| EP[one packet per module,<br/>then per file, then per function<br/>no exit 4]
+    F --> FP[one pass per module]
 
-   The scope script writes all three rings, so no auditor has to guess how far to read.
+    AP & BP & CP & DP & EP & FP --> M[Merge: every part, every finding]
+    AS & BS & CS & ES -->|no| M
+    M --> R[One report.<br/>Not checked names only non-code files<br/>and auditors that failed]
+```
+
+## What each auditor reads, and how it splits
+
+| Auditor | Reads | A big change splits into | Why this unit |
+| --- | --- | --- | --- |
+| A Code | the changed lines; the whole files they are in; the direct callers and callees of each changed function; the whole repo for duplication | parts by module, then file, then function | The Boy Scout rule of the `principle-*` skills covers "the code you add, change or touch", not only the diff. A changed signature breaks its callers. |
+| B Tests | the behavior the change adds or changes, and the tests that cover it | parts by module | `test-design` needs the behavior and its tests together. |
+| C Fit | the change, `AGENTS.md`, `docs/adr/`, `docs/align/`, and the nearest code that does the same thing | parts by module | A pattern is judged against the code that already does it. |
+| D State | for each resource the change writes, **every** writer of that resource in the whole repo, whatever module it is in | one pass per resource. Never by size or folder | A state model is only true when it holds every writer. A split by folder would cut a resource in half and hide the race between two writers. The rings do not apply: `check-state-flow` already finds the writers itself. |
+| E Security | the changed lines, the callers its input comes from, and the callees its output goes to | one packet per module, then file, then function, each with its own gate | An attack path usually starts outside the changed lines. |
+| F Architecture | every module the change lands in, whole: its public interface, who depends on it, and what it depends on | one pass per module | The deletion test is about a module's shape, not the diff. |
 
 ## Steps, by skill
 
-Each step is its own small PR. Order: the cheapest step that protects the rest goes first.
+Each step is its own small PR. Steps 1 and 1b first: they hold the rules above.
 
 ### 0. Repo: `scripts/check-skills.py` (done on this branch)
 
-- Checks that every skill folder has a `SKILL.md` whose `name` matches the folder and has a `description`, that every relative link resolves, that the README table lists every skill, and that both plugin manifests are named `nstack`.
-- Checks that no link in `skills/<name>/` leaves that folder (L4): such a link breaks when a harness copies one skill alone.
+- Checks that every skill folder has a `SKILL.md` whose `name` matches the folder and has a `description`, that every relative link resolves, that no link in a skill leaves its folder (it breaks when a harness copies one skill alone), that the README table lists every skill, and that both plugin manifests are named `nstack`.
 - No CI. Run it by hand before a merge: `python3 scripts/check-skills.py`.
-- Next: when steps 1–4 add schemas, the script also validates every example against its schema (L3).
 
-### 1. `code-audit`: a script scopes the change (L1, L6)
+### 1. `code-audit`: a script writes the scope
 
-Today step 3 says "a diff too big for one auditor's context: split that auditor by folder". The model decides what is too big and how to split it, so two runs can split differently.
+Today step 3 says "a diff too big for one auditor's context: split that auditor by folder". The model decides what is too big and how to split it, and it splits every auditor the same way.
 
-- Add `skills/code-audit/scripts/scope-change`. It takes the same inputs as step 1 (PR, branch, range, path, or nothing) and writes the brief as JSON:
-  - **ring 1:** each changed file with status and lines added and deleted. Only files that are not code get a reason to be left out (`lockfile`, `vendored`, `generated`, `binary`). Tests and docs stay in: auditor B reads tests, and a doc can hold an ADR;
-  - **ring 2:** for each changed function, its direct callers and callees (file:line) and the tests that call it. It finds them with a plain text search on the symbol name, which works in any language; when the repo has a language server or `ctags`, it uses that;
-  - **ring 3:** the module (folder or package) of each changed file, its public interface (exports), and the modules that import it and that it imports;
-  - files ranked by lines changed, then by how central the path is. The rank orders the work. It never cuts;
-  - the split plan: when ring 1 plus ring 2 is too big for one auditor, parts by module under a byte budget, numbered from 1. A module is never split across parts, so ring 3 stays whole. Every changed file is in exactly one part.
-- Every auditor gets the same rings and the same split. The auditors table says which rings each auditor reads (rule 2 above).
-- Use L6 for the git calls: merge base for `...`, refuse refs that start with `-`, `-c core.quotePath=false`.
-- Test: a fixture repo with 60 changed files (all 60 reviewed, none dropped), one huge generated file, one lockfile, a renamed file, a non-ASCII path, and a changed function with callers in two other modules (both in ring 2).
+- Add `skills/code-audit/scripts/scope-change`. It takes the same inputs as step 1 (PR, branch, range, path, or nothing) and writes JSON:
+  - every changed file, with status and lines added and deleted, in path order. No ranking;
+  - the non-code files it leaves out, each with its reason;
+  - for each changed function: its direct callers and callees (file:line), and the tests that call it. It finds them by searching for the name, which works in any language; with a language server or `ctags`, it uses that;
+  - for each changed file: its module, the module's public interface, and the modules it imports and that import it;
+  - for each auditor: its parts, split by the table above. Every changed file is in exactly one part of every auditor that reads it.
+- Auditor D gets no parts from the script. It gets the list of resources the change writes, and finds every writer itself, as `check-state-flow` already does.
+- Git calls are hardened, as theirs are: a `...` range resolves to the merge base, a ref that starts with `-` is refused, and `-c core.quotePath=false` keeps non-ASCII paths readable.
+- Test on a fixture repo:
+  - 60 changed files: all 60 reviewed, none dropped;
+  - a one-line change in a small file: reviewed like the rest;
+  - one generated file and one lockfile: named, left out;
+  - a renamed file and a non-ASCII path;
+  - a changed function with callers in two other modules: both callers in A and E;
+  - one resource written from two modules: auditor D gets one pass with both writers.
 
-### 1b. `security-diff-review`: parts instead of exit 4
+### 1b. `security-diff-review`: never stop at 80 KB
 
-- Today a diff over 80 KB gives exit `4`, a review that is not complete, and an offer to run again. Replace that: when `scope-change` says the change is bigger than one packet, build one packet per part (by module, the same split as step 1) and review every part in turn, each with its own gate. The report merges every part. Exit `4` becomes rare: it happens only when a single module is bigger than the packet on its own, and then the skill splits that module by file.
-- Each packet also gets ring 2 for its part: where the changed code's input comes from (callers) and where its output goes (callees). An attack path usually starts outside the changed lines.
-- `build-packet.cjs` is the pinned `cloudflare/security-audit-skill`, which nstack does not edit. First check whether it takes a path list. If it does not, nstack builds each part as a narrower diff range and passes that, or adds a small wrapper inside `security-diff-review`.
+- Today: a diff over 80 KB ends with exit `4`, "the review is incomplete", and an offer to run again. New: the skill splits the change into packets of at most 80 KB, by module, then by file, then by function, and reviews every packet, each with its own gate. The report merges them. It never ends incomplete because of size.
+- Each packet also holds the callers and callees of its changed functions.
+- `build-packet.cjs` is the pinned `cloudflare/security-audit-skill`, which nstack does not edit. First check whether it takes a list of paths. If not, `security-diff-review` gets a small wrapper that builds each packet's diff itself.
 
-### 2. `code-audit`: findings as data, checked by a gate (L2)
+### 2. `code-audit`: findings as data, checked by a gate
 
-Today the orchestrator checks the merge rules in prose, which is where the model drifts: an id left out, a `question` raised to `high`, auditor D with a Visual.
+The model writes data, a script rejects bad data. That is how their builder works, and how `security-diff-review`'s gate works already. Today the orchestrator checks the merge rules in prose, and that is where it drifts.
 
 - Add `references/finding-schema.md`: each auditor returns JSON in the Finding shape.
-- Add `scripts/gate`, which checks every rule a script can check:
+- Add `scripts/gate`. It checks:
   - ids are unique and follow `A-3` / `A-p2-3`;
   - importance is one of the four values;
-  - Where names a file in the brief, and a line that exists;
+  - Where names a file in the scope, and a line that exists;
   - auditor D findings have State flow and no Visual;
+  - every part of every auditor returned a result;
   - after the merge, every id appears in Found by exactly once and the counts add up;
   - a merged row's importance is the highest of its proven findings.
-- The model keeps the judgment: same root problem, Doubt lines. Same pattern as `security-diff-review`'s gate exit codes.
+- The model keeps the judgment: whether two findings are the same root problem, and Doubt lines.
 
-### 3. `architecture`: look at the big parts (L1)
+### 3. `architecture`: whole modules
 
-Architecture is about the shape of modules, not the changed lines. A changed line in a module is only the reason to look at the whole module.
+- **Review mode:** read every module the change lands in, whole, with its public interface and the modules on both sides of it. The deletion test runs on those modules, not on the diff.
+- **With a path:** every module in that path, one pass each.
+- **With nothing:** today it takes the 10 files changed most often in 90 days. That is a ranking, and it skips the rest. New: every module in the repo, one pass each. The report names every module it looked at.
 
-- **Review mode:** read ring 3 from `scope-change`: every module the change lands in, whole, with its public interface and the modules on both sides of it. The deletion test runs on those modules, not on the diff.
-- **With nothing:** today it takes the 10 files changed most often in 90 days. Make that a script, and widen it to modules: rank modules by how often they change together with other modules (two folders that keep changing in the same commits point to a leaking seam) and by size. Take the top modules, not the top files.
-- **Big repo:** split by module, one module per pass, every module in scope reviewed. No cap that drops a module. The report names every module it looked at.
-- Add to the evidence (rule 4): the co-change count from `git log`, such as "`billing/` and `orders/` changed together in 14 of 20 commits".
-
-### 4. `tech-design`: the structure checks of the ready gate become a script (L2)
+### 4. `tech-design`: the structure checks of the ready gate become a script
 
 - Ready-gate checks 1–6 are mechanical: the folder entries, header fields, all 15 headings in order, no blank section, the line budget, no open gap row. Move them into `scripts/ready-check`, which prints one `pass` or `fail` line per check, the same format the gate uses now.
 - The model keeps the judgment checks (7 and up).
 - Also check `gaps.md`: ids are unique, states are from the allowed list, and every Dependencies row has a gap for each empty field.
 
-### 5. `setup-nstack-skills`: `--check` as a script (L4)
+### 5. `setup-nstack-skills`: `--check` as a script
 
 - Step 3 (installed, missing, differs) is a file-hash comparison against the pinned commit. Do it with a script that prints the plan table. The model only asks for approval and runs the install.
-- The same script can run as `--check-prereqs` for the skills that need a runtime: JDK 17 (`check-state-flow`), `node` and `git` (`security-diff-review`).
+- The same script also checks what the skills need to run: a JDK 17 (`check-state-flow`), `node` and `git` (`security-diff-review`).
 
-### 6. Every skill: `compatibility` frontmatter (L5)
+### 6. Every skill that needs a tool: `compatibility` frontmatter
 
 - `check-state-flow`: JDK 17+, or it downloads one.
 - `security-diff-review`: `node`, `git`, and the `security-audit` skill.
 - `code-audit`: `git`, and `gh` for a pull request.
-- The rest: none. Leave the field out.
+- The rest: leave the field out.
 
-### 7. Examples (L3)
+### 7. Examples
 
 One per skill that writes a report, in `examples/<skill>/`, from a run on nstack itself:
 
 - `code-audit` on a merged nstack PR (#41 or #42);
-- `architecture` with nothing;
+- `architecture` on `skills/`;
 - a small `tech-design` folder;
 - `align-code` on one standard.
 
-Link each from its README row. Once steps 2 and 4 exist, `check-skills.py` validates the examples against their schemas, so an example can never drift from the rules.
+Link each from its README row. Once steps 2 and 4 exist, `check-skills.py` checks the examples against their schemas, so an example can never drift from the rules.
 
 ## Not taken
 
-- The HTML viewer, the voice, and the video: nstack reports are read in the terminal and in PRs.
-- Their cap of 24 files. nstack ranks and splits, it never drops a changed file (rule 1).
+- The HTML viewer, the voice, and the video.
+- Their cap of 24 files, and their ranking by lines changed.
 - CI: checks run by hand.
 
 ## Later
