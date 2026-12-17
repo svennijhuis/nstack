@@ -43,7 +43,7 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
 
    ```sh
    node "$SKILL_DIR/diff-review/build-packet.cjs" --head "$HEAD_REF" \
-     --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json" --max-diff-bytes 80000
+     --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json" --max-diff-bytes 200000
    ```
 
    When step 2 set `BASE`, add `--base "$BASE"` to that command.
@@ -68,7 +68,7 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
    | `0` | No finding at `high` or above with confidence `medium` or more. |
    | `1` | At least one finding at `high` or above with confidence `medium` or more. |
    | `2` | Your output is missing or malformed. Fix the JSON once and run the gate again. Still `2`: say the review did not finish. |
-   | `4` | Not a pass. No finding blocks, but the diff was bigger than 80 KB and the packet left changed lines out. Name them, and say the review is incomplete. Offer a review with `--max-diff-bytes 160000` or one of a smaller part. |
+   | `4` | Not a pass. No finding blocks, but the diff was bigger than 200 KB and the packet left changed lines out. Name them, and say the review is incomplete. Offer a review of a smaller part, or one with a higher `--max-diff-bytes`. |
 
 6. **Report.** On gate exit `0`, `1`, or `4`, write the [Report](#report) from every finding in `$OUT/review-comment.md`, blocking and not. Exit `1` is the report of those findings. Give the path of `$OUT`.
 
