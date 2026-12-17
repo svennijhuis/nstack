@@ -21,6 +21,8 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `principle-data-abstraction` | "check the type design" | Checks every type you write or touch: an object hides its data behind behavior, a data structure only holds data, never a hybrid of both. No getters and setters by reflex, no call chains through other objects, no business logic in data transfer types or active records. Works in any language and follows that language's best practice: [SKILL.md](skills/principle-data-abstraction/SKILL.md). |
 | `principle-error-handling` | "check the error handling" | Checks all error handling you add, change or touch: exceptions rather than return codes, try-catch-finally first, context with each exception, exception classes defined for the caller, the special case pattern, no null returned or passed. Any language: [SKILL.md](skills/principle-error-handling/SKILL.md). |
 | `principle-boundaries` | "check the boundaries" | Checks every place your code uses third-party code: the third-party interface stays inside one boundary the repo owns, is never passed around the code, a new dependency must be needed, learning tests pin its behavior, and code that does not exist yet gets the interface you wish you had. Any language: [SKILL.md](skills/principle-boundaries/SKILL.md). |
+| `code-audit` | "/code-audit" | Reviews one change and only reports. The orchestrator sorts the changed files, opens a gate per lane, and starts the lanes in new sessions, or in subagents, or one after another: code (every `principle-*` skill, duplication, `comment-root-cause`), tests (`test-design` review mode), fit (existing patterns, ADRs), state (`check-state-flow`, when stored state changes), security (`security-diff-review`), and architecture (`check-architecture`, not for a package update). Merges duplicate findings into one, ranks them high, medium, low, or question, and ends with what it did not test: [SKILL.md](skills/code-audit/SKILL.md). |
+| `check-architecture` | "/check-architecture" | Finds shallow modules and leaking seams with the deletion test, says whether the code was ready for a change, and names the refactor that keeps the next change in one place, with a Mermaid before and after. Only reports: [SKILL.md](skills/check-architecture/SKILL.md). |
 
 ## How they work together
 
@@ -36,6 +38,7 @@ flowchart TD
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
     F <-->|a test for new behavior| T[test-design<br/>technique, situations, red then green]
     F <-->|a comment in a touched file| R[comment-root-cause<br/>delete it, fix the cause, why to an ADR]
+    F -->|before the PR| V[code-audit<br/>report only: every check, one report]
     F -->|now and then| G[setup-agents-md advise<br/>reports drift and shipped designs]
     G -->|once a feature has shipped| H[setup-agents-md<br/>shipped decisions become ADRs,<br/>the design folder is offered for deletion]
     H --> E
