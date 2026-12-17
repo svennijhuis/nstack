@@ -2,8 +2,8 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
 export function readHunks(git, fromSha, headSha, file) {
   const paths = file.oldPath && file.oldPath !== file.path ? [file.oldPath, file.path] : [file.path];
-  const changed = parseHunks(git.run(["diff", "-M", "-U0", fromSha, headSha, "--", ...paths]));
-  const withFunctions = parseHunks(git.run(["diff", "-M", "-W", fromSha, headSha, "--", ...paths]));
+  const changed = parseHunks(git.diffHunks(fromSha, headSha, paths));
+  const withFunctions = parseHunks(git.diffHunks(fromSha, headSha, paths, { wholeFunctions: true }));
   return changed.map((hunk, index) => ({ ...hunk, index, function: enclosingFunction(hunk, withFunctions) }));
 }
 

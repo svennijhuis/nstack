@@ -26,8 +26,10 @@ export function parseFlags(args, { values = {}, switches = {}, lists = [] }, def
 class HelpRequest extends Error {}
 
 export function runCli(usage, main) {
+  const argv = process.argv.slice(2);
   try {
-    return main(process.argv.slice(2));
+    if (argv.some((arg) => arg === "--help" || arg === "-h")) throw new HelpRequest();
+    return main(argv);
   } catch (error) {
     if (error instanceof HelpRequest) {
       process.stdout.write(`${usage}\n`);

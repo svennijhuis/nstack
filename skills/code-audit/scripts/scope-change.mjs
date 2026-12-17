@@ -2,7 +2,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { listChangedFiles } from "./lib/changed-files.mjs";
-import { Git, GitError } from "./lib/git.mjs";
+import { parseFlags, runCli, UsageError } from "./lib/cli.mjs";
+import { Git } from "./lib/git.mjs";
 import { readHunks } from "./lib/hunks.mjs";
 import { modulePasses, modulesUnder } from "./lib/modules.mjs";
 import { commitPerPart } from "./lib/part-commits.mjs";
@@ -22,54 +23,27 @@ commits  one commit per part of a scope, chained from its merge base, for build-
 Exit status: 0 written, 10 nothing changed, 2 usage or git error.`;
 const EXIT_WRITTEN = 0;
 const EXIT_NOTHING_CHANGED = 10;
-const EXIT_USAGE = 2;
 const DEFAULT_PART_BYTES = 60000;
 const DEFAULT_BASES = ["origin/HEAD", "origin/main", "origin/master", "main", "master"];
 const SCOPE_VERSION = 1;
 
-class UsageError extends Error {}
+const COMMANDS = { change: describeChange, modules: describeModules, commits: describeCommits };
+const FLAGS = {
+  values: { "--repo": "repo", "--base": "base", "--head": "head", "--path": "paths", "--part-bytes": "partBytes", "--out": "out", "--scope": "scope", "--part": "part" },
+  switches: { "--no-merge-base": ["mergeBase", false] },
+  lists: ["paths"],
+};
+const DEFAULTS = { repo: ".", base: null, head: "HEAD", mergeBase: true, paths: [], partBytes: String(DEFAULT_PART_BYTES), out: null, scope: null, part: null };
 
 function main(argv) {
-  try {
-    const [command, ...rest] = argv;
-    const options = parseOptions(rest);
-    const result = runCommand(command, options);
-    writeResult(options.out, result.document);
-    return result.empty ? EXIT_NOTHING_CHANGED : EXIT_WRITTEN;
-  } catch (error) {
-    if (!(error instanceof UsageError || error instanceof GitError)) throw error;
-    process.stderr.write(`${error.message}\n${error instanceof UsageError ? `\n${USAGE}\n` : ""}`);
-    return EXIT_USAGE;
-  }
-}
-
-function runCommand(command, options) {
-  const git = new Git(resolve(options.repo));
-  if (command === "change") return describeChange(git, options);
-  if (command === "modules") return describeModules(git, options);
-  if (command === "commits") return describeCommits(git, options);
-  throw new UsageError(command ? `unknown command: ${command}` : "no command");
-}
-
-function parseOptions(args) {
-  const options = { repo: ".", base: null, head: "HEAD", mergeBase: true, paths: [], partBytes: DEFAULT_PART_BYTES, out: null, scope: null, part: null };
-  const valueFlags = { "--repo": "repo", "--base": "base", "--head": "head", "--path": "paths", "--part-bytes": "partBytes", "--out": "out", "--scope": "scope", "--part": "part" };
-  for (let index = 0; index < args.length; index += 1) {
-    const flag = args[index];
-    if (flag === "--no-merge-base") options.mergeBase = false;
-    else if (flag === "--help" || flag === "-h") throw new UsageError("help");
-    else if (valueFlags[flag]) setOption(options, valueFlags[flag], args[(index += 1)], flag);
-    else throw new UsageError(`unknown option: ${flag}`);
-  }
+  const [command, ...rest] = argv;
+  const options = parseFlags(rest, FLAGS, DEFAULTS);
+  if (!COMMANDS[command]) throw new UsageError(command ? `unknown command: ${command}` : "no command");
+  options.partBytes = Number(options.partBytes);
   if (!Number.isInteger(options.partBytes) || options.partBytes < 8000) throw new UsageError("--part-bytes must be a whole number of at least 8000");
-  return options;
-}
-
-function setOption(options, key, value, flag) {
-  if (value === undefined) throw new UsageError(`${flag} needs a value`);
-  if (key === "paths") options.paths.push(value);
-  else if (key === "partBytes") options.partBytes = Number(value);
-  else options[key] = value;
+  const result = COMMANDS[command](new Git(resolve(options.repo)), options);
+  writeResult(options.out, result.document);
+  return result.empty ? EXIT_NOTHING_CHANGED : EXIT_WRITTEN;
 }
 
 function writeResult(outPath, document) {
@@ -196,4 +170,4 @@ function describeCommits(git, options) {
   return { document: { scope: options.scope, commits: selected }, empty: selected.length === 0 };
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = runCli(USAGE, main);

@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SAFE_REF = /^[A-Za-z0-9._\/@{}^~:+-]+$/;
 const FIXED_COMMIT_IDENTITY = {
@@ -13,6 +14,14 @@ const FIXED_COMMIT_IDENTITY = {
   GIT_COMMITTER_DATE: "2000-01-01T00:00:00Z",
 };
 const MAX_OUTPUT_BYTES = 1024 * 1024 * 1024;
+const FUNCTION_NAMES_FILE = join(dirname(fileURLToPath(import.meta.url)), "function-names.gitattributes");
+const JS_FUNCTION_LINE = [
+  "^[ \t]*(export[ \t]+)?(default[ \t]+)?(async[ \t]+)?function[ \t*]*[A-Za-z_$][A-Za-z0-9_$]*.*$",
+  "^[ \t]*(export[ \t]+)?(default[ \t]+)?(abstract[ \t]+)?(class|interface|enum|namespace)[ \t]+[A-Za-z_$].*$",
+  "^[ \t]*(export[ \t]+)?(const|let|var)[ \t]+[A-Za-z_$][A-Za-z0-9_$]*[ \t]*(:[^=]*)?=[ \t]*(async[ \t]+)?(function|\\(|[A-Za-z_$][A-Za-z0-9_$]*[ \t]*=>).*$",
+  "^[ \t]*((public|private|protected|static|async|get|set|override|readonly)[ \t]+)+[A-Za-z_$#][A-Za-z0-9_$]*[ \t]*\\(.*$",
+].join("|");
+const FUNCTION_NAME_CONFIG = ["-c", `core.attributesFile=${FUNCTION_NAMES_FILE}`, "-c", `diff.nstack-js.xfuncname=${JS_FUNCTION_LINE}`];
 
 export class GitError extends Error {}
 
@@ -35,6 +44,11 @@ export class Git {
       if (allowFailure) return null;
       throw new GitError(`git ${args.join(" ")} failed: ${(error.stderr || error.message).trim()}`);
     }
+  }
+
+  diffHunks(fromSha, headSha, paths, { wholeFunctions = false } = {}) {
+    const context = wholeFunctions ? [...FUNCTION_NAME_CONFIG, "diff", "-M", "-W", "-U0"] : ["diff", "-M", "-U0"];
+    return this.run([...context, "--no-color", "--no-ext-diff", fromSha, headSha, "--", ...paths]);
   }
 
   topLevel() {

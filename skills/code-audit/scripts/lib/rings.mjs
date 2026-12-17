@@ -12,7 +12,7 @@ const SIGNATURE = /^\s*(?:[\w$<>\[\],.?*&@]+\s+)+([A-Za-z_$][\w$]*)\s*\([^;]*$/;
 const CALL = /([A-Za-z_$][\w$]*)\s*\(/g;
 const IMPORT_LINE = /^\s*(?:import\b|from\s+\S+\s+import\b|#\s*include\b|using\s+[\w.]+\s*;|use\s+[\w:\\]+|require\b|package\s+[\w.]+|@import\b)|\brequire\s*\(|\bimport\s*\(/;
 const STATE_PATH = /(migrat|schema|model|entit|repositor|\bdao\b|prisma|\.sql$)/i;
-const STATE_WRITE = /\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|UPSERT|MERGE\s+INTO)\b|\.(save|insert|update|upsert|delete|destroy|create|bulkCreate|persist|merge|remove|setStatus)\s*\(/i;
+const STATE_WRITE = /\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|UPSERT|MERGE\s+INTO)\b|(\.|\b)(save|insert|update|upsert|delete|destroy|create|bulkCreate|persist|merge|remove|setStatus|setState|transition)\s*\(|\.(status|state|phase|stage)\s*=(?!=)/i;
 const EXPORT_LINE = /^\s*(export\b|module\.exports|exports\.|pub\s|public\s)|^(def|class|func|function|fn)\s+[A-Za-z]/;
 const SHORTEST_NAME = 3;
 const CODE_EXTENSIONS = new Set([

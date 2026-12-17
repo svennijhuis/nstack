@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -42,7 +42,7 @@ function runScript(args) {
   const outFile = join(mkdtempSync(join(tmpdir(), "scope-change-out-")), "out.json");
   try {
     execFileSync("node", [SCRIPT, ...args, "--out", outFile], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    return { status: 0, document: JSON.parse(execFileSync("cat", [outFile], { encoding: "utf8" })) };
+    return { status: 0, document: JSON.parse(readFileSync(outFile, "utf8")) };
   } catch (error) {
     return { status: error.status, stderr: String(error.stderr) };
   }
@@ -251,7 +251,7 @@ describe("scope-change commits", () => {
   it("gives each part commit exactly the changed lines of that part", () => {
     const scopeFile = join(mkdtempSync(join(tmpdir(), "scope-change-scope-")), "scope.json");
     execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "8000", "--out", scopeFile]);
-    const scope = JSON.parse(execFileSync("cat", [scopeFile], { encoding: "utf8" }));
+    const scope = JSON.parse(readFileSync(scopeFile, "utf8"));
     const { document } = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]);
     for (const commit of document.commits) {
       const part = scope.parts.find((candidate) => candidate.id === commit.part);
@@ -265,7 +265,7 @@ describe("scope-change commits", () => {
   it("keeps the line numbers of the head in every part commit, so a finding points at the real line", () => {
     const scopeFile = join(mkdtempSync(join(tmpdir(), "scope-change-scope-")), "scope.json");
     execFileSync("node", [SCRIPT, "change", "--repo", repo.directory, "--base", "main", "--part-bytes", "8000", "--out", scopeFile]);
-    const scope = JSON.parse(execFileSync("cat", [scopeFile], { encoding: "utf8" }));
+    const scope = JSON.parse(readFileSync(scopeFile, "utf8"));
     const { document } = runScript(["commits", "--repo", repo.directory, "--scope", scopeFile]);
     for (const commit of document.commits) {
       const diff = repo.git("diff", "-U0", commit.base, commit.head);
@@ -275,5 +275,50 @@ describe("scope-change commits", () => {
       const expected = scope.coverage.filter((entry) => entry.part === commit.part && entry.new).map((entry) => entry.new);
       assert.deepEqual(addedRanges, expected, `part ${commit.part}`);
     }
+  });
+});
+
+describe("scope-change on JavaScript", () => {
+  let repo;
+
+  before(() => {
+    repo = new FixtureRepo();
+    repo.write("src/shop.js", [
+      "export async function loadOrders(db) {",
+      "  const rows = await db.all();",
+      "  const out = [];",
+      "  for (const row of rows) {",
+      "    out.push(row.total);",
+      "  }",
+      "  return out;",
+      "}",
+      "",
+      "class Shop {",
+      "  static async price(item) {",
+      "    const base = item.cost;",
+      "    return base * 2;",
+      "  }",
+      "}",
+      "",
+    ].join("\n"));
+    repo.commit("base");
+    repo.git("checkout", "-q", "-b", "change");
+    repo.write("src/shop.js", readFileSync(join(repo.directory, "src/shop.js"), "utf8")
+      .replace("out.push(row.total);", "out.push(row.total);\n    row.status = \"read\";")
+      .replace("base * 2", "base * 3"));
+    repo.commit("change");
+  });
+
+  after(() => repo.remove());
+
+  it("finds the function around a change, not the last const line, and a method in a class", () => {
+    const { document } = repo.scope("--base", "main");
+    const firstLines = document.parts.flatMap((part) => part.context.functions.map((entry) => entry.firstLine));
+    assert.deepEqual(firstLines, ["export async function loadOrders(db) {", "  static async price(item) {"]);
+  });
+
+  it("gives auditor D a hint for a status written in place", () => {
+    const { document } = repo.scope("--base", "main");
+    assert.ok(document.auditors.D.stateHints.some((hint) => hint.text === "row.status = \"read\";"), JSON.stringify(document.auditors.D.stateHints));
   });
 });

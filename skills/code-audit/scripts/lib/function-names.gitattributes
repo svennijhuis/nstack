@@ -1,0 +1,33 @@
+# Which function-name rule git uses for each language when scope-change asks for
+# the function around a change (git diff -W). Git's own rules where it has one;
+# nstack-js for JavaScript and TypeScript, defined in lib/git.mjs.
+*.js     diff=nstack-js
+*.jsx    diff=nstack-js
+*.mjs    diff=nstack-js
+*.cjs    diff=nstack-js
+*.ts     diff=nstack-js
+*.tsx    diff=nstack-js
+*.mts    diff=nstack-js
+*.cts    diff=nstack-js
+*.py     diff=python
+*.go     diff=golang
+*.rs     diff=rust
+*.java   diff=java
+*.kt     diff=kotlin
+*.kts    diff=kotlin
+*.rb     diff=ruby
+*.php    diff=php
+*.cs     diff=csharp
+*.c      diff=cpp
+*.h      diff=cpp
+*.cc     diff=cpp
+*.cpp    diff=cpp
+*.hpp    diff=cpp
+*.m      diff=objc
+*.sh     diff=bash
+*.bash   diff=bash
+*.ex     diff=elixir
+*.exs    diff=elixir
+*.pl     diff=perl
+*.css    diff=css
+*.scss   diff=css
