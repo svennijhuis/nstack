@@ -39,7 +39,7 @@ You are the orchestrator. You scope the change once, start one lane per group of
    Each lane gets the brief, its section of [lanes.md](references/lanes.md), and [Finding](#finding). A diff too big for one lane's context: split that lane by folder, each part with the same brief.
 5. **Wait** for every lane. A lane that returns nothing or fails: note it once for Things we did not test. Never redo its check yourself.
 6. **Merge** by [Merge](#merge).
-7. **Report.** One line on the change and the lanes that ran. Then the findings, `high` first, then `medium`, `low`, `question`. Then **State flow**: each chart lane D returns, one per resource, with its name, as it came back. End with Things we did not test.
+7. **Report** by [Report](#report).
 
 ## Finding
 
@@ -66,6 +66,12 @@ The lane ends its list with its own Not tested lines: each gate, rule, or file i
 
 Two findings are one when they name the same file, their places overlap, and the root problem is the same. Keep the highest importance, keep every scenario that differs, and list every check that found it. The same place with a different problem stays two findings.
 
-End the report with:
+A merged finding that holds a lane D finding keeps its pointer to the [State flow](#report) chapter: the resource, the path number, and the boxes.
 
-**Things we did not test:** every closed gate, every lane's Not tested lines, and every lane that failed, each with its reason. None: write `none`.
+## Report
+
+One line on the change and the lanes that ran, then three chapters:
+
+1. **Findings.** `high` first, then `medium`, `low`, `question`.
+2. **State flow.** Only when lane D ran. One part per resource, with its name and the chart lane D returned, as it came back.
+3. **Things we did not test.** Every closed gate, every lane's Not tested lines, and every lane that failed, each with its reason. None: write `none`.
