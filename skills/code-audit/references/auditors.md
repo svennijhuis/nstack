@@ -1,12 +1,12 @@
-# Lanes
+# Auditors
 
-Each lane is one session, one subagent, or one turn of yours. It reads the change brief, checks only what its section says, and returns findings by [Finding](../SKILL.md#finding). Every lane writes only what [Report only](../SKILL.md#rules-that-outrank-the-rest) allows, and it reports what a skill would fix instead of fixing it.
+Each auditor is one session, one subagent, or one turn of yours. It reads the change brief, checks only what its section says, and returns findings by [Finding](../SKILL.md#finding). Every auditor writes only what [Report only](../SKILL.md#rules-that-outrank-the-rest) allows, and it reports what a skill would fix instead of fixing it.
 
 ## Nothing to check
 
-Every lane starts on every change. It first reads the changed files in the brief, and returns `nothing to check: <reason>` when its row below matches the change. A dependency file is a package manifest or a lockfile. Docs are markdown and other docs, ADRs, and a skill or a prompt written in markdown. Generated files are files a tool writes.
+Every auditor starts on every change. It first reads the changed files in the brief, and returns `nothing to check: <reason>` when its row below matches the change. A dependency file is a package manifest or a lockfile. Docs are markdown and other docs, ADRs, and a skill or a prompt written in markdown. Generated files are files a tool writes.
 
-| Lane | Checks | Nothing to check when |
+| Auditor | Checks | Nothing to check when |
 | --- | --- | --- |
 | A Code | principles, duplication, comments | no production code, test code, or dependency file changed |
 | B Tests | test design | no production code or test code changed |
@@ -40,8 +40,8 @@ Follow `test-design` in review mode (its `references/review.md`) on the behavior
 
 Follow `check-state-flow` for each resource whose stored state the change writes, with these limits:
 
-- Work only in the lane's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
-- Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this lane.
+- Work only in the auditor's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
+- Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this auditor.
 - Pick the steps by what is stored for the resource:
 
   | Stored in `docs/check-state-flow/<resource>/` | Run |
@@ -51,13 +51,13 @@ Follow `check-state-flow` for each resource whose stored state the change writes
   | nothing | Full steps 1, 2, 3, 5 and 6 |
 
   Never replay a path (Full step 4): replay writes tests. Skip Full steps 7 and 8, and Fix and check again.
-- No JDK and `scripts/get-jdk.sh` fails: put the lane under Not checked, with the reason.
+- No JDK and `scripts/get-jdk.sh` fails: put the auditor under Not checked, with the reason.
 - For each resource, return from `chart/report.md`, unchanged: the paragraph that starts with "A box is marked", the `mermaid` fence under it, and the `Chart notes:` list. Do this also when every rule holds. Do not put the file or the fence inside another fence. Never redraw, trim, or merge a chart. No `mermaid` fence in `report.md`: return its `Chart notes:` list under Not checked.
 - Each path the checker prints for a `BROKEN` rule is one `question` finding. Fill its **State flow** field: the resource, the path number as the checker prints it, and the boxes the path marks. Its Scenario gives the `file:line` of each step. A `NEVER` goal is one `question` finding, with a State flow field that has no path number. An `UNKNOWN` rule goes under Not checked.
 
 ## E Security
 
-Follow `security-diff-review` on the change, with the base from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill is not installed: the lane goes under Not checked, with the reason `security-diff-review is not installed`.
+Follow `security-diff-review` on the change, with the base from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill is not installed: the auditor goes under Not checked, with the reason `security-diff-review is not installed`.
 
 ## F Architecture
 

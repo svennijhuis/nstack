@@ -16,7 +16,7 @@ A deep module hides a lot of behavior behind a small interface. A shallow one ha
 
 ## Not for
 
-A change that only bumps versions, edits config, docs, or formatting, or renames files or symbols. A renamed file is not an added file. In `code-audit`, lane F returns nothing to check for every change in this list.
+A change that only bumps versions, edits config, docs, or formatting, or renames files or symbols. A renamed file is not an added file. In `code-audit`, auditor F returns nothing to check for every change in this list.
 
 ## Scope
 
@@ -47,7 +47,7 @@ In review mode, return each candidate as a `code-audit` Finding instead, with th
 | Scenario | Scenario |
 | Visual | Visual |
 | Importance | `high` when Strength is `strong`, `question` when it is `worth exploring` |
-| Id | given by the lane, such as `F-1` |
+| Id | given by the auditor, such as `F-1` |
 | Check | `architecture` rule 3, the deletion test |
 
 End with the line **Not checked:** each part of the scope you could not read, with the reason. Called with a path or with nothing, put one top recommendation above that line, and stop after the report. To act on a candidate, the person starts `/tech-design`. In review mode, give no top recommendation.
