@@ -42,16 +42,16 @@ Runs the diff review of the `security-audit` skill, which `setup-nstack-skills` 
 3. **Build the packet.** Run it from the repo root:
 
    ```sh
-   node "$SKILL_DIR/diff-review/build-packet.cjs" --base "$BASE" --head "$HEAD_REF" \
+   node "$SKILL_DIR/diff-review/build-packet.cjs" --head "$HEAD_REF" \
      --out "$OUT/review-packet.md" --meta "$OUT/review-meta.json" --max-diff-bytes 80000
    ```
 
-   Pass `--base "$BASE"` only when `BASE` is set. When it is not, leave `--base` out.
+   When step 2 set `BASE`, add `--base "$BASE"` to that command.
 
    | Exit | Do |
    | --- | --- |
    | `0` | Go on. |
-   | `10` | No reviewable files: the change holds only files the packet does not show (tests, docs, lockfiles, generated, vendored, or binary files). Say so, name them, and stop. |
+   | `10` | Nothing to review; `review-packet.md` was not written. Read `$OUT/review-meta.json`. If `files` is empty, the diff is empty: say so and stop. Otherwise name each `path` with its `reason` (`test`, `doc`, `lockfile`, `vendored`, `generated`, `binary`, `translation`) and stop. |
    | `2` | Show the error and stop. |
 
 4. **Review.** Read `$OUT/review-packet.md` whole and follow it as the reviewer. Keep to its tool budget. Write only the JSON object it asks for to `$OUT/review-output.txt`.
