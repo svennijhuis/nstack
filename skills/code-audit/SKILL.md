@@ -39,7 +39,7 @@ You are the orchestrator. You scope the change once, start one lane per group of
    Each lane gets the brief, its section of [lanes.md](references/lanes.md), and [Finding](#finding). A diff too big for one lane's context: split that lane by folder, each part with the same brief.
 5. **Wait** for every lane. A lane that returns nothing or fails: note it once for Things we did not test. Never redo its check yourself.
 6. **Merge** by [Merge](#merge).
-7. **Report.** One line on the change and the lanes that ran. Then the findings, `high` first, then `medium`, `low`, `question`. End with Things we did not test.
+7. **Report.** One line on the change and the lanes that ran. Then the findings, `high` first, then `medium`, `low`, `question`. Then **State flow**: each chart lane D returns, one per resource, with its name, as it came back. End with Things we did not test.
 
 ## Finding
 

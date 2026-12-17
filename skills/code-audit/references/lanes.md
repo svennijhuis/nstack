@@ -37,7 +37,8 @@ Follow `check-state-flow` for each resource whose stored state the change writes
 - Work only in its scratch folder outside the repo. When `docs/check-state-flow/<resource>/Model.java` exists, copy it there and update the copy to the change.
 - Run Full steps 1, 2, 3, 5 and 6. Do not replay paths (step 4): replay writes tests. Skip steps 7 and 8, Fix and check again, and every write to `docs/check-state-flow/`.
 - No JDK and the download fails: write no tests. Put the lane under Not tested.
-- Each `BROKEN` rule is a `question` finding: its shortest path as a Mermaid diagram, and the `file:line` of each step. A `NEVER` goal is a `question` too. An `UNKNOWN` rule goes under Not tested.
+- Return the chart from `chart/report.md` for each resource, as a `mermaid` code block, exactly as the checker wrote it: also when every rule holds. Never redraw, trim, or merge it. The checker wrote no chart: put the reason from its chart notes under Not tested.
+- Each `BROKEN` rule is a `question` finding: the path number and the boxes it marks in that chart, and the `file:line` of each step. It draws no diagram of its own. A `NEVER` goal is a `question` too. An `UNKNOWN` rule goes under Not tested.
 
 ## E Security
 
