@@ -13,6 +13,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](skills/align-code/README.md). |
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
 | `comment-root-cause` | "check the comments" | Asks why a comment is there and whether the code can be better. A comment that covers a shortcut means: fix the root cause. A business rule, a decision, or API docs stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
+| `security-diff-review` | "security check this branch" | Runs the diff review of `security-audit` on one change: one read-only pass, then a gate that checks the findings. Reports each defect with its attack path, impact, and fix. Never a whole-codebase audit: [SKILL.md](skills/security-diff-review/SKILL.md). |
 
 ## How they work together
 
@@ -20,17 +21,34 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 flowchart TD
     A[setup-nstack-skills<br/>once: install the external skills] --> B{More than one repo?}
     B -->|Yes| C[setup-home-repo<br/>once: skills, pointers, MCP, hooks]
-    B -->|No| D
-    C -->|calls, per child repo| D[setup-agents-md<br/>lean AGENTS.md, code standards, ADRs, glossary]
+    B -->|No| D[setup-agents-md<br/>lean AGENTS.md, code standards, ADRs, glossary]
+    C -->|calls, per child repo| D
     D -->|code written many ways| I[align-code<br/>one standard per area, report]
-    I --> E
     D --> E[tech-design<br/>per feature. One repo: start it there.<br/>Several repos: start it in the home repo]
+    I --> E
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
     F <-->|a new comment| R[comment-root-cause<br/>fix the cause, not the symptom]
-    F -->|now and then| G[setup-agents-md advise<br/>reports drift and shipped designs]
-    G -->|once a feature has shipped| H[setup-agents-md<br/>shipped decisions become ADRs,<br/>the design folder is offered for deletion]
-    H --> E
+    F -->|before the PR| S[security-diff-review<br/>one read-only pass over the change]
+    F -->|now and then: drift report,<br/>shipped designs become ADRs| D
+
+    subgraph X[External skills, installed by setup-nstack-skills]
+        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents]
+        PS[cursor/plugins pstack<br/>technical-writing, unslop]
+        DS[cursor/plugins cursor-team-kit<br/>deslop]
+        CF[cloudflare/security-audit-skill<br/>security-audit]
+    end
+
+    A -.->|installs| X
+    E -.->|uses| MP
+    E -.->|uses| PS
+    E -.->|uses| DS
+    I -.->|uses| MP
+    I -.->|uses| R
+    S -.->|uses| CF
 ```
+
+Solid arrows are the order you run the skills in. Dotted arrows are skills that
+another skill calls.
 
 A design from start to shipped:
 
@@ -69,6 +87,7 @@ install them. The list is in
 - `align-code` uses `grilling`, `domain-modeling`, `research`,
   `codebase-design`, `code-review`, `comment-root-cause`, and
   `writing-for-agents`.
+- `security-diff-review` uses the scripts of `security-audit`.
 
 ## Install
 
