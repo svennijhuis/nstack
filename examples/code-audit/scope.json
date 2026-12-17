@@ -128,9 +128,17 @@
           {
             "file": "skills/setup-nstack-skills/SKILL.md",
             "side": "new",
-            "start": 1,
-            "end": 57,
-            "firstLine": "---",
+            "start": 3,
+            "end": 5,
+            "firstLine": "description: Use when the user wants to set up nstack, or an nstack skill fails because a skill it calls is missing. Installs the missing external skills at the pinned commit.",
+            "whole": true
+          },
+          {
+            "file": "skills/setup-nstack-skills/SKILL.md",
+            "side": "new",
+            "start": 7,
+            "end": 56,
+            "firstLine": "nstack skills call skills that live in other repos. This skill reads the list of those skills in [external-skills.md](external-skills.md), checks which ones are installed, and installs the missing ones at the pinned commit.",
             "whole": true
           }
         ],
@@ -143,7 +151,7 @@
           }
         ]
       },
-      "bytes": 11818
+      "bytes": 11786
     },
     {
       "id": "p2",

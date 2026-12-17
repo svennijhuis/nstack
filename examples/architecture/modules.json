@@ -3,7 +3,7 @@
   "repo": ".",
   "head": {
     "ref": "HEAD",
-    "sha": "e94530e0f9fd5118426f7640db70ced26725feb0"
+    "sha": "22846bf6859977a5636cc4750abc39898779a195"
   },
   "pathspec": [
     "skills/code-audit"
@@ -50,122 +50,97 @@
       "interface": [
         {
           "file": "skills/code-audit/scripts/gate.mjs",
-          "line": 21,
-          "text": "class UsageError extends Error {}"
-        },
-        {
-          "file": "skills/code-audit/scripts/gate.mjs",
-          "line": 23,
+          "line": 29,
           "text": "function main(argv) {"
         },
         {
           "file": "skills/code-audit/scripts/gate.mjs",
-          "line": 39,
-          "text": "function unknownCommand(command) {"
-        },
-        {
-          "file": "skills/code-audit/scripts/gate.mjs",
-          "line": 43,
-          "text": "function parseOptions(args) {"
-        },
-        {
-          "file": "skills/code-audit/scripts/gate.mjs",
-          "line": 56,
+          "line": 41,
           "text": "function readJson(path) {"
         },
         {
           "file": "skills/code-audit/scripts/gate.mjs",
-          "line": 64,
+          "line": 49,
           "text": "class ResultChecker {"
         },
         {
           "file": "skills/code-audit/scripts/gate.mjs",
-          "line": 217,
+          "line": 267,
+          "text": "function labelOf(runner) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/gate.mjs",
+          "line": 271,
+          "text": "function isStateFlow(value) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/gate.mjs",
+          "line": 276,
           "text": "function mergedImportance(findings) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 30,
-          "text": "class UsageError extends Error {}"
-        },
-        {
-          "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 32,
+          "line": 38,
           "text": "function main(argv) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 46,
-          "text": "function runCommand(command, options) {"
-        },
-        {
-          "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 54,
-          "text": "function parseOptions(args) {"
-        },
-        {
-          "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 68,
-          "text": "function setOption(options, key, value, flag) {"
-        },
-        {
-          "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 75,
+          "line": 49,
           "text": "function writeResult(outPath, document) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 81,
+          "line": 55,
           "text": "function describeChange(git, options) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 107,
+          "line": 81,
           "text": "function resolveRange(git, options) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 115,
+          "line": 89,
           "text": "function withContext(git, from, headSha, file, wordIndex) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 122,
+          "line": 96,
           "text": "function relationsOf(hunk, file, wordIndex) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 130,
+          "line": 104,
           "text": "function relation(kind, name, hits) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 134,
+          "line": 108,
           "text": "function groupByModule(reviewed) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 143,
+          "line": 117,
           "text": "function totalsOf(files, parts) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 157,
+          "line": 131,
           "text": "function withoutKeys(part) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 170,
+          "line": 144,
           "text": "function auditorPlan(git, headSha, parts, reviewed, touchedModules, wordIndex, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 182,
+          "line": 156,
           "text": "function describeModules(git, options) {"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
-          "line": 190,
+          "line": 164,
           "text": "function describeCommits(git, options) {"
         }
       ],
@@ -173,7 +148,7 @@
         {
           "file": "skills/code-audit/scripts/gate.mjs",
           "line": 2,
-          "text": "import { existsSync, readFileSync } from \"node:fs\";"
+          "text": "import { existsSync, readdirSync, readFileSync } from \"node:fs\";"
         },
         {
           "file": "skills/code-audit/scripts/gate.mjs",
@@ -183,7 +158,12 @@
         {
           "file": "skills/code-audit/scripts/gate.mjs",
           "line": 4,
-          "text": "import { Git, GitError } from \"./lib/git.mjs\";"
+          "text": "import { parseFlags, runCli, UsageError } from \"./lib/cli.mjs\";"
+        },
+        {
+          "file": "skills/code-audit/scripts/gate.mjs",
+          "line": 5,
+          "text": "import { Git } from \"./lib/git.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
@@ -203,31 +183,36 @@
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 5,
-          "text": "import { Git, GitError } from \"./lib/git.mjs\";"
+          "text": "import { parseFlags, runCli, UsageError } from \"./lib/cli.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 6,
-          "text": "import { readHunks } from \"./lib/hunks.mjs\";"
+          "text": "import { Git } from \"./lib/git.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 7,
-          "text": "import { modulePasses, modulesUnder } from \"./lib/modules.mjs\";"
+          "text": "import { readHunks } from \"./lib/hunks.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 8,
-          "text": "import { commitPerPart } from \"./lib/part-commits.mjs\";"
+          "text": "import { modulePasses, modulesUnder } from \"./lib/modules.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 9,
-          "text": "import { byteSize, calledNames, definedNames, importLines, isCode, moduleOf, stateHints, WordIndex } from \"./lib/rings.mjs\";"
+          "text": "import { commitPerPart } from \"./lib/part-commits.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 10,
+          "text": "import { byteSize, calledNames, definedNames, importLines, isCode, moduleOf, stateHints, WordIndex } from \"./lib/rings.mjs\";"
+        },
+        {
+          "file": "skills/code-audit/scripts/scope-change.mjs",
+          "line": 11,
           "text": "import { coverageMap, splitIntoParts, unitsOfFile } from \"./lib/split.mjs\";"
         }
       ],
@@ -239,6 +224,8 @@
       "module": "skills/code-audit/scripts/lib",
       "files": [
         "skills/code-audit/scripts/lib/changed-files.mjs",
+        "skills/code-audit/scripts/lib/cli.mjs",
+        "skills/code-audit/scripts/lib/function-names.gitattributes",
         "skills/code-audit/scripts/lib/git.mjs",
         "skills/code-audit/scripts/lib/hunks.mjs",
         "skills/code-audit/scripts/lib/modules.mjs",
@@ -273,23 +260,48 @@
           "text": "function hasGeneratedMarker(git, headSha, path) {"
         },
         {
+          "file": "skills/code-audit/scripts/lib/cli.mjs",
+          "line": 3,
+          "text": "export const EXIT_USAGE = 2;"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/cli.mjs",
+          "line": 5,
+          "text": "export class UsageError extends Error {}"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/cli.mjs",
+          "line": 7,
+          "text": "export function parseFlags(args, { values = {}, switches = {}, lists = [] }, defaults) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/cli.mjs",
+          "line": 26,
+          "text": "class HelpRequest extends Error {}"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/cli.mjs",
+          "line": 28,
+          "text": "export function runCli(usage, main) {"
+        },
+        {
           "file": "skills/code-audit/scripts/lib/git.mjs",
-          "line": 17,
+          "line": 26,
           "text": "export class GitError extends Error {}"
         },
         {
           "file": "skills/code-audit/scripts/lib/git.mjs",
-          "line": 19,
+          "line": 28,
           "text": "export class Git {"
         },
         {
           "file": "skills/code-audit/scripts/lib/git.mjs",
-          "line": 119,
+          "line": 133,
           "text": "function parseGrepLine(line, sha) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/git.mjs",
-          "line": 130,
+          "line": 144,
           "text": "export function refuseUnsafeRef(ref) {"
         },
         {
@@ -414,37 +426,47 @@
         },
         {
           "file": "skills/code-audit/scripts/lib/rings.mjs",
-          "line": 91,
+          "line": 103,
+          "text": "function fileStem(path) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/rings.mjs",
+          "line": 109,
+          "text": "function escapeRegExp(text) {"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/rings.mjs",
+          "line": 113,
           "text": "function insideSpan(hit, file, span) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/rings.mjs",
-          "line": 95,
+          "line": 117,
           "text": "export function importLines(content) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/rings.mjs",
-          "line": 99,
+          "line": 121,
           "text": "export function stateHints(file, hunks) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/rings.mjs",
-          "line": 110,
+          "line": 132,
           "text": "export function moduleOf(path) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/rings.mjs",
-          "line": 115,
+          "line": 137,
           "text": "export function moduleSummary(git, headSha, module, wordIndex) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/rings.mjs",
-          "line": 129,
+          "line": 151,
           "text": "function dependentsOf(module, wordIndex) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/rings.mjs",
-          "line": 135,
+          "line": 157,
           "text": "export function byteSize(entries) {"
         },
         {
@@ -469,76 +491,81 @@
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 106,
+          "line": 107,
           "text": "function emptyPart() {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 110,
+          "line": 111,
           "text": "function clonePart(part) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 114,
+          "line": 115,
           "text": "function addUnit(part, unit, file, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 120,
+          "line": 121,
           "text": "function addContext(part, unit, file, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 135,
+          "line": 136,
           "text": "function addFunction(part, unit, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 144,
+          "line": 145,
           "text": "function addBorders(part, unit) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 151,
+          "line": 152,
           "text": "function diffBytes(unit) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 155,
+          "line": 156,
           "text": "function fixedContextCost(unit, file, budget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 161,
-          "text": "function sliceRelations(relations, sliceBudget) {"
+          "line": 162,
+          "text": "function sliceRelations(relations, firstSliceBudget, laterSliceBudget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 177,
+          "line": 179,
           "text": "function piecesOf(relation, sliceBudget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 196,
+          "line": 198,
           "text": "function chunksOf(unit, chunkBudget) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 213,
+          "line": 215,
           "text": "function chunkUnit(unit, first, last, number, total) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 228,
+          "line": 230,
           "text": "function unitReference(unit) {"
         },
         {
           "file": "skills/code-audit/scripts/lib/split.mjs",
-          "line": 232,
+          "line": 234,
           "text": "export function coverageMap(parts) {"
         }
       ],
       "dependencies": [
+        {
+          "file": "skills/code-audit/scripts/lib/cli.mjs",
+          "line": 1,
+          "text": "import { GitError } from \"./git.mjs\";"
+        },
         {
           "file": "skills/code-audit/scripts/lib/git.mjs",
           "line": 1,
@@ -557,7 +584,12 @@
         {
           "file": "skills/code-audit/scripts/lib/git.mjs",
           "line": 4,
-          "text": "import { join } from \"node:path\";"
+          "text": "import { dirname, join } from \"node:path\";"
+        },
+        {
+          "file": "skills/code-audit/scripts/lib/git.mjs",
+          "line": 5,
+          "text": "import { fileURLToPath } from \"node:url\";"
         },
         {
           "file": "skills/code-audit/scripts/lib/modules.mjs",
@@ -579,7 +611,12 @@
         {
           "file": "skills/code-audit/scripts/gate.mjs",
           "line": 4,
-          "text": "import { Git, GitError } from \"./lib/git.mjs\";"
+          "text": "import { parseFlags, runCli, UsageError } from \"./lib/cli.mjs\";"
+        },
+        {
+          "file": "skills/code-audit/scripts/gate.mjs",
+          "line": 5,
+          "text": "import { Git } from \"./lib/git.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
@@ -589,31 +626,36 @@
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 5,
-          "text": "import { Git, GitError } from \"./lib/git.mjs\";"
+          "text": "import { parseFlags, runCli, UsageError } from \"./lib/cli.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 6,
-          "text": "import { readHunks } from \"./lib/hunks.mjs\";"
+          "text": "import { Git } from \"./lib/git.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 7,
-          "text": "import { modulePasses, modulesUnder } from \"./lib/modules.mjs\";"
+          "text": "import { readHunks } from \"./lib/hunks.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 8,
-          "text": "import { commitPerPart } from \"./lib/part-commits.mjs\";"
+          "text": "import { modulePasses, modulesUnder } from \"./lib/modules.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 9,
-          "text": "import { byteSize, calledNames, definedNames, importLines, isCode, moduleOf, stateHints, WordIndex } from \"./lib/rings.mjs\";"
+          "text": "import { commitPerPart } from \"./lib/part-commits.mjs\";"
         },
         {
           "file": "skills/code-audit/scripts/scope-change.mjs",
           "line": 10,
+          "text": "import { byteSize, calledNames, definedNames, importLines, isCode, moduleOf, stateHints, WordIndex } from \"./lib/rings.mjs\";"
+        },
+        {
+          "file": "skills/code-audit/scripts/scope-change.mjs",
+          "line": 11,
           "text": "import { coverageMap, splitIntoParts, unitsOfFile } from \"./lib/split.mjs\";"
         }
       ],
@@ -722,7 +764,7 @@
         {
           "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
           "line": 3,
-          "text": "import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";"
+          "text": "import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from \"node:fs\";"
         },
         {
           "file": "skills/code-audit/scripts/test/scope-change.test.mjs",
