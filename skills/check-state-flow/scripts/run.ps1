@@ -1,0 +1,112 @@
+# Compiles Model.java in the current folder with the checker, runs it, and draws the SVG chart:
+# the PowerShell twin of run.sh, for Windows without going through Git Bash paths.
+# Usage, from the scratch folder that holds Model.java:
+#   & /path/to/check-state-flow/scripts/run.ps1 [-Dname=value ...] [-Xmx...] [--out chart] [checker options]
+# Quote an argument that holds a dot, such as '-Dlimit.max=3', so PowerShell passes it whole.
+# Arguments starting with -D or -X go to java (sizes, -Dbreak, memory); the rest go to the checker.
+# Uses javac and java from PATH when they are 17 or newer, else the JDK get-jdk.sh caches (only a first
+# download needs bash, such as Git Bash). Exit codes: the checker's 0 to 3; 64 for a usage error,
+# 65 when no JDK can be found or downloaded, 66 when Model.java does not compile. A chart that cannot be
+# drawn as SVG is said on stderr and does not change the exit code.
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot
+$cache = if ($env:CHECK_STATE_FLOW_CACHE) { $env:CHECK_STATE_FLOW_CACHE } else { Join-Path $HOME '.cache/check-state-flow' }
+
+function Say([string] $line) { [Console]::Error.WriteLine("run: $line") }
+
+if (-not (Test-Path 'Model.java')) {
+    Say "no Model.java in $(Get-Location); run this from the scratch folder"
+    exit 64
+}
+
+function Get-JavacMajor([string] $javac) {
+    try {
+        $line = & $javac -version 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^Picked up' } | Select-Object -First 1
+        if ($line -match '^javac (\d+)') { return [int] $Matches[1] }
+    } catch { }
+    return 0
+}
+
+function Find-CachedJdk {
+    $found = Get-ChildItem -Path (Join-Path $cache 'temurin-21.0.11_10') -Recurse -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -in 'javac', 'javac.exe' -and $_.Directory.Name -eq 'bin' } | Select-Object -First 1
+    if ($found) { return $found.Directory.FullName }
+    return $null
+}
+
+$javac = (Get-Command javac -ErrorAction SilentlyContinue).Source
+if (-not $javac -or (Get-JavacMajor $javac) -lt 17) {
+    $bin = Find-CachedJdk
+    if (-not $bin) {
+        if (Get-Command bash -ErrorAction SilentlyContinue) {
+            & bash (Join-Path $here 'get-jdk.sh') | Out-Null
+            $bin = Find-CachedJdk
+        }
+    }
+    if (-not $bin) {
+        Say 'no JDK 17 or newer; get-jdk.sh needs bash (such as Git Bash) for the first download'
+        exit 65
+    }
+    Say "using the JDK in $bin"
+    $javac = (Get-ChildItem $bin | Where-Object { $_.Name -in 'javac', 'javac.exe' } | Select-Object -First 1).FullName
+}
+$jdkBin = Split-Path $javac
+$java = (Get-ChildItem $jdkBin | Where-Object { $_.Name -in 'java', 'java.exe' } | Select-Object -First 1).FullName
+
+$jvm = @()
+$checker = @()
+$out = ''
+for ($index = 0; $index -lt $args.Count; $index++) {
+    $argument = "$($args[$index])"
+    if ($argument -like '-D*' -or $argument -like '-X*') {
+        $jvm += $argument
+    } elseif ($argument -eq '--out') {
+        if ($index + 1 -ge $args.Count -or "$($args[$index + 1])" -like '-*') {
+            Say '--out needs a folder'
+            exit 64
+        }
+        $out = "$($args[++$index])"
+        $checker += '--out', $out
+    } elseif ($argument -like '--out=*') {
+        Say "write --out <folder>, not $argument"
+        exit 64
+    } else {
+        $checker += $argument
+    }
+}
+
+Remove-Item -Recurse -Force classes -ErrorAction SilentlyContinue
+& $javac -d classes (Join-Path $here 'ModelCheck.java') Model.java
+if ($LASTEXITCODE -ne 0) { exit 66 }
+
+# A run that stops early (exit 3, a crash) must not leave an older chart behind as if it were this run's.
+if ($out) {
+    foreach ($name in 'chart.mmd', 'chart.svg', 'report.md') {
+        Remove-Item -Force (Join-Path $out $name) -ErrorAction SilentlyContinue
+    }
+}
+
+$ErrorActionPreference = 'Continue'
+& $java @jvm -cp classes ModelCheck @checker
+$status = $LASTEXITCODE
+
+if ($out -and (Test-Path (Join-Path $out 'chart.mmd'))) {
+    $pele = Join-Path $cache 'pele-1.9.0/package'
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        Say "no node, so no chart.svg; the Mermaid chart is in $out/chart.mmd"
+    } else {
+        if (-not (Test-Path (Join-Path $pele 'dist/pele.js')) -and (Get-Command bash -ErrorAction SilentlyContinue)) {
+            & bash (Join-Path $here 'get-pele.sh') | Out-Null
+        }
+        if (-not (Test-Path (Join-Path $pele 'dist/pele.js'))) {
+            Say "no Mermaid renderer: get-pele.sh needs bash (such as Git Bash) for the first download; the Mermaid chart is in $out/chart.mmd"
+        } else {
+            & node (Join-Path $here 'render-svg.mjs') (Join-Path $out 'chart.mmd') $pele
+            if ($LASTEXITCODE -ne 0) {
+                Say "drawing chart.svg failed; the Mermaid chart is in $out/chart.mmd"
+            }
+        }
+    }
+}
+
+exit $status
