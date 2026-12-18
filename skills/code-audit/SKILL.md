@@ -24,7 +24,7 @@ Each word below has this one meaning only.
 - the cache folder of `check-state-flow` (`scripts/get-jdk.sh`, `scripts/get-pele.sh`), in auditor D;
 - files that the repo's own test command writes and its `.gitignore` ignores, when an auditor runs the existing tests.
 
-**New or existing.** Every finding says whether the change brings it. **New:** the change adds the problem, or calls, copies, or builds on code that has it. **Existing:** the problem is in code the change does not touch, and it behaves the same before and after the change. Report existing problems too: never leave one out because the change did not cause it.
+**New or existing.** Every finding says whether the change brings it. **New:** the change adds the problem, or copies or builds on code that has it. **Existing:** the problem was already there, the change does not add it, and it behaves the same before and after the change. Calling code that already has the problem does not make it new. Do not drop an existing problem your check found because the change did not cause it, and do not look past the check in your section.
 
 **Every auditor starts, on every change.** Never skip an auditor to save time, and never decide for an auditor that it has nothing to check. The auditor decides that itself. A missing skill or an auditor that fails goes under Things we did not check, with the reason.
 
@@ -105,7 +105,7 @@ A merged finding that holds an auditor D finding keeps the State flow field of e
 
 One line on the change. Then one line per auditor that had nothing to check, with its reason. Then these chapters, in this order:
 
-1. **Findings.** The `new` rows only. First a table, `high` first, then `medium`, `low`, `question`:
+1. **Findings.** The `new` rows only. None: write `none` and no table. Otherwise a table, `high` first, then `medium`, `low`, `question`:
 
    | # | Importance | Kind | Where | What | Found by |
    | --- | --- | --- | --- | --- | --- |
@@ -113,8 +113,8 @@ One line on the change. Then one line per auditor that had nothing to check, wit
    `#` is the row number, counted from 1. It is not a finding id.
 
    **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one. Under the table, one part per row with its why, every scenario Merge kept, its Visual when it has one, and every State flow field it holds.
-2. **Existing problems.** The `existing` rows: problems that were there before the change. The same table and parts as Findings, with `#` counted on from the last Findings row. None: write `none`.
+2. **Existing problems.** The `existing` rows. The same table and parts as Findings. `#` counts on from the last Findings row, or from 1 when Findings is `none`. None: write `none`.
 
-   Then the count, for both chapters together: findings the auditors returned, new rows, and existing rows. Every id appears in Found by exactly once.
-3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name, the chart auditor D returned, as it came back, and the full path of its `chart.svg`, which shows the bug path arrows the Mermaid chart cannot. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
+   Then the count, after both chapters, including when one is `none`: findings the auditors returned, new rows, and existing rows. Every id appears in Found by exactly once.
+3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name, the chart auditor D returned, as it came back, and, when auditor D returned a path, the full path of its `chart.svg`. That file colors bug path arrows only on a flat chart. No path: do not add one; the reason is under Things we did not check. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
 4. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.

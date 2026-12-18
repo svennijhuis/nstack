@@ -59,8 +59,6 @@ const style = `<style>
 .pele .mayBreak rect { fill: #fff3e6 !important; stroke: #e8730c !important; stroke-width: 2.5px !important; }
 .pele .mayBreak text { fill: #b85a06 !important; }
 .pele .bugPath rect { stroke: #1680f3 !important; stroke-width: 2.5px !important; }
-.pele .breaks.bugPath rect { stroke: #e72e3b !important; }
-.pele .mayBreak.bugPath rect { stroke: #e8730c !important; }
 .pele .repeats rect { stroke: #9b35d6 !important; stroke-width: 2.5px !important; stroke-dasharray: 6 3; }
 .pele .pele-edge.bugPath path { stroke: #1680f3 !important; stroke-width: 2.5px !important; }
 .pele .pele-edge.bugPath .pele-marker { fill: #1680f3 !important; }
@@ -78,8 +76,6 @@ ${darkGroups}
   .pele .mayBreak rect { fill: #2e2619 !important; stroke: #d0700f !important; }
   .pele .mayBreak text { fill: #ffa257 !important; }
   .pele .bugPath rect { stroke: #116dd2 !important; }
-  .pele .breaks.bugPath rect { stroke: #cf2b35 !important; }
-  .pele .mayBreak.bugPath rect { stroke: #d0700f !important; }
   .pele .repeats rect { stroke: #9a3fcf !important; }
   .pele .pele-edge.bugPath path { stroke: #4c9aff !important; }
   .pele .pele-edge.bugPath .pele-marker { fill: #4c9aff !important; }

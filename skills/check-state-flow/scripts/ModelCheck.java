@@ -811,11 +811,13 @@ public final class ModelCheck {
                 if (from == null || to == null || from.equals(to)) {
                     continue;
                 }
-                for (Step<Object> step : spec.nextSteps(before)) {
-                    String arrow = from + " --> " + to + " : " + escape(step.label());
-                    if (step.to().equals(after) && arrows.contains(arrow)) {
-                        onPath.add(arrow);
-                    }
+                Arrival<Object> arrival = arrivals.get(after);
+                if (arrival == null || arrival.step() == null || !before.equals(arrival.from())) {
+                    continue;
+                }
+                String arrow = from + " --> " + to + " : " + escape(arrival.step());
+                if (arrows.contains(arrow)) {
+                    onPath.add(arrow);
                 }
             }
         }));
