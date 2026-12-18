@@ -286,6 +286,88 @@ public final class ModelCheck {
         return steps;
     }
 
+    /**
+     * At the state limit: the numbers, and the sizes of lists, sets, maps, and arrays, in the state whose largest value is
+     * still rising at the deepest steps. A field that grows without end keeps doing so; a bounded one levels off.
+     */
+    private List<String> growingFields() {
+        Map<String, int[]> largestAtDepth = new java.util.TreeMap<>();
+        int stride = Math.max(1, arrivals.size() / 300_000);
+        int index = 0;
+        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
+            if (index++ % stride != 0) {
+                continue;
+            }
+            int depth = entry.getValue().depth();
+            Map<String, Integer> measures = new HashMap<>();
+            measure(entry.getKey(), entry.getKey().getClass().isRecord() ? entry.getKey().getClass().getSimpleName() : "state", 0, measures);
+            measures.forEach((where, value) -> {
+                int[] largest = largestAtDepth.computeIfAbsent(where, ignored -> {
+                    int[] fresh = new int[deepest + 1];
+                    java.util.Arrays.fill(fresh, Integer.MIN_VALUE);
+                    return fresh;
+                });
+                largest[depth] = Math.max(largest[depth], value);
+            });
+        }
+        List<String> lines = new ArrayList<>();
+        if (deepest < 3) {
+            return lines;
+        }
+        int third = deepest / 3;
+        int twoThirds = 2 * deepest / 3;
+        largestAtDepth.forEach((where, largest) -> {
+            int upToThird = upTo(largest, third);
+            int upToTwoThirds = upTo(largest, twoThirds);
+            int upToEnd = upTo(largest, deepest);
+            if (upToEnd > upToTwoThirds && upToTwoThirds > upToThird) {
+                lines.add(where + ": " + upToThird + ", " + upToTwoThirds + ", " + upToEnd);
+            }
+        });
+        return lines;
+    }
+
+    private static int upTo(int[] largest, int depth) {
+        int result = Integer.MIN_VALUE;
+        for (int index = 0; index <= depth; index++) {
+            result = Math.max(result, largest[index]);
+        }
+        return result;
+    }
+
+    private static void measure(Object value, String where, int nesting, Map<String, Integer> measures) {
+        if (value == null || nesting > 4) {
+            return;
+        }
+        if (value instanceof Integer || value instanceof Long || value instanceof Short || value instanceof Byte) {
+            measures.merge(where, (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, ((Number) value).longValue())), Math::max);
+            return;
+        }
+        if (value.getClass().isArray()) {
+            measures.merge(where + " size", java.lang.reflect.Array.getLength(value), Math::max);
+            return;
+        }
+        if (value instanceof java.util.Collection<?> || value instanceof Map<?, ?>) {
+            java.util.Collection<?> items = value instanceof Map<?, ?> map ? map.values() : (java.util.Collection<?>) value;
+            measures.merge(where + " size", items.size(), Math::max);
+            for (Object item : items) {
+                measure(item, where + "[]", nesting + 1, measures);
+            }
+            return;
+        }
+        if (value.getClass().isRecord()) {
+            for (java.lang.reflect.RecordComponent part : value.getClass().getRecordComponents()) {
+                try {
+                    java.lang.reflect.Method accessor = part.getAccessor();
+                    accessor.setAccessible(true);
+                    measure(accessor.invoke(value), where + "." + part.getName(), nesting + 1, measures);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // A part the checker cannot read is not measured.
+                }
+            }
+        }
+    }
+
     /** At the end of a pass: every stored state must still hash as it did when stored, also one no step reached again. */
     private void checkStoredStatesUnchanged() {
         for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
@@ -529,10 +611,17 @@ public final class ModelCheck {
         }
         if (!complete) {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
-            say("The deepest state found is " + deepest + (deepest == 1 ? " step" : " steps") + " from the start. "
-                    + (deepest > DEEP_SEARCH
-                            ? "That deep, a field likely grows without end (a counter, a list, ids never reused): cap it or bound it before you lower a size."
-                            : "That shallow, the model has too many combinations: lower a size, or store clients that act alike in a sorted list."));
+            say("The deepest state found is " + deepest + (deepest == 1 ? " step" : " steps") + " from the start."
+                    + (deepest > DEEP_SEARCH ? " That deep, a field likely grows without end." : ""));
+            List<String> growing = growingFields();
+            if (growing.isEmpty()) {
+                say("No number or list size in the state still grows at that depth: the model likely has too many combinations.");
+            } else {
+                say("Still growing at the deepest steps (the largest value at about a third, two thirds, and all of that depth):");
+                growing.forEach(line -> say("  " + line));
+                say("A field that grows without end keeps the run from ever finishing. Check each one: if nothing in the code limits it,"
+                        + " cap it, keep it modulo, or bound it with withinBounds. If its value rises again with a bigger --max-states, it has no end.");
+            }
         }
         for (String goal : new java.util.TreeSet<>(spec.mustReach().keySet())) {
             boolean reachedGoal = reached.contains(goal) || reachedEarlier.contains(goal);

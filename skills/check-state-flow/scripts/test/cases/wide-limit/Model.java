@@ -1,13 +1,14 @@
 import java.util.*; import java.util.function.Predicate;
-public class Model implements ModelCheck.Spec<List<Integer>> {
-  public List<List<Integer>> initialStates(){return List.of(List.of(0, 0, 0, 0, 0, 0));}
-  public List<ModelCheck.Step<List<Integer>>> nextSteps(List<Integer> s){
-    List<ModelCheck.Step<List<Integer>>> steps = new ArrayList<>();
+public class Model implements ModelCheck.Spec<List<Boolean>> {
+  public List<List<Boolean>> initialStates(){return List.of(Collections.nCopies(20, false).stream().toList());}
+  public List<ModelCheck.Step<List<Boolean>>> nextSteps(List<Boolean> s){
+    List<ModelCheck.Step<List<Boolean>>> steps = new ArrayList<>();
     for (int i = 0; i < s.size(); i++) {
-      if (s.get(i) < 9) { List<Integer> next = new ArrayList<>(s); next.set(i, s.get(i) + 1); steps.add(new ModelCheck.Step<>("client " + i + " acts", List.copyOf(next))); }
+      List<Boolean> next = new ArrayList<>(s); next.set(i, !s.get(i));
+      steps.add(new ModelCheck.Step<>("client " + i + " toggles", List.copyOf(next)));
     }
     return steps;
   }
-  public Map<String,Predicate<List<Integer>>> rules(){return Map.of();}
-  public boolean isFinished(List<Integer> s){return s.stream().allMatch(v -> v == 9);}
+  public Map<String,Predicate<List<Boolean>>> rules(){return Map.of();}
+  public boolean isFinished(List<Boolean> s){return true;}
 }
