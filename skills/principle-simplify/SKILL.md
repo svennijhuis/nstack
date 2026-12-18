@@ -7,7 +7,7 @@ Every line is a line someone must read, test, and keep working. Default to subtr
 
 Check the code you add or change. When the person asks you to check or simplify some code, every line in that code counts as changed for this skill: fix it the same way.
 
-This skill does not repeat what other skills own. Reusing code that already exists and removing duplication: `principle-dont-repeat-yourself`. Function size, nesting, and one thing per function: `principle-functions`. Names: `principle-naming`.
+This skill does not repeat what other skills own. A copy that already exists in the repo, and removing duplication: `principle-dont-repeat-yourself`. Use the standard library or the platform when it already does the job. Function size, nesting, and one thing per function: `principle-functions`. Names: `principle-naming`.
 
 ## Rules
 
@@ -22,7 +22,7 @@ This skill does not repeat what other skills own. Reusing code that already exis
 
 ## Workflow
 
-1. Before you write code, search for what exists to reuse (`principle-dont-repeat-yourself` rule 2) and what to remove first (rule 4), and challenge the planned design so you write only the code that is needed (rules 1, 2 and 3).
+1. Before you write code, search for what exists to reuse in the repo (`principle-dont-repeat-yourself` rule 2), the standard library, and the platform, and what to remove first (rule 4), and challenge the planned design so you write only the code that is needed (rules 1, 2 and 3).
 2. After you write, or when you check a path, diff the change against its base, or read the requested path, and challenge every block against rules 1 to 8: keep it, remove it, or shorten it. For each value, a new reader must find at once where it comes from and what can change it; if not, cut layers (rule 3) or state (rule 7).
 3. Apply every cut and rewrite right away, without asking, and update every caller in the repo in the same change. Leave and list in your summary a change that would break code outside the repo, or that needs code you cannot see or may not edit. Code outside the repo counts only when the repo is published (a package manifest set up for publishing, a release config, or `AGENTS.md` says so) or the code is an external contract (a public API, a serialized format).
 4. Run the tests after every step and keep them passing, so behavior does not change. When the repo has no tests, do not add a framework; run the checks the repo has and say in your summary that no tests ran.
