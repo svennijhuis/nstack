@@ -76,7 +76,6 @@ public final class ModelCheck {
     private static final int EXIT_RULE_BROKEN = 1;
     private static final int EXIT_INCOMPLETE = 2;
     private static final int EXIT_MODEL_ERROR = 3;
-    private static final int DEEP_SEARCH = 100;
     private static final int MUTABLE_SAMPLE = 1000;
     private static final int TWICE_SAMPLE = 10_000;
     private static final int GROWTH_SAMPLE = 100_000;
@@ -158,7 +157,6 @@ public final class ModelCheck {
     private int outOfBounds;
     private int deepest;
     private int calledTwice;
-    private static boolean growthReported;
     private final Map<Object, List<Object>> loops = new HashMap<>();
     private final Set<Object> loopStates = new HashSet<>();
     private static final List<String> REPORT = new ArrayList<>();
@@ -329,6 +327,13 @@ public final class ModelCheck {
             }
         }
         if (!sameSteps(steps, again)) {
+            for (Step<Object> step : steps) {
+                String array = arrayIn(step.to(), step.to().getClass().getSimpleName(), 0);
+                if (array != null) {
+                    throw new ModelError(array + " is an array. A record compares arrays by identity, so two equal states"
+                            + " never match and nextSteps never gives equal steps twice. Use a List (List.copyOf) instead.");
+                }
+            }
             if (sorted(steps).equals(sorted(again))) {
                 throw new ModelError("nextSteps gave steps that print the same but are not equal when called twice on the same"
                         + " state, so a state holds a class without equals and hashCode (a plain class, or a lambda that captures"
@@ -386,6 +391,38 @@ public final class ModelCheck {
             }
         });
         return lines;
+    }
+
+    private static String arrayIn(Object value, String where, int nesting) {
+        if (value == null || nesting > 4) {
+            return null;
+        }
+        if (value.getClass().isArray()) {
+            return where;
+        }
+        if (value instanceof java.util.Collection<?> items) {
+            for (Object item : items) {
+                String found = arrayIn(item, where + "[]", nesting + 1);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        if (value.getClass().isRecord()) {
+            for (java.lang.reflect.RecordComponent part : value.getClass().getRecordComponents()) {
+                try {
+                    java.lang.reflect.Method accessor = part.getAccessor();
+                    accessor.setAccessible(true);
+                    String found = arrayIn(accessor.invoke(value), where + "." + part.getName(), nesting + 1);
+                    if (found != null) {
+                        return found;
+                    }
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // A part the checker cannot read is not checked.
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean sameSteps(List<Step<Object>> first, List<Step<Object>> second) {
@@ -683,13 +720,9 @@ public final class ModelCheck {
         }
         if (!complete) {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
-            say("The deepest state found is " + deepest + (deepest == 1 ? " step" : " steps") + " from the start."
-                    + (deepest > DEEP_SEARCH ? " That deep, a field likely grows without end." : ""));
-            List<String> growing = growthReported ? null : growingFields();
-            growthReported = true;
-            if (growing == null) {
-                say("The fields still growing are listed in the first pass above.");
-            } else if (growing.isEmpty()) {
+            say("The deepest state found is " + deepest + (deepest == 1 ? " step" : " steps") + " from the start.");
+            List<String> growing = growingFields();
+            if (growing.isEmpty()) {
                 say("No number or list size in the state still grows at that depth: the model likely has too many combinations.");
             } else {
                 say("Still growing at the deepest steps (the largest value at about a third, two thirds, and all of that depth):");

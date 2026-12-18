@@ -8,7 +8,9 @@
 # download needs bash, such as Git Bash). Exit codes: the checker's 0 to 3; 64 for a usage error,
 # 65 when no JDK can be found or downloaded, 66 when Model.java does not compile. A chart that cannot be
 # drawn as SVG is said on stderr and does not change the exit code.
-$ErrorActionPreference = 'Stop'
+# Continue, not Stop: Windows PowerShell 5.1 turns any stderr line of a native command (javac, java) into a
+# terminating error under Stop. Every failure this script expects is checked and exits with its own code.
+$ErrorActionPreference = 'Continue'
 $here = $PSScriptRoot
 $cache = if ($env:CHECK_STATE_FLOW_CACHE) { $env:CHECK_STATE_FLOW_CACHE } else { Join-Path $HOME '.cache/check-state-flow' }
 # get-jdk.sh and get-pele.sh, run through bash, must fill the same folder this script looks in.
@@ -88,7 +90,6 @@ if ($out) {
     }
 }
 
-$ErrorActionPreference = 'Continue'
 & $java @jvm -cp classes ModelCheck @checker
 $status = $LASTEXITCODE
 

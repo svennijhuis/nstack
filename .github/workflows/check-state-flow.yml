@@ -70,9 +70,15 @@ jobs:
           New-Item -ItemType Directory -Force $work | Out-Null
           Copy-Item references/example-model.java (Join-Path $work 'Model.java')
           Set-Location $work
-          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out chart
+          $env:CHECK_STATE_FLOW_CACHE = Join-Path $env:RUNNER_TEMP 'empty-cache'
+          $output = & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out chart 2>&1 | ForEach-Object { "$_" }
+          $output
           if ($LASTEXITCODE -ne 1) { throw "exit $LASTEXITCODE, expected 1" }
           if (-not (Test-Path chart/chart.svg)) { throw 'no chart.svg' }
+          if ($output -match 'using the JDK in') { throw 'ignored the JDK on PATH' }
+          Add-Content Model.java 'this does not compile'
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1')
+          if ($LASTEXITCODE -ne 66) { throw "exit $LASTEXITCODE for a compile error, expected 66" }
           exit 0
 
       - name: get-jdk.sh download and run.ps1 without a JDK on PATH
