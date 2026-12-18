@@ -110,6 +110,15 @@ for ($index = 0; $index -lt $args.Count; $index++) {
     }
 }
 
+# A -X or -D flag java rejects makes java exit 1, the code for a broken rule: say so as a usage error instead.
+if ($jvm.Count -gt 0) {
+    & $java @jvm -version 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Say "java does not accept $($jvm -join ' ')"
+        exit 64
+    }
+}
+
 Remove-Item -Recurse -Force classes -ErrorAction SilentlyContinue
 & $javac -d classes (Join-Path $here 'ModelCheck.java') Model.java
 if ($LASTEXITCODE -ne 0) { exit 66 }

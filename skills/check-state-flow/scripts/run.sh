@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compiles Model.java in the current folder with the checker, runs it, and draws the SVG chart:
 # one command for step 3 of Full, every rerun, and the regenerate command in notes.md.
-# Exit codes: the checker's 0 to 4; 64 for a usage error (no Model.java, a bad option), 65 when no JDK
+# Exit codes: the checker's 0 to 4; 64 for a usage error (no Model.java, a bad option or java flag), 65 when no JDK
 # can be found or downloaded, 66 when Model.java does not compile.
 # Usage, from the scratch folder that holds Model.java:
 #   bash /path/to/check-state-flow/scripts/run.sh [-Dname=value ...] [-Xmx...] [--out chart] [checker options]
@@ -64,6 +64,12 @@ done
 
 # java from the same JDK as javac, so an older java earlier on PATH is not used.
 jdk_bin="$(dirname "$(command -v javac)")"
+
+# A -X or -D flag java rejects makes java exit 1, the code for a broken rule: say so as a usage error instead.
+if [ ${#jvm[@]} -gt 0 ] && ! "$jdk_bin/java" "${jvm[@]}" -version >/dev/null 2>&1; then
+    echo "run: java does not accept ${jvm[*]}" >&2
+    exit 64
+fi
 
 rm -rf classes
 "$jdk_bin/javac" -d classes "$(native "$here/ModelCheck.java")" Model.java || exit 66

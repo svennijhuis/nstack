@@ -1,0 +1,2 @@
+exit 3
+out: MODEL ERROR: rules() names a rule [NoStuckState]

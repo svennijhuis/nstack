@@ -1,0 +1,2 @@
+exit 3
+out: MODEL ERROR: S.slots is an array

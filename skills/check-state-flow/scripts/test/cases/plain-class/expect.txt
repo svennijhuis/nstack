@@ -1,0 +1,3 @@
+exit 3
+out: WARNING S.order is a plain class (Order), not a record.
+out: MODEL ERROR: a new state is equal to a stored one but prints differently
