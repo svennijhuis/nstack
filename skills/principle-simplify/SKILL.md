@@ -1,0 +1,26 @@
+---
+name: principle-simplify
+description: Use before and while you write, add, implement, fix, or change code in any language, in source code or tests, and when you refactor or review code, or when the user asks to check or simplify the code in a path. Not for reading, explaining or planning code unless the user asks for this check. Checks every line you add or change so the change holds only the code the requested behavior needs, reuses what exists, and is as short as it can be while it stays clear.
+---
+
+Every line is a line someone must read, test, and keep working. Before you write code, and again after, stop and check it against the rules below. Language best practice wins for how the code is written. Existing code does not override it. Never invent a new convention.
+
+Check the code you add or change. When the person asks you to check or simplify some code, every line in that code counts as changed for this skill: fix it the same way.
+
+## Rules
+
+1. **Justify every added line.** Every line you add or change traces to the requested behavior. Ask whether the code is needed at all. Delete every line that is not.
+2. **No speculative code.** Add no feature, option, configuration, extension point, or parameter the request does not need. Add no guard for a state that cannot happen.
+3. **No single-use abstraction.** Add no layer, interface, wrapper, or helper that has one caller and no second reason to exist: inline it. Keep a helper or abstraction another `principle-*` skill requires.
+4. **Reuse before writing.** Before you write new code, use what the project, the standard library, or the platform already has that does the job.
+5. **Subtract first.** Remove dead, redundant, or replaced code in the same change, before you add new code.
+6. **Shrink when it is too big.** When a shorter version gives the same behavior and reads as clearly, rewrite to the shorter version. Never pack code denser and harder to read only to save lines.
+7. **Keep the diff surgical.** Change no code the task does not need. List simplifications outside the task in your summary; do not mix them into the change.
+
+## Workflow
+
+1. Before you write code, search for what exists to reuse (rule 4) and what to remove first (rule 5), and challenge the planned design so you write only the code that is needed (rules 1, 2 and 3).
+2. After you write, or when you check a path, diff the change against its base, or read the requested path, and challenge every block against rules 1 to 7: keep it, remove it, or shorten it.
+3. Apply every cut and rewrite right away, without asking, and update every caller in the repo in the same change. Leave and list in your summary a change that would break code outside the repo, or that needs code you cannot see or may not edit. Code outside the repo counts only when the repo is published (a package manifest set up for publishing, a release config, or `AGENTS.md` says so) or the code is an external contract (a public API, a serialized format).
+4. Run the tests after every step and keep them passing, so behavior does not change. When the repo has no tests, do not add a framework; run the checks the repo has and say in your summary that no tests ran.
+5. Summary: what you cut or shortened and why, and the simplifications you left out of the change (rule 7), with the file and the reason.
