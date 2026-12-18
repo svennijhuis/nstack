@@ -47,6 +47,8 @@ In review mode, return each candidate as a `code-audit` Finding instead, with th
 | Scenario | Scenario |
 | Visual | Visual |
 | Importance | `high` when Strength is `strong`, `question` when it is `worth exploring` |
+| Kind | the Kind table in `code-audit` |
+| Origin | `new` or `existing`, by New or existing in `code-audit` |
 | Id | given by the auditor, such as `F-1` |
 | Check | `architecture` rule 3, the deletion test |
 
