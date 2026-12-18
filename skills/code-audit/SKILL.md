@@ -39,12 +39,12 @@ Each word below has this one meaning only.
 1. **Scope.** The change is what the person names: a pull request (read it with `gh`), a branch, a commit range, or a path. Named nothing: the current branch against its merge base with the default branch, plus uncommitted work. No changed file: say so and stop.
 2. **Write the brief**, as [Words](#words) defines it.
 3. **Start all seven auditors** of [auditors.md](references/auditors.md), all at once, with the first runner this harness has:
-   1. a tool that starts a new session and gives its result back to you;
+   1. a tool that starts a new session and returns that session's finished result in the same call. A tool that only starts a session and returns an id or a status, such as `create_session`, does not count: skip it;
    2. a tool that starts a subagent;
    3. none: run the auditors yourself, one after another, each from its packet only.
 
    Each auditor gets its packet, as text: the brief, [Rules that outrank the rest](#rules-that-outrank-the-rest), the top of [auditors.md](references/auditors.md) up to and including Nothing to check, its own section of auditors.md, and [Finding](#finding). A diff too big for one auditor's context: split that auditor by folder, number the parts from 1, and give each part the same packet plus its part number.
-4. **Wait** for every auditor. An auditor that fails, or returns no finding, no `no findings` line, and no `nothing to check` line: note it once for Things we did not check, with the reason. Empty or cut-off output is a failure, not a clean check. Never run its check a second time.
+4. **Wait** for every auditor. An auditor that fails, or returns empty or cut-off output: note it once for Things we did not check, with the reason. A finding, a `no findings` line, a `nothing to check` line, a Not checked line, or a chart is a finished check. Never run its check a second time.
 5. **Merge** by [Merge](#merge).
 6. **Report** by [Report](#report).
 
@@ -82,7 +82,7 @@ An auditor returns a list. Each finding has:
 - **Id:** the auditor letter, a dash, and a number, counted from 1 with no number used twice, such as `A-3`. A part of a split auditor puts `p` and its part number between the dash and the number: `A-p2-3` is auditor A, part 2, finding 3.
 - **Check:** the check that found it, such as `principle-naming` rule 5.
 
-The auditor ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. An auditor with nothing to check returns only the line `nothing to check: <reason>`. An auditor that ran its check and found nothing returns its Not checked lines and the line `no findings`. Never return empty output.
+The auditor ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. An auditor with nothing to check returns only the line `nothing to check: <reason>`. An auditor that ran its check and found nothing returns its Not checked lines, the line `no findings`, and any chart its section requires. Never return empty output.
 
 ## Merge
 
