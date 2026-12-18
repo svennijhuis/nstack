@@ -77,9 +77,6 @@ public final class ModelCheck {
     private static final int EXIT_INCOMPLETE = 2;
     private static final int EXIT_MODEL_ERROR = 3;
     private static final int EXIT_CRASH = 4;
-    private static final int MUTABLE_SAMPLE = 1000;
-    /** After the first MUTABLE_SAMPLE states, one new state in this many is still searched for arrays and mutable parts. */
-    private static final int MUTABLE_STRIDE = 64;
     private static final int TWICE_SAMPLE = 10_000;
     private static final int GROWTH_SAMPLE = 100_000;
     private static final Set<String> MUTABLE_TYPES = Set.of("java.util.ArrayList", "java.util.LinkedList", "java.util.Vector",
@@ -309,9 +306,7 @@ public final class ModelCheck {
                 int depth = arrivals.get(state).depth() + 1;
                 deepest = Math.max(deepest, depth);
                 arrivals.put(step.to(), new Arrival<>(state, step.label(), step.to().hashCode(), depth));
-                if (arrivals.size() <= MUTABLE_SAMPLE || arrivals.size() % MUTABLE_STRIDE == 0) {
-                    warnAboutMutableParts(step.to());
-                }
+                warnAboutMutableParts(step.to());
                 queue.add(step.to());
             }
         }
@@ -526,17 +521,15 @@ public final class ModelCheck {
                             + " which can still change in place, and the view with it. Use List.copyOf, Set.copyOf, or Map.copyOf, which copy.");
                 }
             }
-            java.util.Collection<?> items = value instanceof Map<?, ?> map ? joined(map) : (java.util.Collection<?>) value;
-            int seen = 0;
-            for (Object item : items) {
-                if (seen++ >= 3) {
-                    break;
-                }
-                findMutableParts(item, where + "[]", nesting + 1);
+            if (value instanceof Map<?, ?> map) {
+                scanSome(map.keySet(), where, nesting);
+                scanSome(map.values(), where, nesting);
+            } else {
+                scanSome((java.util.Collection<?>) value, where, nesting);
             }
             return;
         }
-        if (type.isRecord()) {
+        if (type.isRecord() && MAY_HOLD_CONTAINERS.get(type)) {
             for (java.lang.reflect.RecordComponent part : type.getRecordComponents()) {
                 try {
                     java.lang.reflect.Method accessor = part.getAccessor();
@@ -552,13 +545,41 @@ public final class ModelCheck {
     }
 
     /** A map's keys and then its values, so an array or mutable part in either is found. */
-    private static java.util.Collection<Object> joined(Map<?, ?> map) {
-        List<Object> both = new ArrayList<>(map.size() * 2);
-        map.forEach((key, value) -> {
-            both.add(key);
-            both.add(value);
-        });
-        return both;
+    private void scanSome(java.util.Collection<?> items, String where, int nesting) {
+        int seen = 0;
+        for (Object item : items) {
+            if (seen++ >= 3) {
+                break;
+            }
+            findMutableParts(item, where + "[]", nesting + 1);
+        }
+    }
+
+    /**
+     * Whether a record's parts can hold an array or a collection. A record of only primitives, boxed values, strings,
+     * enums, and such records cannot, so the search for arrays skips it: searching every state stays cheap.
+     */
+    private static final ClassValue<Boolean> MAY_HOLD_CONTAINERS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return mayHold(type, 0);
+        }
+    };
+
+    private static boolean mayHold(Class<?> type, int nesting) {
+        if (type.isPrimitive() || type.isEnum() || type == String.class || type == Boolean.class || type == Character.class
+                || Number.class.isAssignableFrom(type) && java.lang.reflect.Modifier.isFinal(type.getModifiers())) {
+            return false;
+        }
+        if (!type.isRecord() || nesting > 4) {
+            return true;
+        }
+        for (java.lang.reflect.RecordComponent part : type.getRecordComponents()) {
+            if (mayHold(part.getType(), nesting + 1)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void warnMutable(String where, String kind) {
