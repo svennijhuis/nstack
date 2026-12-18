@@ -14,7 +14,7 @@ Every auditor starts on every change. It first reads the changed files in the br
 | D State | state flow | no migration, database schema, or model of stored state changed, and no changed production code writes, reads, guards, validates, branches on, or triggers stored state, including a caller or helper on a path to a stored-state write or a status check |
 | E Security | security | every changed file is docs |
 | F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one that the Not for section of the `architecture` skill lists |
-| G Bugs | bugs | never: G checks every change |
+| G Bugs | bugs | no production code changed |
 
 ## A Code
 
