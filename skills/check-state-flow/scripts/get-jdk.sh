@@ -69,7 +69,15 @@ fi
 
 mkdir -p "$work/unpacked"
 if [ "$ext" = zip ]; then
-    unzip -q "$work/$file" -d "$work/unpacked"
+    if command -v unzip >/dev/null; then
+        unzip -q "$work/$file" -d "$work/unpacked"
+    elif command -v powershell.exe >/dev/null; then
+        # Git Bash on Windows has no unzip by default; Windows PowerShell can unpack a zip.
+        powershell.exe -NoProfile -NonInteractive -Command "\$ProgressPreference = 'SilentlyContinue'; Expand-Archive -LiteralPath '$(cygpath -w "$work/$file")' -DestinationPath '$(cygpath -w "$work/unpacked")'"
+    else
+        echo "get-jdk: no unzip and no powershell.exe to unpack $file" >&2
+        exit 1
+    fi
 else
     tar -xzf "$work/$file" -C "$work/unpacked"
 fi
