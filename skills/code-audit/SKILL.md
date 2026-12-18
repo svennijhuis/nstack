@@ -24,6 +24,8 @@ Each word below has this one meaning only.
 - the JDK cache folder of `check-state-flow` (`scripts/get-jdk.sh`), in auditor D;
 - files that the repo's own test command writes and its `.gitignore` ignores, when an auditor runs the existing tests.
 
+**Only what the change brings.** A problem is a finding only when the change adds it, or when the change calls, copies, or builds on code that has it. A problem in code the change does not touch, that behaves the same before and after the change, is no finding and no Not checked line. This holds for every auditor, also when a skill it follows checks the whole file.
+
 **Every auditor starts, on every change.** Never skip an auditor to save time, and never decide for an auditor that it has nothing to check. The auditor decides that itself. A missing skill or an auditor that fails goes under Things we did not check, with the reason.
 
 **No nested fan-out.** An auditor starts no session and no subagent. Where a skill it follows would start one, the auditor does that work itself.
@@ -59,7 +61,7 @@ An auditor returns a list. Each finding has:
 
   | Importance | When |
   | --- | --- |
-  | `high` | Wrong behavior, data loss, a security hole, a broken contract, changed behavior that no test covers, or a `strong` finding of auditor F |
+  | `high` | Wrong behavior, data loss, a security hole, a broken contract, changed behavior that no test covers, or a `strong` finding of auditor F. Auditor G instead uses its own priority map |
   | `medium` | Breaks a rule and makes the next change harder |
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |

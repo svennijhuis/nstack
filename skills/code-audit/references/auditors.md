@@ -14,7 +14,7 @@ Every auditor starts on every change. It first reads the changed files in the br
 | D State | state flow | no migration, database schema, or model of stored state changed, and no changed production code writes, reads, guards, validates, branches on, or triggers stored state, including a caller or helper on a path to a stored-state write or a status check |
 | E Security | security | every changed file is docs |
 | F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one that the Not for section of the `architecture` skill lists |
-| G Bugs | bugs | no production code changed |
+| G Bugs | bugs | never: G checks every change |
 
 ## A Code
 
@@ -22,7 +22,7 @@ Production code or test code changed: run the three checks below, and also rule 
 
 1. **Principles.** Check the code the change adds or changes against the Rules of every skill whose name starts with `principle-`, in the skills folder this skill is in. Each skill's own trigger does not matter here: check every one. Skip each Workflow. Code the change does not touch counts only when the change copies it or builds on it.
 2. **Duplication.** When the change adds code, search the whole repo for each rule, constant, format, mapping, and block of logic it adds, by rules 3, 5 and 6 of `principle-dont-repeat-yourself`. Each copy is a finding that names the one place it should use.
-3. **Comments.** Check every comment in the files the change edits, the whole file, by `comment-root-cause`. Report each one with the row of its table it falls under and what that skill would do with it.
+3. **Comments.** Check each comment the change adds or edits, and each comment the change makes wrong, by `comment-root-cause`. Report each one with the row of its table it falls under and what that skill would do with it.
 
 ## B Tests
 
@@ -54,7 +54,7 @@ In doubt whether a small change can affect a stored-state flow, the Nothing to c
   Never replay a path (Full step 4): replay writes tests. Skip Full steps 7 and 8, and Fix and check again.
 - No JDK and `scripts/get-jdk.sh` fails: put the auditor under Not checked, with the reason.
 - For each resource, return from `chart/report.md`, unchanged: the paragraph that starts with "A box is marked", the `mermaid` fence under it, and the `Chart notes:` list. Do this also when every rule holds. Do not put the file or the fence inside another fence. Never redraw, trim, or merge a chart. No `mermaid` fence in `report.md`: return its `Chart notes:` list under Not checked.
-- Each path the checker prints for a `BROKEN` rule is one `question` finding. Fill its **State flow** field: the resource, the path number as the checker prints it, and the boxes the path marks. Its Scenario gives the `file:line` of each step. A `NEVER` goal is one `question` finding, with a State flow field that has no path number. An `UNKNOWN` rule goes under Not checked.
+- A `BROKEN` path counts only when one of its steps is on a line the change adds or edits, or the change adds, removes, or guards a step of it. Each such path is one `question` finding. Fill its **State flow** field: the resource, the path number as the checker prints it, and the boxes the path marks. Its Scenario gives the `file:line` of each step. A `NEVER` goal is one `question` finding, with a State flow field that has no path number. An `UNKNOWN` rule goes under Not checked.
 
 ## E Security
 
