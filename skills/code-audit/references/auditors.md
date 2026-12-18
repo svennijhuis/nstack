@@ -39,7 +39,7 @@ Follow `test-design` in review mode (its `references/review.md`) on the behavior
 
 ## D State
 
-If the Nothing to check row does not match, follow `check-state-flow` for each resource that row covers, with these limits:
+In doubt whether a small change can affect a stored-state flow, the Nothing to check row does not match. If that row does not match, follow `check-state-flow` for each resource that row covers, with these limits:
 
 - Work only in the auditor's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
 - Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this auditor.
