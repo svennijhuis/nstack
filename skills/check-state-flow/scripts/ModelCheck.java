@@ -77,7 +77,6 @@ public final class ModelCheck {
     private static final int EXIT_INCOMPLETE = 2;
     private static final int EXIT_MODEL_ERROR = 3;
     private static final int EXIT_CRASH = 4;
-    /** How many items of each list, set, or map (and of its keys and of its values) are searched for arrays and mutable parts. */
     private static final int TWICE_SAMPLE = 10_000;
     private static final int GROWTH_SAMPLE = 100_000;
     private static final Set<String> MUTABLE_TYPES = Set.of("java.util.ArrayList", "java.util.LinkedList", "java.util.Vector",
