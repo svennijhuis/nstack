@@ -327,6 +327,12 @@ public final class ModelCheck {
                         + " Build each next state from copies (List.copyOf, a new record). That state now: " + steps.get(index).to());
             }
         }
+        for (Step<Object> step : steps) {
+            warnAboutMutableParts(step.to());
+        }
+        for (Step<Object> step : again) {
+            warnAboutMutableParts(step.to());
+        }
         if (!sameSteps(steps, again)) {
             if (sorted(steps).equals(sorted(again))) {
                 throw new ModelError("nextSteps gave steps that print the same but are not equal when called twice on the same"
@@ -456,7 +462,7 @@ public final class ModelCheck {
     private static final Set<String> mutableWarnings = new TreeSet<>();
 
     /**
-     * Warns once per place where a state holds a list, set, map, or array that can be changed in place. The checker cannot
+     * Throws MODEL ERROR when a state holds an array. Warns once per place where a state holds a list, set, or map that can be changed in place. The checker cannot
      * see every such change (two states built from one builder in the same nextSteps call look the same), so it warns.
      */
     private void warnAboutMutableParts(Object state) {
