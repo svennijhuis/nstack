@@ -78,7 +78,6 @@ public final class ModelCheck {
     private static final int EXIT_MODEL_ERROR = 3;
     private static final int EXIT_CRASH = 4;
     /** How many items of each list, set, or map (and of its keys and of its values) are searched for arrays and mutable parts. */
-    private static final int MUTABLE_ITEMS = 16;
     private static final int TWICE_SAMPLE = 10_000;
     private static final int GROWTH_SAMPLE = 100_000;
     private static final Set<String> MUTABLE_TYPES = Set.of("java.util.ArrayList", "java.util.LinkedList", "java.util.Vector",
@@ -182,8 +181,11 @@ public final class ModelCheck {
     private final Map<Object, Arrival<Object>> arrivals = new LinkedHashMap<>();
     private final Map<String, List<Object>> pathEnds = new LinkedHashMap<>();
     private final Map<String, Set<String>> pathEndKinds = new HashMap<>();
-    private final Map<String, Integer> pathKindChecks = new HashMap<>();
-    private static final int PATH_KIND_CHECKS = 200;
+    /** A path's boxes with repeats joined, as an id per state, so finding a path's kind walks each state once. */
+    private final Map<Object, Integer> labelsTo = new HashMap<>();
+    private final Map<List<Integer>, Integer> labelsChild = new HashMap<>();
+    private final List<Integer> labelsLast = new ArrayList<>();
+    private final Map<String, Integer> labelIds = new HashMap<>();
     private final Map<String, Integer> brokenStateCounts = new HashMap<>();
     private final Map<Object, Set<String>> rulesBrokenIn = new HashMap<>();
     private final List<Object> initialStates = new ArrayList<>();
@@ -497,6 +499,8 @@ public final class ModelCheck {
     }
 
     private static final int NESTING_LIMIT = 8;
+    /** How deep the search for arrays goes before it stops the run rather than leave a part unsearched. */
+    private static final int SEARCH_LIMIT = 64;
 
     /** The parts of a state the checker reads: a record's components, or the fields of a plain class of the model. */
     private static List<Map.Entry<String, Object>> partsOf(Object value) {
@@ -549,7 +553,12 @@ public final class ModelCheck {
     }
 
     private static void measure(Object value, String where, int nesting, Map<String, Integer> measures) {
-        if (value == null || nesting > NESTING_LIMIT) {
+        if (value == null) {
+            return;
+        }
+        if (nesting > NESTING_LIMIT) {
+            // Deeper parts get no names of their own, but a chain that keeps getting deeper still shows as growing.
+            measures.merge(where + " depth", depthOf(value, 0), Math::max);
             return;
         }
         if (value instanceof Integer || value instanceof Long || value instanceof Short || value instanceof Byte) {
@@ -584,9 +593,16 @@ public final class ModelCheck {
             measures.merge(where + " size", java.lang.reflect.Array.getLength(value), Math::max);
             return;
         }
-        if (value instanceof java.util.Collection<?> || value instanceof Map<?, ?>) {
-            java.util.Collection<?> items = value instanceof Map<?, ?> map ? joined(map) : (java.util.Collection<?>) value;
-            measures.merge(where + " size", value instanceof Map<?, ?> map ? map.size() : items.size(), Math::max);
+        if (value instanceof Map<?, ?> map) {
+            measures.merge(where + " size", map.size(), Math::max);
+            map.forEach((key, inside) -> {
+                measure(key, where + " key", nesting + 1, measures);
+                measure(inside, where + " value", nesting + 1, measures);
+            });
+            return;
+        }
+        if (value instanceof java.util.Collection<?> items) {
+            measures.merge(where + " size", items.size(), Math::max);
             for (Object item : items) {
                 measure(item, where + "[]", nesting + 1, measures);
             }
@@ -595,6 +611,28 @@ public final class ModelCheck {
         for (Map.Entry<String, Object> part : partsOf(value)) {
             measure(part.getValue(), where + "." + part.getKey(), nesting + 1, measures);
         }
+    }
+
+    /** How many levels of records, lists, maps, and Optional a value holds, up to SEARCH_LIMIT. */
+    private static int depthOf(Object value, int nesting) {
+        if (value == null || nesting >= SEARCH_LIMIT) {
+            return 0;
+        }
+        java.util.Collection<?> inside;
+        if (value instanceof java.util.Optional<?> optional) {
+            inside = optional.isPresent() ? List.of(optional.get()) : List.of();
+        } else if (value instanceof Map<?, ?> map) {
+            inside = new ArrayList<Object>(map.values());
+        } else if (value instanceof java.util.Collection<?> items) {
+            inside = items;
+        } else {
+            inside = partsOf(value).stream().map(Map.Entry::getValue).toList();
+        }
+        int deepest = 0;
+        for (Object item : inside) {
+            deepest = Math.max(deepest, depthOf(item, nesting + 1));
+        }
+        return 1 + deepest;
     }
 
     /** At the end of a pass: every stored state must still hash as it did when stored, also one no step reached again. */
@@ -619,8 +657,14 @@ public final class ModelCheck {
     }
 
     private void findMutableParts(Object value, String where, int nesting) {
-        if (value == null || nesting > NESTING_LIMIT) {
+        if (value == null) {
             return;
+        }
+        if (nesting > SEARCH_LIMIT && !cannotHoldContainers(value.getClass())) {
+            String shown = where.length() > 160 ? where.substring(0, 80) + "..." + where.substring(where.length() - 60) : where;
+            throw new ModelError(shown + " is nested more than " + SEARCH_LIMIT + " levels deep, so the checker cannot search it"
+                    + " for arrays and lists changed in place. Flatten the state: keep a List of records, not a record that holds"
+                    + " the one before it.");
         }
         Class<?> type = value.getClass();
         if (value instanceof java.util.Optional<?> optional) {
@@ -650,10 +694,10 @@ public final class ModelCheck {
                 }
             }
             if (value instanceof Map<?, ?> map) {
-                scanSome(map.keySet(), where, nesting);
-                scanSome(map.values(), where, nesting);
+                scanAll(map.keySet(), where, nesting);
+                scanAll(map.values(), where, nesting);
             } else {
-                scanSome((java.util.Collection<?>) value, where, nesting);
+                scanAll((java.util.Collection<?>) value, where, nesting);
             }
             return;
         }
@@ -670,25 +714,18 @@ public final class ModelCheck {
         }
     }
 
-    /** A map's keys and then its values, so growth in either is measured. */
-    private static java.util.Collection<Object> joined(Map<?, ?> map) {
-        List<Object> both = new ArrayList<>(map.size() * 2);
-        map.forEach((key, value) -> {
-            both.add(key);
-            both.add(value);
-        });
-        return both;
+    /** Every item of a collection, or of a map's keys or values, searched for arrays and mutable parts. */
+    private void scanAll(java.util.Collection<?> items, String where, int nesting) {
+        for (Object item : items) {
+            if (item != null && !cannotHoldContainers(item.getClass())) {
+                findMutableParts(item, where + "[]", nesting + 1);
+            }
+        }
     }
 
-    /** The first MUTABLE_ITEMS items of a collection, or of a map's keys or values, searched for arrays and mutable parts. */
-    private void scanSome(java.util.Collection<?> items, String where, int nesting) {
-        int seen = 0;
-        for (Object item : items) {
-            if (seen++ >= MUTABLE_ITEMS) {
-                break;
-            }
-            findMutableParts(item, where + "[]", nesting + 1);
-        }
+    private static boolean cannotHoldContainers(Class<?> type) {
+        return type == String.class || type == Integer.class || type == Long.class || type == Boolean.class || type.isEnum()
+                || (type.isRecord() && !MAY_HOLD_CONTAINERS.get(type));
     }
 
     /**
@@ -837,10 +874,7 @@ public final class ModelCheck {
         if (previous != null && rulesBrokenIn.getOrDefault(previous, Set.of()).contains(rule)) {
             return;
         }
-        // Each kind walks the whole path, so a rule that starts breaking at thousands of depths (a crash allowed at every
-        // count of an endless counter) would cost depth squared: stop once the paths are found, or after the first
-        // PATH_KIND_CHECKS places, which breadth-first order makes the shortest ones.
-        if (ends.size() >= options.pathsPerRule() || pathKindChecks.merge(rule, 1, Integer::sum) > PATH_KIND_CHECKS) {
+        if (ends.size() >= options.pathsPerRule()) {
             return;
         }
         String kind = pathKind(state);
@@ -849,18 +883,39 @@ public final class ModelCheck {
         }
     }
 
+    /**
+     * The boxes a path passes, with repeats joined, and its last step. Each state's boxes are kept as an id, so a rule
+     * that starts breaking at thousands of depths (a crash allowed at every count of an endless counter) walks each
+     * state once, not once per place it breaks.
+     */
     private String pathKind(Object last) {
-        List<String> parts = new ArrayList<>();
-        String previousLabel = null;
-        for (Object state : pathTo(last)) {
-            String label = spec.chartLabel(state);
-            if (!label.equals(previousLabel)) {
-                parts.add(label);
-                previousLabel = label;
+        return labelsOf(last) + " | " + arrivals.get(last).step();
+    }
+
+    private int labelsOf(Object last) {
+        List<Object> unknown = new ArrayList<>();
+        Integer known = null;
+        for (Object state = last; state != null; state = arrivals.get(state).from()) {
+            known = labelsTo.get(state);
+            if (known != null) {
+                break;
             }
+            unknown.add(state);
         }
-        parts.add(arrivals.get(last).step());
-        return String.join(" | ", parts);
+        int id = known == null ? -1 : known;
+        for (int i = unknown.size() - 1; i >= 0; i--) {
+            Object state = unknown.get(i);
+            int label = labelIds.computeIfAbsent(spec.chartLabel(state), ignored -> labelIds.size());
+            if (id < 0 || labelsLast.get(id) != label) {
+                int parent = id;
+                id = labelsChild.computeIfAbsent(List.of(parent, label), ignored -> {
+                    labelsLast.add(label);
+                    return labelsLast.size() - 1;
+                });
+            }
+            labelsTo.put(state, id);
+        }
+        return id;
     }
 
     private List<String> allRules() {

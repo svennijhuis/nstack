@@ -1,0 +1,3 @@
+exit 1
+out: BROKEN  Consistent
+out: escalated
