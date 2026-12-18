@@ -42,7 +42,7 @@ Each word below has this one meaning only.
    3. none: run the auditors yourself, one after another, each from its packet only.
 
    Each auditor gets its packet, as text: the brief, [Rules that outrank the rest](#rules-that-outrank-the-rest), the top of [auditors.md](references/auditors.md) up to and including Nothing to check, its own section of auditors.md, and [Finding](#finding). A diff too big for one auditor's context: split that auditor by folder, number the parts from 1, and give each part the same packet plus its part number.
-4. **Wait** for every auditor. An auditor that returns no output at all, or fails: note it once for Things we did not check, with the reason. Never run its check a second time.
+4. **Wait** for every auditor. An auditor that returns no output at all, or fails: note it once for Things we did not check, with the reason. An empty list, as [Finding](#finding) defines it, is not a failure. Never run its check a second time.
 5. **Merge** by [Merge](#merge).
 6. **Report** by [Report](#report).
 
@@ -64,23 +64,23 @@ An auditor returns a list. Each finding has:
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |
 
-- **Kind**, highest risk first. One kind per finding, from this table:
+- **Kind.** One kind per finding: the row for the auditor and the check that found it. The rows run from highest risk to lowest, and that order is the order Merge lists kinds.
 
-  | Kind | When |
+  | Kind | Auditor and check |
   | --- | --- |
-  | `bug` | Wrong behavior, data loss, or a broken contract (auditor G) |
-  | `security` | A security defect (auditor E) |
-  | `state` | A stored-state transition or invariant issue (auditor D) |
-  | `test` | Missing, redundant, or flawed test coverage (auditor B) |
-  | `duplication` | A copied rule, constant, format, mapping, or logic (auditor A, Duplication) |
-  | `architecture` | A module boundary, dependency, or structural issue (auditor F) |
-  | `style` | Naming, function shape, comments, or a repo pattern mismatch (auditor A, Principles and Comments; auditor C, Patterns) |
-  | `docs` | A missing, outdated, or inconsistent ADR or doc (auditor C, ADR) |
+  | `bug` | Auditor G. Wrong behavior, data loss, or a broken contract |
+  | `security` | Auditor E. A security defect |
+  | `state` | Auditor D. A stored-state transition or invariant issue |
+  | `test` | Auditor B. Missing, redundant, or flawed test coverage |
+  | `duplication` | Auditor A, Duplication. A copied rule, constant, format, mapping, or logic |
+  | `architecture` | Auditor F. A module boundary, dependency, or structural issue |
+  | `style` | Auditor A, Principles and Comments; auditor C, Patterns. Naming, function shape, comments, or a repo pattern mismatch |
+  | `docs` | Auditor C, ADR. A missing, outdated, or inconsistent ADR or doc |
 
 - **Id:** the auditor letter, a dash, and a number, counted from 1 with no number used twice, such as `A-3`. A part of a split auditor puts `p` and its part number between the dash and the number: `A-p2-3` is auditor A, part 2, finding 3.
 - **Check:** the check that found it, such as `principle-naming` rule 5.
 
-The auditor ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. An auditor with nothing to check returns only the line `nothing to check: <reason>`.
+The auditor ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. An auditor with nothing to check returns only the line `nothing to check: <reason>`. An empty list means the check ran and found nothing.
 
 ## Merge
 

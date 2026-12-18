@@ -39,7 +39,7 @@ Follow `test-design` in review mode (its `references/review.md`) on the behavior
 
 ## D State
 
-In doubt whether a small change can affect a stored-state flow, run `check-state-flow`. Follow it for each resource whose stored state the change writes, reads, guards, validates, branches on, or triggers, including a caller or helper on a path to a stored-state write or a status check, and for each resource that a changed migration, database schema, or model of stored state names, with these limits:
+In doubt whether a small change can affect a stored-state flow, the Nothing to check row does not match. Follow `check-state-flow` for each resource that row covers, with these limits:
 
 - Work only in the auditor's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
 - Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this auditor.
@@ -66,15 +66,14 @@ Follow `architecture` in review mode. Its Not checked line goes under Not checke
 
 ## G Bugs
 
-Follow `review-agent` on the change, with the base from the brief. Report only. Start no subagent. Report a regression the change introduces: a logic or edge-case bug, a broken caller or contract, an async or resource bug, or a performance regression. A pure security defect stays with auditor E. Style and maintainability stay with auditors A and C.
+Review only the diff command and the changed files in the brief, including uncommitted work when the brief includes it. Do not run `review-agent`'s merge-base step. Apply its flag rules and `[P0]`–`[P3]` priorities to that diff only. Report only. Start no subagent. Report a regression the change introduces: a logic or edge-case bug, a broken caller or contract, an async or resource bug, or a performance regression. A pure security defect stays with auditor E. Style and maintainability stay with auditors A and C.
 
-Return the finding list. Each finding uses [Finding](../SKILL.md#finding): Where, What and why, Scenario, and Visual when the problem is a flow or a call chain. Kind is `bug`. Check is `review-agent`. Id follows Finding, such as `G-1`. Set Importance from this table. The first row that matches wins:
+Return the finding list. Each finding uses [Finding](../SKILL.md#finding): Where, What and why, Scenario, and Visual when the problem is a flow or a call chain. Kind is `bug`. Check is `review-agent`. Id follows Finding, such as `G-1`. Return only the `[P0]`–`[P3]` entries, each as a finding. A missing test stays with auditor B. An entry you cannot confirm is `question`.
 
 | Review result | Importance |
 | --- | --- |
-| unconfirmed | `question` |
 | `P0`, `P1` | `high` |
 | `P2` | `medium` |
 | `P3` | `low` |
 
-No bug: return the line `no findings`. The skill is not installed: the auditor goes under Not checked, with the reason `review-agent is not installed`.
+No `[P0]`–`[P3]` entry: return an empty list. The skill is not installed: the auditor goes under Not checked, with the reason `review-agent is not installed`.
