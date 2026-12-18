@@ -1,0 +1,4 @@
+args: --max-states 5000
+exit 2
+out: Stopped at the state limit
+out: That shallow, the model has too many combinations

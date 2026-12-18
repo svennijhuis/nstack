@@ -1,0 +1,4 @@
+args: --max-states 500
+exit 2
+out: Stopped at the state limit
+out: The deepest state found is 499 steps from the start. That deep, a field likely grows without end

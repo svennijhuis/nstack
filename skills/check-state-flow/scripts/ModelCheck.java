@@ -61,13 +61,22 @@ public final class ModelCheck {
 
     public record Step<S>(String label, S to) {}
 
-    private record Arrival<S>(S from, String step) {}
+    private record Arrival<S>(S from, String step, int hash, int depth) {}
+
+    /** The model broke the contract: a state changed after the checker stored it. */
+    private static final class ModelError extends RuntimeException {
+        ModelError(String message) {
+            super(message);
+        }
+    }
 
     private record Options(Path chartFolder, int stateLimit, int pathsPerRule, boolean verbose) {}
 
     private static final int EXIT_ALL_RULES_HOLD = 0;
     private static final int EXIT_RULE_BROKEN = 1;
     private static final int EXIT_INCOMPLETE = 2;
+    private static final int EXIT_MODEL_ERROR = 3;
+    private static final int DEEP_SEARCH = 100;
     private static final String NO_STUCK_STATE = "NoStuckState";
     private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
@@ -77,7 +86,12 @@ public final class ModelCheck {
     public static void main(String[] arguments) throws Exception {
         Options options = parseOptions(arguments);
         Spec<Object> spec = loadModel();
-        System.exit(runWithReruns(spec, options));
+        try {
+            System.exit(runWithReruns(spec, options));
+        } catch (ModelError error) {
+            System.out.println("MODEL ERROR: " + error.getMessage());
+            System.exit(EXIT_MODEL_ERROR);
+        }
     }
 
     private static Options parseOptions(String[] arguments) {
@@ -119,6 +133,7 @@ public final class ModelCheck {
     private final Set<String> pruneRules;
     private final Set<Object> prunedStates = new HashSet<>();
     private int outOfBounds;
+    private int deepest;
     private final Map<Object, List<Object>> loops = new HashMap<>();
     private final Set<Object> loopStates = new HashSet<>();
     private static final List<String> REPORT = new ArrayList<>();
@@ -208,14 +223,14 @@ public final class ModelCheck {
     private boolean explore() {
         ArrayDeque<Object> queue = new ArrayDeque<>();
         for (Object state : spec.initialStates()) {
-            if (arrivals.putIfAbsent(state, new Arrival<>(null, null)) == null) {
+            if (arrivals.putIfAbsent(state, new Arrival<>(null, null, state.hashCode(), 0)) == null) {
                 initialStates.add(state);
                 queue.add(state);
             }
         }
         while (!queue.isEmpty()) {
             Object state = queue.poll();
-            List<Step<Object>> steps = spec.nextSteps(state);
+            List<Step<Object>> steps = stepsFrom(state);
             if (!inspect(state, steps)) {
                 continue;
             }
@@ -228,11 +243,36 @@ public final class ModelCheck {
                     inspectQueued(queue);
                     return false;
                 }
-                arrivals.put(step.to(), new Arrival<>(state, step.label()));
+                int depth = arrivals.get(state).depth() + 1;
+                deepest = Math.max(deepest, depth);
+                arrivals.put(step.to(), new Arrival<>(state, step.label(), step.to().hashCode(), depth));
                 queue.add(step.to());
             }
         }
         return true;
+    }
+
+    /**
+     * Calls nextSteps, and stops with a model error when a state changed after it was stored or while nextSteps ran:
+     * a step that changes a list, array, map, or builder in place changes every state that holds it, and the
+     * checker's map of seen states can no longer find them.
+     */
+    private List<Step<Object>> stepsFrom(Object state) {
+        Arrival<Object> arrival = arrivals.get(state);
+        int before = state.hashCode();
+        if (arrival == null || arrival.hash() != before) {
+            throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
+                    + " or builder that this state shares. Build each next state from copies (List.copyOf, a new record)."
+                    + " The state now: " + state);
+        }
+        List<Step<Object>> steps = spec.nextSteps(state);
+        if (state.hashCode() != before) {
+            List<String> labels = steps.stream().map(Step::label).toList();
+            throw new ModelError("nextSteps changed the state it was given, in one of the steps " + labels
+                    + ". Build each next state from copies (List.copyOf, a new record), never by changing the current one."
+                    + " The state now: " + state);
+        }
+        return steps;
     }
 
     private boolean inspect(Object state, List<Step<Object>> steps) {
@@ -260,7 +300,7 @@ public final class ModelCheck {
     private void inspectQueued(ArrayDeque<Object> queue) {
         while (!queue.isEmpty()) {
             Object state = queue.poll();
-            inspect(state, spec.nextSteps(state));
+            inspect(state, stepsFrom(state));
         }
     }
 
@@ -411,6 +451,10 @@ public final class ModelCheck {
         }
         if (!complete) {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
+            say("The deepest state found is " + deepest + " steps from the start. "
+                    + (deepest > DEEP_SEARCH
+                            ? "That deep, a field likely grows without end (a counter, a list, ids never reused): cap it or bound it before you lower a size."
+                            : "That shallow, the model has too many combinations: lower a size, or store clients that act alike in a sorted list."));
         }
         for (String goal : new java.util.TreeSet<>(spec.mustReach().keySet())) {
             boolean reachedGoal = reached.contains(goal) || reachedEarlier.contains(goal);
