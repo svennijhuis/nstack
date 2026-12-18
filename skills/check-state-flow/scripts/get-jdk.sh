@@ -8,6 +8,10 @@ set -euo pipefail
 version=21.0.11_10
 tag="jdk-21.0.11%2B10"
 cache="${CHECK_STATE_FLOW_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/check-state-flow}"
+# A Windows path (D:\a\cache, from PowerShell) becomes a POSIX one, so every tool below reads it the same way.
+if command -v cygpath >/dev/null 2>&1; then
+    cache="$(cygpath -u "$cache")"
+fi
 home="$cache/temurin-$version"
 
 case "$(uname -s)" in
@@ -54,9 +58,9 @@ echo "get-jdk: downloading $file (about 200 MB)" >&2
 curl -fsSL --retry 3 -o "$work/$file" "$url"
 
 if command -v sha256sum >/dev/null; then
-    got="$(sha256sum "$work/$file" | cut -d ' ' -f 1)"
+    got="$(sha256sum < "$work/$file" | cut -d ' ' -f 1)"
 else
-    got="$(shasum -a 256 "$work/$file" | cut -d ' ' -f 1)"
+    got="$(shasum -a 256 < "$work/$file" | cut -d ' ' -f 1)"
 fi
 if [ "$got" != "$sum" ]; then
     echo "get-jdk: checksum mismatch for $file, not using it" >&2

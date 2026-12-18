@@ -11,6 +11,8 @@
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $cache = if ($env:CHECK_STATE_FLOW_CACHE) { $env:CHECK_STATE_FLOW_CACHE } else { Join-Path $HOME '.cache/check-state-flow' }
+# get-jdk.sh and get-pele.sh, run through bash, must fill the same folder this script looks in.
+$env:CHECK_STATE_FLOW_CACHE = $cache
 
 function Say([string] $line) { [Console]::Error.WriteLine("run: $line") }
 
