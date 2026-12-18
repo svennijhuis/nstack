@@ -73,7 +73,8 @@ if [ "$ext" = zip ]; then
         unzip -q "$work/$file" -d "$work/unpacked"
     elif command -v powershell.exe >/dev/null; then
         # Git Bash on Windows has no unzip by default; Windows PowerShell can unpack a zip.
-        powershell.exe -NoProfile -NonInteractive -Command "\$ProgressPreference = 'SilentlyContinue'; Expand-Archive -LiteralPath '$(cygpath -w "$work/$file")' -DestinationPath '$(cygpath -w "$work/unpacked")'"
+        # .NET directly, not Expand-Archive: started from PowerShell 7, powershell.exe loads 7's Archive module and fails.
+        powershell.exe -NoProfile -NonInteractive -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('$(cygpath -w "$work/$file")', '$(cygpath -w "$work/unpacked")')"
     else
         echo "get-jdk: no unzip and no powershell.exe to unpack $file" >&2
         exit 1
