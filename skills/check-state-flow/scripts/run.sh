@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Compiles Model.java in the current folder with the checker, runs it, and draws the SVG chart:
+# one command for step 3 of Full, every rerun, and the regenerate command in notes.md.
+# Usage, from the scratch folder that holds Model.java:
+#   bash /path/to/check-state-flow/scripts/run.sh [-Dname=value ...] [-Xmx...] [--out chart] [checker options]
+# Arguments starting with -D or -X go to java (sizes, -Dbreak, memory); the rest go to the checker.
+# Uses javac and java from PATH when they are 17 or newer, else the JDK get-jdk.sh caches (it downloads
+# one only when none is cached yet). Exits with the checker's exit code; a chart that cannot be drawn
+# as SVG is said on stderr and does not change it.
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [ ! -f Model.java ]; then
+    echo "run: no Model.java in $(pwd); run this from the scratch folder" >&2
+    exit 64
+fi
+
+java_major() {
+    "$1" -version 2>&1 | grep -v '^Picked up' | head -n 1 | sed -E 's/^javac ([0-9]+).*/\1/'
+}
+
+major=""
+if command -v javac >/dev/null; then
+    major="$(java_major javac)"
+fi
+if ! [[ "$major" =~ ^[0-9]+$ ]] || [ "$major" -lt 17 ]; then
+    if ! bin="$(bash "$here/get-jdk.sh")"; then
+        echo "run: no JDK 17 or newer, and get-jdk.sh failed" >&2
+        exit 65
+    fi
+    PATH="$bin:$PATH"
+    echo "run: using the JDK in $bin" >&2
+fi
+
+jvm=()
+checker=()
+out=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -D* | -X*) jvm+=("$1") ;;
+        --out) checker+=("$1" "$2"); out="$2"; shift ;;
+        *) checker+=("$1") ;;
+    esac
+    shift
+done
+
+rm -rf classes
+javac -d classes "$here/ModelCheck.java" Model.java || exit 66
+
+java ${jvm[@]+"${jvm[@]}"} -cp classes ModelCheck ${checker[@]+"${checker[@]}"}
+status=$?
+
+if [ -n "$out" ] && [ -f "$out/chart.mmd" ]; then
+    rm -f "$out/chart.svg"
+    if ! command -v node >/dev/null; then
+        echo "run: no node, so no chart.svg; the Mermaid chart is in $out/chart.mmd" >&2
+    elif ! pele="$(bash "$here/get-pele.sh")" || ! node "$here/render-svg.mjs" "$out/chart.mmd" "$pele"; then
+        echo "run: drawing chart.svg failed; the Mermaid chart is in $out/chart.mmd" >&2
+    fi
+fi
+
+exit $status
