@@ -250,6 +250,7 @@ public final class ModelCheck {
             if (arrivals.putIfAbsent(state, new Arrival<>(null, null, state.hashCode(), 0)) == null) {
                 initialStates.add(state);
                 queue.add(state);
+                warnAboutMutableParts(state);
             }
         }
         while (!queue.isEmpty()) {
@@ -327,13 +328,6 @@ public final class ModelCheck {
             }
         }
         if (!sameSteps(steps, again)) {
-            for (Step<Object> step : steps) {
-                String array = arrayIn(step.to(), step.to().getClass().getSimpleName(), 0);
-                if (array != null) {
-                    throw new ModelError(array + " is an array. A record compares arrays by identity, so two equal states"
-                            + " never match and nextSteps never gives equal steps twice. Use a List (List.copyOf) instead.");
-                }
-            }
             if (sorted(steps).equals(sorted(again))) {
                 throw new ModelError("nextSteps gave steps that print the same but are not equal when called twice on the same"
                         + " state, so a state holds a class without equals and hashCode (a plain class, or a lambda that captures"
@@ -391,38 +385,6 @@ public final class ModelCheck {
             }
         });
         return lines;
-    }
-
-    private static String arrayIn(Object value, String where, int nesting) {
-        if (value == null || nesting > 4) {
-            return null;
-        }
-        if (value.getClass().isArray()) {
-            return where;
-        }
-        if (value instanceof java.util.Collection<?> items) {
-            for (Object item : items) {
-                String found = arrayIn(item, where + "[]", nesting + 1);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        if (value.getClass().isRecord()) {
-            for (java.lang.reflect.RecordComponent part : value.getClass().getRecordComponents()) {
-                try {
-                    java.lang.reflect.Method accessor = part.getAccessor();
-                    accessor.setAccessible(true);
-                    String found = arrayIn(accessor.invoke(value), where + "." + part.getName(), nesting + 1);
-                    if (found != null) {
-                        return found;
-                    }
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // A part the checker cannot read is not checked.
-                }
-            }
-        }
-        return null;
     }
 
     private static boolean sameSteps(List<Step<Object>> first, List<Step<Object>> second) {
@@ -507,8 +469,9 @@ public final class ModelCheck {
         }
         Class<?> type = value.getClass();
         if (type.isArray()) {
-            warnMutable(where, type.getComponentType().getSimpleName() + "[]");
-            return;
+            throw new ModelError(where + " is an array (" + type.getComponentType().getSimpleName() + "[]). A record compares"
+                    + " arrays by identity, so equal states never match, and an array changed in place goes unseen."
+                    + " Use a List (List.copyOf) instead; do not clone the array.");
         }
         if (value instanceof java.util.Collection<?> || value instanceof Map<?, ?>) {
             if (MUTABLE_TYPES.contains(type.getName()) || type.getName().startsWith("java.util.concurrent.")) {
@@ -530,6 +493,8 @@ public final class ModelCheck {
                     java.lang.reflect.Method accessor = part.getAccessor();
                     accessor.setAccessible(true);
                     findMutableParts(accessor.invoke(value), where + "." + part.getName(), nesting + 1);
+                } catch (ModelError error) {
+                    throw error;
                 } catch (ReflectiveOperationException | RuntimeException ignored) {
                     // A part the checker cannot read is not checked.
                 }
