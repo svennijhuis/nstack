@@ -66,14 +66,8 @@ Follow `architecture` in review mode. Its Not checked line goes under Not checke
 
 ## G Bugs
 
-Review only the diff command and the changed files in the brief, including uncommitted work when the brief includes it. Do not run `review-agent`'s merge-base step. Apply its flag rules and `[P0]`–`[P3]` priorities to that diff only. Report only. Start no subagent. Report a regression the change introduces: a logic or edge-case bug, a broken caller or contract, an async or resource bug, or a performance regression. A pure security defect stays with auditor E. Style and maintainability stay with auditors A and C.
+Review only the diff command and the changed files in the brief, including uncommitted work when the brief includes it. Do not run `review-agent`'s merge-base step. Apply its flag rules and `[P0]`–`[P3]` priorities to that diff only. Report only. Start no subagent. Report a regression the change introduces: a logic or edge-case bug, a broken caller or contract, an async or resource bug, or a performance regression. A pure security defect stays with auditor E. Style and maintainability stay with auditors A and C. A changed dependency file: report each breaking API or behavior change of the new version that changed or existing code hits, with the `file:line` of the call.
 
-Return the finding list. Each finding uses [Finding](../SKILL.md#finding): Where, What and why, Scenario, and Visual when the problem is a flow or a call chain. Kind is `bug`. Check is `review-agent`. Id follows Finding, such as `G-1`. Return only the `[P0]`–`[P3]` entries, each as a finding. A missing test stays with auditor B. An entry you cannot confirm is `question`.
-
-| Review result | Importance |
-| --- | --- |
-| `P0`, `P1` | `high` |
-| `P2` | `medium` |
-| `P3` | `low` |
+Return the finding list. Each finding uses [Finding](../SKILL.md#finding): Where, What and why, Scenario, and Visual when the problem is a flow or a call chain. Kind is `bug`. Check is `review-agent`. Id follows Finding, such as `G-1`. Return only the `[P0]`–`[P3]` entries, each as a finding. A missing test stays with auditor B. Importance: an entry you confirm is `high`, since G reports only wrong behavior or a broken contract, which the Importance table puts at `high`. Put its priority, such as `[P2]`, at the start of What and why. An entry you cannot confirm is `question`.
 
 No `[P0]`–`[P3]` entry: return the line `no findings`. The skill is not installed: the auditor goes under Not checked, with the reason `review-agent is not installed`.
