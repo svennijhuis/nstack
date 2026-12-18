@@ -22,7 +22,7 @@ Production code or test code changed: run the three checks below, and also rule 
 
 1. **Principles.** Check the code the change adds or changes against the Rules of every skill whose name starts with `principle-`, in the skills folder this skill is in. Each skill's own trigger does not matter here: check every one. Skip each Workflow. Code the change does not touch counts only when the change copies it or builds on it.
 2. **Duplication.** When the change adds code, search the whole repo for each rule, constant, format, mapping, and block of logic it adds, by rules 3, 5 and 6 of `principle-dont-repeat-yourself`. Each copy is a finding that names the one place it should use.
-3. **Comments.** Check each comment the change adds or edits, and each comment the change makes wrong, by `comment-root-cause`. Report each one with the row of its table it falls under and what that skill would do with it.
+3. **Comments.** Check every comment in the files the change edits, the whole file, by `comment-root-cause`. A comment the change does not add, edit, or make wrong is `existing`. Report each one with the row of its table it falls under and what that skill would do with it.
 
 ## B Tests
 
@@ -54,7 +54,7 @@ In doubt whether a small change can affect a stored-state flow, the Nothing to c
   Never replay a path (Full step 4): replay writes tests. Skip Full steps 7 and 8, and Fix and check again.
 - No JDK and `scripts/get-jdk.sh` fails: put the auditor under Not checked, with the reason.
 - For each resource, return from `chart/report.md`, unchanged: the paragraph that starts with "A box is marked", the `mermaid` fence under it, and the `Chart notes:` list. Do this also when every rule holds. Do not put the file or the fence inside another fence. Never redraw, trim, or merge a chart. No `mermaid` fence in `report.md`: return its `Chart notes:` list under Not checked.
-- A `BROKEN` path counts only when one of its steps is on a line the change adds or edits, or the change adds, removes, or guards a step of it. Each such path is one `question` finding. Fill its **State flow** field: the resource, the path number as the checker prints it, and the boxes the path marks. Its Scenario gives the `file:line` of each step. A `NEVER` goal is one `question` finding, with a State flow field that has no path number. An `UNKNOWN` rule goes under Not checked.
+- Each path the checker prints for a `BROKEN` rule is one `question` finding. It is `new` when one of its steps is on a line the change adds or edits, or the change adds, removes, or guards a step of it; otherwise `existing`. Fill its **State flow** field: the resource, the path number as the checker prints it, and the boxes the path marks. Its Scenario gives the `file:line` of each step. A `NEVER` goal is one `question` finding, with a State flow field that has no path number. An `UNKNOWN` rule goes under Not checked.
 
 ## E Security
 
@@ -66,7 +66,7 @@ Follow `architecture` in review mode. Its Not checked line goes under Not checke
 
 ## G Bugs
 
-Review only the diff command and the changed files in the brief, including uncommitted work when the brief includes it. Do not run `review-agent`'s merge-base step. Apply its flag rules and `[P0]`–`[P3]` priorities to that diff only. Report only. Start no subagent. Report a regression the change introduces: a logic or edge-case bug, a broken caller or contract, an async or resource bug, or a performance regression. A pure security defect stays with auditor E. Style and maintainability stay with auditors A and C.
+Review only the diff command and the changed files in the brief, including uncommitted work when the brief includes it. Do not run `review-agent`'s merge-base step. Apply its flag rules and `[P0]`–`[P3]` priorities to that diff only. Report only. Start no subagent. Report a regression the change introduces: a logic or edge-case bug, a broken caller or contract, an async or resource bug, or a performance regression. A pure security defect stays with auditor E. Style and maintainability stay with auditors A and C. A bug you see in the changed files that the change did not bring: report it too, as `existing`.
 
 Return the finding list. Each finding uses [Finding](../SKILL.md#finding): Where, What and why, Scenario, and Visual when the problem is a flow or a call chain. Kind is `bug`. Check is `review-agent`. Id follows Finding, such as `G-1`. Return only the `[P0]`–`[P3]` entries, each as a finding. A missing test stays with auditor B. An entry you cannot confirm is `question`.
 

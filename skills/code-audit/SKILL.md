@@ -24,7 +24,7 @@ Each word below has this one meaning only.
 - the JDK cache folder of `check-state-flow` (`scripts/get-jdk.sh`), in auditor D;
 - files that the repo's own test command writes and its `.gitignore` ignores, when an auditor runs the existing tests.
 
-**Only what the change brings.** A problem is a finding only when the change adds it, or when the change calls, copies, or builds on code that has it. A problem in code the change does not touch, that behaves the same before and after the change, is no finding and no Not checked line. This holds for every auditor, also when a skill it follows checks the whole file.
+**New or existing.** Every finding says whether the change brings it. **New:** the change adds the problem, or calls, copies, or builds on code that has it. **Existing:** the problem is in code the change does not touch, and it behaves the same before and after the change. Report existing problems too: never leave one out because the change did not cause it.
 
 **Every auditor starts, on every change.** Never skip an auditor to save time, and never decide for an auditor that it has nothing to check. The auditor decides that itself. A missing skill or an auditor that fails goes under Things we did not check, with the reason.
 
@@ -79,6 +79,7 @@ An auditor returns a list. Each finding has:
   | `style` | Auditor A, Principles and Comments; auditor C, Patterns. Naming, function shape, comments, or a repo pattern mismatch |
   | `docs` | Auditor C, ADR. A missing, outdated, or inconsistent ADR or doc |
 
+- **Origin:** `new` or `existing`, by [New or existing](#rules-that-outrank-the-rest).
 - **Id:** the auditor letter, a dash, and a number, counted from 1 with no number used twice, such as `A-3`. A part of a split auditor puts `p` and its part number between the dash and the number: `A-p2-3` is auditor A, part 2, finding 3.
 - **Check:** the check that found it, such as `principle-naming` rule 5.
 
@@ -96,13 +97,15 @@ The same place with a different problem stays two findings.
 
 A merged finding keeps every scenario that differs, and lists every id and check it holds. Its importance is the highest of its proven findings, in the order of the Importance table. Its kind lists each distinct kind once, in the order of the Kind table, such as `bug, test`. The same kind on every finding it holds stays that one kind. It is `question` only when every finding it holds is `question`. A `question` merged into a proven finding keeps its doubt as a line in the row.
 
+A merged finding is `existing` only when every finding it holds is `existing`.
+
 A merged finding that holds an auditor D finding keeps the State flow field of every auditor D finding it holds.
 
 ## Report
 
 One line on the change. Then one line per auditor that had nothing to check, with its reason. Then these chapters, in this order:
 
-1. **Findings.** First a table, `high` first, then `medium`, `low`, `question`:
+1. **Findings.** The `new` rows only. First a table, `high` first, then `medium`, `low`, `question`:
 
    | # | Importance | Kind | Where | What | Found by |
    | --- | --- | --- | --- | --- | --- |
@@ -110,7 +113,8 @@ One line on the change. Then one line per auditor that had nothing to check, wit
    `#` is the row number, counted from 1. It is not a finding id.
 
    **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one. Under the table, one part per row with its why, every scenario Merge kept, its Visual when it has one, and every State flow field it holds.
+2. **Existing problems.** The `existing` rows: problems that were there before the change. The same table and parts as Findings, with `#` counted on from the last Findings row. None: write `none`.
 
-   Then the count: findings the auditors returned, and rows. Every id appears in Found by exactly once.
-2. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name and the chart auditor D returned, as it came back. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
-3. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
+   Then the count, for both chapters together: findings the auditors returned, new rows, and existing rows. Every id appears in Found by exactly once.
+3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name and the chart auditor D returned, as it came back. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
+4. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
