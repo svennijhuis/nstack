@@ -42,7 +42,7 @@ Each word below has this one meaning only.
    3. none: run the auditors yourself, one after another, each from its packet only.
 
    Each auditor gets its packet, as text: the brief, [Rules that outrank the rest](#rules-that-outrank-the-rest), the top of [auditors.md](references/auditors.md) up to and including Nothing to check, its own section of auditors.md, and [Finding](#finding). A diff too big for one auditor's context: split that auditor by folder, number the parts from 1, and give each part the same packet plus its part number.
-4. **Wait** for every auditor. An auditor that returns no output at all, or fails: note it once for Things we did not check, with the reason. An empty list, as [Finding](#finding) defines it, is not a failure. Never run its check a second time.
+4. **Wait** for every auditor. An auditor that fails, or returns no finding, no `no findings` line, and no `nothing to check` line: note it once for Things we did not check, with the reason. Empty or cut-off output is a failure, not a clean check. Never run its check a second time.
 5. **Merge** by [Merge](#merge).
 6. **Report** by [Report](#report).
 
@@ -64,11 +64,11 @@ An auditor returns a list. Each finding has:
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |
 
-- **Kind.** One kind per finding: the row for the auditor and the check that found it. The rows run from highest risk to lowest, and that order is the order Merge lists kinds.
+- **Kind.** One kind per finding: the row for the auditor and the check that found it. One exception: an auditor A Principles finding that shows wrong behavior, data loss, or a broken contract, such as a swallowed error, is `bug`. The rows run from highest risk to lowest, and that order is the order Merge lists kinds.
 
   | Kind | Auditor and check |
   | --- | --- |
-  | `bug` | Auditor G. Wrong behavior, data loss, or a broken contract |
+  | `bug` | Auditor G; auditor A, Principles, by the exception above. Wrong behavior, data loss, or a broken contract |
   | `security` | Auditor E. A security defect |
   | `state` | Auditor D. A stored-state transition or invariant issue |
   | `test` | Auditor B. Missing, redundant, or flawed test coverage |
@@ -80,7 +80,7 @@ An auditor returns a list. Each finding has:
 - **Id:** the auditor letter, a dash, and a number, counted from 1 with no number used twice, such as `A-3`. A part of a split auditor puts `p` and its part number between the dash and the number: `A-p2-3` is auditor A, part 2, finding 3.
 - **Check:** the check that found it, such as `principle-naming` rule 5.
 
-The auditor ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. An auditor with nothing to check returns only the line `nothing to check: <reason>`. An empty list means the check ran and found nothing.
+The auditor ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. An auditor with nothing to check returns only the line `nothing to check: <reason>`. An auditor that ran its check and found nothing returns its Not checked lines and the line `no findings`. Never return empty output.
 
 ## Merge
 
