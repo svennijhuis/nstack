@@ -5,3 +5,5 @@ out: HOLDS   NoStuckState
 out: HOLDS   CanAlwaysFinish
 chart: class s8 mayBreak
 chart: title: "Two people edit one order"
+chart: %% bugPath s6 --> s8 : Bob saves
+chart-not: %% bugPath s7 --> s8

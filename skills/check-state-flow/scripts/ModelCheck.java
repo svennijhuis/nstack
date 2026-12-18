@@ -790,6 +790,38 @@ public final class ModelCheck {
         return arrows.size();
     }
 
+    // Mermaid cannot color one arrow of a state diagram, so the arrows of each printed path
+    // go out as comments, which scripts/render-svg.mjs colors in the SVG.
+    private Set<String> bugPathArrows(Map<String, String> chartIds, Set<String> arrows) {
+        Set<String> onPath = new LinkedHashSet<>();
+        pathEnds.values().forEach(ends -> ends.forEach(last -> {
+            List<Object> path = printedPath(last);
+            if (path.isEmpty()) {
+                return;
+            }
+            String start = "[*] --> " + chartIds.get(spec.chartLabel(path.get(0)));
+            if (arrows.contains(start)) {
+                onPath.add(start);
+            }
+            for (int i = 1; i < path.size(); i++) {
+                Object before = path.get(i - 1);
+                Object after = path.get(i);
+                String from = chartIds.get(spec.chartLabel(before));
+                String to = chartIds.get(spec.chartLabel(after));
+                if (from == null || to == null || from.equals(to)) {
+                    continue;
+                }
+                for (Step<Object> step : spec.nextSteps(before)) {
+                    String arrow = from + " --> " + to + " : " + escape(step.label());
+                    if (step.to().equals(after) && arrows.contains(arrow)) {
+                        onPath.add(arrow);
+                    }
+                }
+            }
+        }));
+        return onPath;
+    }
+
     private void writeChart(Path folder) throws IOException {
         Set<Object> drawn = statesToDraw();
         if (drawn.isEmpty()) {
@@ -923,6 +955,7 @@ public final class ModelCheck {
         lines.addAll(arrows);
         addLegend(lines, classLines, used, used.contains("group") ? groupColors : Map.of());
         lines.addAll(classLines);
+        bugPathArrows(chartIds, arrows).forEach(arrow -> lines.add("%% bugPath " + arrow));
         Files.createDirectories(folder);
         Files.write(folder.resolve("chart.mmd"), lines);
         chartLines = lines;

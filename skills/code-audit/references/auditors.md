@@ -53,7 +53,7 @@ In doubt whether a small change can affect a stored-state flow, the Nothing to c
 
   Never replay a path (Full step 4): replay writes tests. Skip Full steps 7 and 8, and Fix and check again.
 - No JDK and `scripts/get-jdk.sh` fails: put the auditor under Not checked, with the reason.
-- For each resource, return from `chart/report.md`, unchanged: the paragraph that starts with "A box is marked", the `mermaid` fence under it, and the `Chart notes:` list. Do this also when every rule holds. Do not put the file or the fence inside another fence. Never redraw, trim, or merge a chart. No `mermaid` fence in `report.md`: return its `Chart notes:` list under Not checked.
+- For each resource, return from `chart/report.md`, unchanged: the paragraph that starts with "A box is marked", the `mermaid` fence under it, and the `Chart notes:` list. Do this also when every rule holds. Do not put the file or the fence inside another fence. Never redraw, trim, or merge a chart. No `mermaid` fence in `report.md`: return its `Chart notes:` list under Not checked. Draw `chart/chart.svg` with `render-svg.mjs`, as step 3 of Full says, and return its full path under the chart. No SVG: say why under Not checked.
 - Each path the checker prints for a `BROKEN` rule is one `question` finding. It is `new` when one of its steps is on a line the change adds or edits, or the change adds, removes, or guards a step of it; otherwise `existing`. Fill its **State flow** field: the resource, the path number as the checker prints it, and the boxes the path marks. Its Scenario gives the `file:line` of each step. A `NEVER` goal is one `question` finding, with a State flow field that has no path number. An `UNKNOWN` rule goes under Not checked.
 
 ## E Security

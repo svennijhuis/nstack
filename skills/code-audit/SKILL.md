@@ -21,7 +21,7 @@ Each word below has this one meaning only.
 **Report only.** Write no code, no tests, no docs, no ADR, and fix nothing, also when a skill an auditor follows says to fix. An auditor uses that skill's rules as its checklist and skips every step that writes. An auditor writes only to:
 
 - its scratch folder;
-- the JDK cache folder of `check-state-flow` (`scripts/get-jdk.sh`), in auditor D;
+- the cache folder of `check-state-flow` (`scripts/get-jdk.sh`, `scripts/get-pele.sh`), in auditor D;
 - files that the repo's own test command writes and its `.gitignore` ignores, when an auditor runs the existing tests.
 
 **New or existing.** Every finding says whether the change brings it. **New:** the change adds the problem, or calls, copies, or builds on code that has it. **Existing:** the problem is in code the change does not touch, and it behaves the same before and after the change. Report existing problems too: never leave one out because the change did not cause it.
@@ -116,5 +116,5 @@ One line on the change. Then one line per auditor that had nothing to check, wit
 2. **Existing problems.** The `existing` rows: problems that were there before the change. The same table and parts as Findings, with `#` counted on from the last Findings row. None: write `none`.
 
    Then the count, for both chapters together: findings the auditors returned, new rows, and existing rows. Every id appears in Found by exactly once.
-3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name and the chart auditor D returned, as it came back. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
+3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name, the chart auditor D returned, as it came back, and the full path of its `chart.svg`, which shows the bug path arrows the Mermaid chart cannot. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
 4. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
