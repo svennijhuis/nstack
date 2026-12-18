@@ -78,6 +78,7 @@ public final class ModelCheck {
     private static final int EXIT_MODEL_ERROR = 3;
     private static final int DEEP_SEARCH = 100;
     private static final int MUTABLE_SAMPLE = 1000;
+    private static final int TWICE_SAMPLE = 10_000;
     private static final String NO_STUCK_STATE = "NoStuckState";
     private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
@@ -135,6 +136,7 @@ public final class ModelCheck {
     private final Set<Object> prunedStates = new HashSet<>();
     private int outOfBounds;
     private int deepest;
+    private int calledTwice;
     private final Map<Object, List<Object>> loops = new HashMap<>();
     private final Set<Object> loopStates = new HashSet<>();
     private static final List<String> REPORT = new ArrayList<>();
@@ -283,7 +285,39 @@ public final class ModelCheck {
                     + ". Build each next state from copies (List.copyOf, a new record), never by changing the current one."
                     + " The state now: " + state);
         }
+        if (calledTwice < TWICE_SAMPLE) {
+            calledTwice++;
+            checkSameStepsTwice(state, steps);
+        }
         return steps;
+    }
+
+    /**
+     * Calls nextSteps a second time on the first states it explores. A model whose nextSteps reads or changes anything
+     * besides its argument (a builder, a list, or a counter kept in a field) gives other steps the second time, or changes
+     * the states the first call returned.
+     */
+    private void checkSameStepsTwice(Object state, List<Step<Object>> steps) {
+        List<Integer> hashes = steps.stream().map(step -> step.to().hashCode()).toList();
+        List<Step<Object>> again = spec.nextSteps(state);
+        for (int index = 0; index < steps.size(); index++) {
+            if (steps.get(index).to().hashCode() != hashes.get(index)) {
+                throw new ModelError("calling nextSteps again changed the state its first call returned for the step \""
+                        + steps.get(index).label() + "\", so the two calls share a list, map, or builder."
+                        + " Build each next state from copies (List.copyOf, a new record). That state now: " + steps.get(index).to());
+            }
+        }
+        if (!again.equals(steps)) {
+            int index = 0;
+            while (index < Math.min(steps.size(), again.size()) && steps.get(index).equals(again.get(index))) {
+                index++;
+            }
+            String first = index < steps.size() ? steps.get(index).label() + " -> " + steps.get(index).to() : "no step";
+            String second = index < again.size() ? again.get(index).label() + " -> " + again.get(index).to() : "no step";
+            throw new ModelError("nextSteps gave other steps when called twice on the same state, so it reads or changes"
+                    + " something besides its argument (a builder, a list, or a counter kept in a field). Step " + (index + 1)
+                    + " the first time: " + first + "; the second time: " + second + ". The state: " + state);
+        }
     }
 
     /**
