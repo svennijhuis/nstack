@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Compiles Model.java in the current folder with the checker, runs it, and draws the SVG chart:
 # one command for step 3 of Full, every rerun, and the regenerate command in notes.md.
+# Exit codes: the checker's 0 to 3; 64 for a usage error (no Model.java, a bad option), 65 when no JDK
+# can be found or downloaded, 66 when Model.java does not compile.
 # Usage, from the scratch folder that holds Model.java:
 #   bash /path/to/check-state-flow/scripts/run.sh [-Dname=value ...] [-Xmx...] [--out chart] [checker options]
 # Arguments starting with -D or -X go to java (sizes, -Dbreak, memory); the rest go to the checker.
@@ -48,16 +50,30 @@ out=""
 while [ $# -gt 0 ]; do
     case "$1" in
         -D* | -X*) jvm+=("$1") ;;
-        --out) checker+=("$1" "$2"); out="$2"; shift ;;
+        --out)
+            if [ $# -lt 2 ] || [[ "$2" == -* ]]; then
+                echo "run: --out needs a folder" >&2
+                exit 64
+            fi
+            checker+=("$1" "$2"); out="$2"; shift ;;
+        --out=*) echo "run: write --out <folder>, not $1" >&2; exit 64 ;;
         *) checker+=("$1") ;;
     esac
     shift
 done
 
-rm -rf classes
-javac -d classes "$(native "$here/ModelCheck.java")" Model.java || exit 66
+# java from the same JDK as javac, so an older java earlier on PATH is not used.
+jdk_bin="$(dirname "$(command -v javac)")"
 
-java ${jvm[@]+"${jvm[@]}"} -cp classes ModelCheck ${checker[@]+"${checker[@]}"}
+rm -rf classes
+"$jdk_bin/javac" -d classes "$(native "$here/ModelCheck.java")" Model.java || exit 66
+
+# A run that stops early (exit 3, a crash) must not leave an older chart behind as if it were this run's.
+if [ -n "$out" ]; then
+    rm -f "$out/chart.mmd" "$out/chart.svg" "$out/report.md"
+fi
+
+"$jdk_bin/java" ${jvm[@]+"${jvm[@]}"} -cp classes ModelCheck ${checker[@]+"${checker[@]}"}
 status=$?
 
 if [ -n "$out" ] && [ -f "$out/chart.mmd" ]; then

@@ -79,14 +79,28 @@ public final class ModelCheck {
     private static final int DEEP_SEARCH = 100;
     private static final int MUTABLE_SAMPLE = 1000;
     private static final int TWICE_SAMPLE = 10_000;
+    private static final int GROWTH_SAMPLE = 100_000;
+    private static final Set<String> MUTABLE_TYPES = Set.of("java.util.ArrayList", "java.util.LinkedList", "java.util.Vector",
+            "java.util.Stack", "java.util.ArrayDeque", "java.util.PriorityQueue", "java.util.HashMap", "java.util.LinkedHashMap",
+            "java.util.TreeMap", "java.util.IdentityHashMap", "java.util.WeakHashMap", "java.util.EnumMap", "java.util.HashSet",
+            "java.util.LinkedHashSet", "java.util.TreeSet", "java.util.RegularEnumSet", "java.util.JumboEnumSet");
     private static final String NO_STUCK_STATE = "NoStuckState";
     private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
     private static final int CHART_ARROW_WARNING = 30;
     private static final int CHART_ARROW_LIMIT = 60;
 
+    private static final int EXIT_USAGE = 64;
+
     public static void main(String[] arguments) throws Exception {
-        Options options = parseOptions(arguments);
+        Options options;
+        try {
+            options = parseOptions(arguments);
+        } catch (RuntimeException error) {
+            System.out.println("usage: ModelCheck [--out folder] [--max-states N] [--paths N] [--verbose]: " + error.getMessage());
+            System.exit(EXIT_USAGE);
+            return;
+        }
         Spec<Object> spec = loadModel();
         try {
             System.exit(runWithReruns(spec, options));
@@ -103,14 +117,21 @@ public final class ModelCheck {
         boolean verbose = false;
         for (int index = 0; index < arguments.length; index++) {
             switch (arguments[index]) {
-                case "--out" -> chartFolder = Path.of(arguments[++index]);
-                case "--max-states" -> stateLimit = Integer.parseInt(arguments[++index]);
-                case "--paths" -> pathsPerRule = Integer.parseInt(arguments[++index]);
+                case "--out" -> chartFolder = Path.of(valueAfter(arguments, index++));
+                case "--max-states" -> stateLimit = Integer.parseInt(valueAfter(arguments, index++));
+                case "--paths" -> pathsPerRule = Integer.parseInt(valueAfter(arguments, index++));
                 case "--verbose" -> verbose = true;
                 default -> throw new IllegalArgumentException("unknown option: " + arguments[index]);
             }
         }
         return new Options(chartFolder, stateLimit, pathsPerRule, verbose);
+    }
+
+    private static String valueAfter(String[] arguments, int index) {
+        if (index + 1 >= arguments.length || arguments[index + 1].startsWith("--")) {
+            throw new IllegalArgumentException(arguments[index] + " needs a value");
+        }
+        return arguments[index + 1];
     }
 
     @SuppressWarnings("unchecked")
@@ -137,6 +158,7 @@ public final class ModelCheck {
     private int outOfBounds;
     private int deepest;
     private int calledTwice;
+    private static boolean growthReported;
     private final Map<Object, List<Object>> loops = new HashMap<>();
     private final Set<Object> loopStates = new HashSet<>();
     private static final List<String> REPORT = new ArrayList<>();
@@ -234,12 +256,14 @@ public final class ModelCheck {
         }
         while (!queue.isEmpty()) {
             Object state = queue.poll();
-            List<Step<Object>> steps = stepsFrom(state);
-            int stored = state.hashCode();
+            int stored = storedHash(state);
+            List<Step<Object>> steps = stepsFrom(state, stored);
             boolean explore = inspect(state, steps);
             if (state.hashCode() != stored) {
-                throw new ModelError("rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given."
-                        + " A check must only read the state. The state now: " + state);
+                throw new ModelError("nextSteps, rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given,"
+                        + " in or after one of the steps " + steps.stream().map(Step::label).toList()
+                        + ". Build each next state from copies (List.copyOf, a new record), and let every check only read the state."
+                        + " The state now: " + state);
             }
             if (!explore) {
                 continue;
@@ -270,22 +294,19 @@ public final class ModelCheck {
      * a step that changes a list, array, map, or builder in place changes every state that holds it, and the
      * checker's map of seen states can no longer find them.
      */
-    private List<Step<Object>> stepsFrom(Object state) {
+    private int storedHash(Object state) {
         Arrival<Object> arrival = arrivals.get(state);
-        int before = state.hashCode();
-        if (arrival == null || arrival.hash() != before) {
+        if (arrival == null) {
             throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
                     + " or builder that this state shares. Build each next state from copies (List.copyOf, a new record)."
                     + " The state now: " + state);
         }
+        return arrival.hash();
+    }
+
+    private List<Step<Object>> stepsFrom(Object state, int stored) {
         List<Step<Object>> steps = spec.nextSteps(state);
-        if (state.hashCode() != before) {
-            List<String> labels = steps.stream().map(Step::label).toList();
-            throw new ModelError("nextSteps changed the state it was given, in one of the steps " + labels
-                    + ". Build each next state from copies (List.copyOf, a new record), never by changing the current one."
-                    + " The state now: " + state);
-        }
-        if (calledTwice < TWICE_SAMPLE) {
+        if (calledTwice < TWICE_SAMPLE && state.hashCode() == stored) {
             calledTwice++;
             checkSameStepsTwice(state, steps);
         }
@@ -307,7 +328,13 @@ public final class ModelCheck {
                         + " Build each next state from copies (List.copyOf, a new record). That state now: " + steps.get(index).to());
             }
         }
-        if (!again.equals(steps)) {
+        if (!sameSteps(steps, again)) {
+            if (sorted(steps).equals(sorted(again))) {
+                throw new ModelError("nextSteps gave steps that print the same but are not equal when called twice on the same"
+                        + " state, so a state holds a class without equals and hashCode (a plain class, or a lambda that captures"
+                        + " a value), or a NaN in such a class. Use a record, or give the class equals and hashCode."
+                        + " The steps: " + sorted(steps));
+            }
             int index = 0;
             while (index < Math.min(steps.size(), again.size()) && steps.get(index).equals(again.get(index))) {
                 index++;
@@ -326,7 +353,7 @@ public final class ModelCheck {
      */
     private List<String> growingFields() {
         Map<String, int[]> largestAtDepth = new java.util.TreeMap<>();
-        int stride = Math.max(1, arrivals.size() / 300_000);
+        int stride = Math.max(1, arrivals.size() / GROWTH_SAMPLE);
         int index = 0;
         for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
             if (index++ % stride != 0) {
@@ -359,6 +386,20 @@ public final class ModelCheck {
             }
         });
         return lines;
+    }
+
+    private static boolean sameSteps(List<Step<Object>> first, List<Step<Object>> second) {
+        if (first.equals(second)) {
+            return true;
+        }
+        Map<Step<Object>, Integer> counts = new HashMap<>();
+        first.forEach(step -> counts.merge(step, 1, Integer::sum));
+        second.forEach(step -> counts.merge(step, -1, Integer::sum));
+        return first.size() == second.size() && counts.values().stream().allMatch(count -> count == 0);
+    }
+
+    private static List<String> sorted(List<Step<Object>> steps) {
+        return steps.stream().map(step -> step.label() + " -> " + step.to()).sorted().toList();
     }
 
     private static int upTo(int[] largest, int depth) {
@@ -433,10 +474,7 @@ public final class ModelCheck {
             return;
         }
         if (value instanceof java.util.Collection<?> || value instanceof Map<?, ?>) {
-            String name = type.getName();
-            boolean fixed = name.startsWith("java.util.ImmutableCollections") || name.startsWith("java.util.Collections$Unmodifiable")
-                    || name.startsWith("java.util.Collections$Empty") || name.startsWith("java.util.Collections$Singleton");
-            if (!fixed) {
+            if (MUTABLE_TYPES.contains(type.getName()) || type.getName().startsWith("java.util.concurrent.")) {
                 warnMutable(where, type.getSimpleName());
             }
             java.util.Collection<?> items = value instanceof Map<?, ?> map ? map.values() : (java.util.Collection<?>) value;
@@ -494,7 +532,7 @@ public final class ModelCheck {
     private void inspectQueued(ArrayDeque<Object> queue) {
         while (!queue.isEmpty()) {
             Object state = queue.poll();
-            inspect(state, stepsFrom(state));
+            inspect(state, stepsFrom(state, storedHash(state)));
         }
     }
 
@@ -647,8 +685,11 @@ public final class ModelCheck {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
             say("The deepest state found is " + deepest + (deepest == 1 ? " step" : " steps") + " from the start."
                     + (deepest > DEEP_SEARCH ? " That deep, a field likely grows without end." : ""));
-            List<String> growing = growingFields();
-            if (growing.isEmpty()) {
+            List<String> growing = growthReported ? null : growingFields();
+            growthReported = true;
+            if (growing == null) {
+                say("The fields still growing are listed in the first pass above.");
+            } else if (growing.isEmpty()) {
                 say("No number or list size in the state still grows at that depth: the model likely has too many combinations.");
             } else {
                 say("Still growing at the deepest steps (the largest value at about a third, two thirds, and all of that depth):");

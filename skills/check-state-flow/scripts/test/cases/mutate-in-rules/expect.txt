@@ -1,2 +1,2 @@
 exit 3
-out: MODEL ERROR: rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given
+out: MODEL ERROR: nextSteps, rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given
