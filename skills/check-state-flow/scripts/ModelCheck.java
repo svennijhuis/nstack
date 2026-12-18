@@ -77,6 +77,7 @@ public final class ModelCheck {
     private static final int EXIT_INCOMPLETE = 2;
     private static final int EXIT_MODEL_ERROR = 3;
     private static final int DEEP_SEARCH = 100;
+    private static final int MUTABLE_SAMPLE = 1000;
     private static final String NO_STUCK_STATE = "NoStuckState";
     private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
@@ -212,6 +213,7 @@ public final class ModelCheck {
     private boolean check(Set<String> alreadyReported) {
         long startedAt = System.nanoTime();
         boolean complete = explore();
+        checkStoredStatesUnchanged();
         if (complete) {
             checkEveryStateCanFinish();
         }
@@ -231,7 +233,13 @@ public final class ModelCheck {
         while (!queue.isEmpty()) {
             Object state = queue.poll();
             List<Step<Object>> steps = stepsFrom(state);
-            if (!inspect(state, steps)) {
+            int stored = state.hashCode();
+            boolean explore = inspect(state, steps);
+            if (state.hashCode() != stored) {
+                throw new ModelError("rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given."
+                        + " A check must only read the state. The state now: " + state);
+            }
+            if (!explore) {
                 continue;
             }
             for (Step<Object> step : steps) {
@@ -246,6 +254,9 @@ public final class ModelCheck {
                 int depth = arrivals.get(state).depth() + 1;
                 deepest = Math.max(deepest, depth);
                 arrivals.put(step.to(), new Arrival<>(state, step.label(), step.to().hashCode(), depth));
+                if (arrivals.size() <= MUTABLE_SAMPLE) {
+                    warnAboutMutableParts(step.to());
+                }
                 queue.add(step.to());
             }
         }
@@ -273,6 +284,73 @@ public final class ModelCheck {
                     + " The state now: " + state);
         }
         return steps;
+    }
+
+    /** At the end of a pass: every stored state must still hash as it did when stored, also one no step reached again. */
+    private void checkStoredStatesUnchanged() {
+        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
+            if (entry.getKey().hashCode() != entry.getValue().hash()) {
+                throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
+                        + " or builder that this state shares, possibly with a state built in the same nextSteps call."
+                        + " Build each next state from copies (List.copyOf, a new record). The state now: " + entry.getKey());
+            }
+        }
+    }
+
+    private static final Set<String> mutableWarnings = new TreeSet<>();
+
+    /**
+     * Warns once per place where a state holds a list, set, map, or array that can be changed in place. The checker cannot
+     * see every such change (two states built from one builder in the same nextSteps call look the same), so it warns.
+     */
+    private void warnAboutMutableParts(Object state) {
+        findMutableParts(state, state.getClass().getSimpleName(), 0);
+    }
+
+    private void findMutableParts(Object value, String where, int nesting) {
+        if (value == null || nesting > 4) {
+            return;
+        }
+        Class<?> type = value.getClass();
+        if (type.isArray()) {
+            warnMutable(where, type.getComponentType().getSimpleName() + "[]");
+            return;
+        }
+        if (value instanceof java.util.Collection<?> || value instanceof Map<?, ?>) {
+            String name = type.getName();
+            boolean fixed = name.startsWith("java.util.ImmutableCollections") || name.startsWith("java.util.Collections$Unmodifiable")
+                    || name.startsWith("java.util.Collections$Empty") || name.startsWith("java.util.Collections$Singleton");
+            if (!fixed) {
+                warnMutable(where, type.getSimpleName());
+            }
+            java.util.Collection<?> items = value instanceof Map<?, ?> map ? map.values() : (java.util.Collection<?>) value;
+            int seen = 0;
+            for (Object item : items) {
+                if (seen++ >= 3) {
+                    break;
+                }
+                findMutableParts(item, where + "[]", nesting + 1);
+            }
+            return;
+        }
+        if (type.isRecord()) {
+            for (java.lang.reflect.RecordComponent part : type.getRecordComponents()) {
+                try {
+                    java.lang.reflect.Method accessor = part.getAccessor();
+                    accessor.setAccessible(true);
+                    findMutableParts(accessor.invoke(value), where + "." + part.getName(), nesting + 1);
+                } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    // A part the checker cannot read is not checked.
+                }
+            }
+        }
+    }
+
+    private void warnMutable(String where, String kind) {
+        if (mutableWarnings.add(where)) {
+            say("WARNING " + where + " is a mutable " + kind + ", which can be changed in place. A step that changes it, or reuses it"
+                    + " for two next states, can make a rule HOLD that breaks. Use List.copyOf, Set.copyOf, Map.copyOf, or a record.");
+        }
     }
 
     private boolean inspect(Object state, List<Step<Object>> steps) {
@@ -451,7 +529,7 @@ public final class ModelCheck {
         }
         if (!complete) {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
-            say("The deepest state found is " + deepest + " steps from the start. "
+            say("The deepest state found is " + deepest + (deepest == 1 ? " step" : " steps") + " from the start. "
                     + (deepest > DEEP_SEARCH
                             ? "That deep, a field likely grows without end (a counter, a list, ids never reused): cap it or bound it before you lower a size."
                             : "That shallow, the model has too many combinations: lower a size, or store clients that act alike in a sorted list."));
