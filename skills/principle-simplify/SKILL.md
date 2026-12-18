@@ -9,14 +9,14 @@ Check the code you add or change. When the person asks you to check or simplify 
 
 ## Rules
 
-1. **Justify every added line.** Every line you add or change traces to the requested behavior. Ask whether the code is needed at all. Delete every line that is not.
-2. **No speculative code.** Add no feature, option, configuration, extension point, or parameter the request does not need. Add no guard, validator, or parser for a state that cannot happen or that the request does not demand. Design for the use the code has, not for edge cases you imagine.
+1. **Justify every added line.** Every line you add or change traces to the requested behavior. Ask whether the code is needed at all. Delete every line that is not. Code or a check another `principle-*` skill requires counts as needed.
+2. **No speculative code.** Add no feature, option, configuration, extension point, or parameter the request does not need. Add no guard, validator, or parser for a state that cannot happen. Design for the use the code has, not for edge cases you imagine.
 3. **No single-use abstraction.** Add no layer, interface, wrapper, adapter, or helper that only forwards, has one caller, or has one implementation and no second reason to exist: inline it. Every layer is one more step a reader must trace. Keep a helper or abstraction another `principle-*` skill requires.
 4. **Reuse before writing.** Before you write new code, use what the project, the standard library, or the platform already has that does the job.
-5. **Subtract first.** Remove dead, redundant, or replaced code in the same change, before you add new code, then build on the simpler base. When a reference holds nothing new, delete it; leave no stub. Get to the minimum before you polish.
+5. **Subtract first.** Remove code this change makes dead, redundant, or replaced, before you add new code, then build on the simpler base. When a reference holds nothing new, delete it; leave no stub. Get to the minimum before you polish.
 6. **Shrink when it is too big.** When a shorter version gives the same behavior and reads as clearly, rewrite to the shorter version. Fewer lines beat elaborate boilerplate. Cut needless nesting and needless intermediate steps. Choose clarity over brevity: never pack code into dense one-liners, nested conditional expressions, or clever constructs only to save lines, and never merge unrelated concerns into one unit.
 7. **Keep the diff surgical.** Change no code the task does not need. List simplifications outside the task in your summary; do not mix them into the change.
-8. **Shrink state scope.** Return a value rather than change one; prefer a local over a field, a field over module state, module state over a global. Derive a value instead of keeping a copy in sync.
+8. **Shrink state scope.** Prefer a local over a field, a field over module state, module state over a global. Derive a value instead of keeping a copy in sync. A command that changes state stays a command: `principle-functions` rule 7 decides do or answer, and rule 9 keeps every side effect.
 9. **Keep the behavior.** A simplification changes how the code works, never what it does: every output, side effect, and error stays the same.
 
 ## Workflow
