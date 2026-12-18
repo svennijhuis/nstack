@@ -131,7 +131,7 @@ When the regenerate command is not `none`, follow the stored copy once: copy `do
 
 ## Hand off
 
-With No JDK, one line per test: the rule, and pass or fail. Otherwise show the chart from `report.md` as a `mermaid` code block, if there is one, and, when `chart.svg` was drawn, give that file. It colors bug path arrows only on a flat chart, not with `chartRegions`. Then one line per path: the rule, the rule as the reader would say it, the path number as `report.md` numbers it, the steps in the reader's words, and `bug`, `bug (minor)`, `model fixed`, `test planned`, or `fixed`. Name each `assumed` rule for the person to confirm. Say which steps the chart does not draw. Say what the model leaves out, and the sizes it was checked at. Give the regenerate command. If a PR is open, offer `report.md` and `notes.md` as its body section.
+With No JDK, one line per test: the rule, and pass or fail. Otherwise show the chart from `report.md` as a `mermaid` code block, if there is one, and give `chart.svg`. Before you hand off, check that `chart/chart.svg` exists for every run that wrote a chart; when it does not, quote the `run:` line that said why. Never hand off a chart without one or the other. It colors bug path arrows only on a flat chart, not with `chartRegions`. Then one line per path: the rule, the rule as the reader would say it, the path number as `report.md` numbers it, the steps in the reader's words, and `bug`, `bug (minor)`, `model fixed`, `test planned`, or `fixed`. Name each `assumed` rule for the person to confirm. Say which steps the chart does not draw. Say what the model leaves out, and the sizes it was checked at. Give the regenerate command. If a PR is open, offer `report.md` and `notes.md` as its body section.
 
 ## Changing the checker
 

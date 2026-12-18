@@ -16,6 +16,15 @@ if [ ! -f Model.java ]; then
     exit 64
 fi
 
+# A path Windows programs (java, node) can open, on Git Bash, MSYS, or Cygwin; unchanged elsewhere.
+native() {
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -w "$1"
+    else
+        echo "$1"
+    fi
+}
+
 java_major() {
     "$1" -version 2>&1 | grep -v '^Picked up' | head -n 1 | sed -E 's/^javac ([0-9]+).*/\1/'
 }
@@ -46,7 +55,7 @@ while [ $# -gt 0 ]; do
 done
 
 rm -rf classes
-javac -d classes "$here/ModelCheck.java" Model.java || exit 66
+javac -d classes "$(native "$here/ModelCheck.java")" Model.java || exit 66
 
 java ${jvm[@]+"${jvm[@]}"} -cp classes ModelCheck ${checker[@]+"${checker[@]}"}
 status=$?
@@ -55,7 +64,7 @@ if [ -n "$out" ] && [ -f "$out/chart.mmd" ]; then
     rm -f "$out/chart.svg"
     if ! command -v node >/dev/null; then
         echo "run: no node, so no chart.svg; the Mermaid chart is in $out/chart.mmd" >&2
-    elif ! pele="$(bash "$here/get-pele.sh")" || ! node "$here/render-svg.mjs" "$out/chart.mmd" "$pele"; then
+    elif ! pele="$(bash "$here/get-pele.sh")" || ! node "$(native "$here/render-svg.mjs")" "$(native "$out/chart.mmd")" "$pele"; then
         echo "run: drawing chart.svg failed; the Mermaid chart is in $out/chart.mmd" >&2
     fi
 fi

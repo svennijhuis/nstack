@@ -10,8 +10,18 @@ sum=d9dd5bc81e8d4d5747a2af07d54e2b8b9e897bff49cc4af7612d219c3d70ba33
 cache="${CHECK_STATE_FLOW_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/check-state-flow}"
 home="$cache/pele-$version"
 
+# Prints a folder node can open: on Windows (Git Bash, MSYS, Cygwin), a Windows path, since
+# Windows node reads /c/Users/... as C:\c\Users\...
+print_home() {
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -w "$home/package"
+    else
+        echo "$home/package"
+    fi
+}
+
 if [ -f "$home/package/dist/pele.js" ]; then
-    echo "$home/package"
+    print_home
     exit 0
 fi
 
@@ -39,4 +49,4 @@ mkdir -p "$work/unpacked"
 tar -xzf "$work/$file" -C "$work/unpacked"
 rm -rf "$home"
 mv "$work/unpacked" "$home"
-echo "$home/package"
+print_home
