@@ -11,9 +11,10 @@ Every auditor starts on every change. It first reads the changed files in the br
 | A Code | principles, duplication, comments | no production code, test code, or dependency file changed |
 | B Tests | test design | no production code or test code changed |
 | C Fit | patterns, ADR | every changed file is docs or generated |
-| D State | state flow | no migration, database schema, or model of stored state changed, and no changed production code writes stored state |
+| D State | state flow | no migration, database schema, or model of stored state changed, and no changed production code writes, reads, guards, validates, branches on, or triggers stored state, including a caller or helper on a path to a stored-state write or a status check |
 | E Security | security | every changed file is docs |
 | F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one that the Not for section of the `architecture` skill lists |
+| G Bugs | bugs | no production code changed |
 
 ## A Code
 
@@ -38,7 +39,7 @@ Follow `test-design` in review mode (its `references/review.md`) on the behavior
 
 ## D State
 
-Follow `check-state-flow` for each resource whose stored state the change writes, and for each resource that a changed migration, database schema, or model of stored state names, with these limits:
+In doubt whether a small change can affect a stored-state flow, run `check-state-flow`. Follow it for each resource whose stored state the change writes, reads, guards, validates, branches on, or triggers, including a caller or helper on a path to a stored-state write or a status check, and for each resource that a changed migration, database schema, or model of stored state names, with these limits:
 
 - Work only in the auditor's scratch folder. Write no tests, and nothing under `docs/check-state-flow/`.
 - Start no subagent. Where Full step 2 or Regenerate step 2 would start subagents, do those searches yourself, in this auditor.
@@ -57,8 +58,23 @@ Follow `check-state-flow` for each resource whose stored state the change writes
 
 ## E Security
 
-Follow `security-diff-review` on the change, with the base from the brief. Its report already has the Finding fields and importance: return its findings as they are, each with an id. Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill is not installed: the auditor goes under Not checked, with the reason `security-diff-review is not installed`.
+Follow `security-diff-review` on the change, with the base from the brief. Its report already has Where, What and why, Scenario, Visual, and Importance: return those as they are, each with an id. Set Kind from the Kind table in [Finding](../SKILL.md#finding). Leave out the path of the folder it writes to: the files there describe defects that are not fixed yet, and the report must not point to them. The lines it lists as not tested go under Not checked. The skill is not installed: the auditor goes under Not checked, with the reason `security-diff-review is not installed`.
 
 ## F Architecture
 
 Follow `architecture` in review mode. Its Not checked line goes under Not checked.
+
+## G Bugs
+
+Follow `review-agent` on the change, with the base from the brief. Report only. Start no subagent. Report a regression the change introduces: a logic or edge-case bug, a broken caller or contract, an async or resource bug, or a performance regression. A pure security defect stays with auditor E. Style and maintainability stay with auditors A and C.
+
+Return the finding list. Each finding uses [Finding](../SKILL.md#finding): Where, What and why, Scenario, and Visual when the problem is a flow or a call chain. Kind is `bug`. Check is `review-agent`. Id follows Finding, such as `G-1`. Set Importance from this table. The first row that matches wins:
+
+| Review result | Importance |
+| --- | --- |
+| unconfirmed | `question` |
+| `P0`, `P1` | `high` |
+| `P2` | `medium` |
+| `P3` | `low` |
+
+No bug: return the line `no findings`. The skill is not installed: the auditor goes under Not checked, with the reason `review-agent is not installed`.

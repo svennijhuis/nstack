@@ -1,6 +1,6 @@
 ---
 name: code-audit
-description: Use only when the user types /code-audit, or asks to audit a change, diff, branch, commit range, or pull request with code-audit. Not while you write code, and not for any other review request unless the user names this skill. Report only. Runs the nstack checks on one change with six auditors in parallel (principles, duplication, comments, test design, patterns, ADRs, state flow, security, architecture), merges duplicate findings, and changes no file.
+description: Use only when the user types /code-audit, or asks to audit a change, diff, branch, commit range, or pull request with code-audit. Not while you write code, and not for any other review request unless the user names this skill. Report only. Runs the nstack checks on one change with seven auditors in parallel (principles, duplication, comments, test design, patterns, ADRs, state flow, security, architecture, bugs), merges duplicate findings, and changes no file.
 ---
 
 You are the orchestrator. You scope the change once, start one auditor per group of checks, and merge what they return into one report. You check nothing outside an auditor. With the third runner of step 3 you run each auditor yourself, as that auditor, from its packet only.
@@ -36,7 +36,7 @@ Each word below has this one meaning only.
 
 1. **Scope.** The change is what the person names: a pull request (read it with `gh`), a branch, a commit range, or a path. Named nothing: the current branch against its merge base with the default branch, plus uncommitted work. No changed file: say so and stop.
 2. **Write the brief**, as [Words](#words) defines it.
-3. **Start all six auditors** of [auditors.md](references/auditors.md), all at once, with the first runner this harness has:
+3. **Start all seven auditors** of [auditors.md](references/auditors.md), all at once, with the first runner this harness has:
    1. a tool that starts a new session and gives its result back to you;
    2. a tool that starts a subagent;
    3. none: run the auditors yourself, one after another, each from its packet only.
@@ -64,6 +64,19 @@ An auditor returns a list. Each finding has:
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |
 
+- **Kind**, highest risk first. One kind per finding, from this table:
+
+  | Kind | When |
+  | --- | --- |
+  | `bug` | Wrong behavior, data loss, or a broken contract (auditor G) |
+  | `security` | A security defect (auditor E) |
+  | `state` | A stored-state transition or invariant issue (auditor D) |
+  | `test` | Missing, redundant, or flawed test coverage (auditor B) |
+  | `duplication` | A copied rule, constant, format, mapping, or logic (auditor A, Duplication) |
+  | `architecture` | A module boundary, dependency, or structural issue (auditor F) |
+  | `style` | Naming, function shape, comments, or a repo pattern mismatch (auditor A, Principles and Comments; auditor C, Patterns) |
+  | `docs` | A missing, outdated, or inconsistent ADR or doc (auditor C, ADR) |
+
 - **Id:** the auditor letter, a dash, and a number, counted from 1 with no number used twice, such as `A-3`. A part of a split auditor puts `p` and its part number between the dash and the number: `A-p2-3` is auditor A, part 2, finding 3.
 - **Check:** the check that found it, such as `principle-naming` rule 5.
 
@@ -79,7 +92,7 @@ Two findings are one when all three hold:
 
 The same place with a different problem stays two findings.
 
-A merged finding keeps every scenario that differs, and lists every id and check it holds. Its importance is the highest of its proven findings, in the order of the Importance table. It is `question` only when every finding it holds is `question`. A `question` merged into a proven finding keeps its doubt as a line in the row.
+A merged finding keeps every scenario that differs, and lists every id and check it holds. Its importance is the highest of its proven findings, in the order of the Importance table. Its kind lists each distinct kind once, in the order of the Kind table, such as `bug, test`. The same kind on every finding it holds stays that one kind. It is `question` only when every finding it holds is `question`. A `question` merged into a proven finding keeps its doubt as a line in the row.
 
 A merged finding that holds an auditor D finding keeps the State flow field of every auditor D finding it holds.
 
@@ -89,8 +102,8 @@ One line on the change. Then one line per auditor that had nothing to check, wit
 
 1. **Findings.** First a table, `high` first, then `medium`, `low`, `question`:
 
-   | # | Importance | Where | What | Found by |
-   | --- | --- | --- | --- | --- |
+   | # | Importance | Kind | Where | What | Found by |
+   | --- | --- | --- | --- | --- | --- |
 
    `#` is the row number, counted from 1. It is not a finding id.
 
