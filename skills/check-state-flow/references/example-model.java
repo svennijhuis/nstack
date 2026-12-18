@@ -49,6 +49,11 @@ public final class Model implements ModelCheck.Spec<Model.State> {
     }
 
     @Override
+    public Map<String, Predicate<State>> mustReach() {
+        return Map.of("HappyPath", state -> isFinished(state) && state.version() == 2);
+    }
+
+    @Override
     public boolean isFinished(State state) {
         return state.alice().phase() == Phase.SAVED && state.bob().phase() == Phase.SAVED;
     }
