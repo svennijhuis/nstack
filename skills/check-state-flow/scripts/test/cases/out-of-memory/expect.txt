@@ -1,0 +1,3 @@
+args: -Xmx48m
+exit 4
+out: CRASH: Java ran out of memory

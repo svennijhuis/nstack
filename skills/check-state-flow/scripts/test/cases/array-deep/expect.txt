@@ -1,0 +1,2 @@
+exit 3
+out: MODEL ERROR: S.rows[].extra is an array (int[])

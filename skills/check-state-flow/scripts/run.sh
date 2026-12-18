@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compiles Model.java in the current folder with the checker, runs it, and draws the SVG chart:
 # one command for step 3 of Full, every rerun, and the regenerate command in notes.md.
-# Exit codes: the checker's 0 to 3; 64 for a usage error (no Model.java, a bad option), 65 when no JDK
+# Exit codes: the checker's 0 to 4; 64 for a usage error (no Model.java, a bad option), 65 when no JDK
 # can be found or downloaded, 66 when Model.java does not compile.
 # Usage, from the scratch folder that holds Model.java:
 #   bash /path/to/check-state-flow/scripts/run.sh [-Dname=value ...] [-Xmx...] [--out chart] [checker options]
@@ -68,7 +68,7 @@ jdk_bin="$(dirname "$(command -v javac)")"
 rm -rf classes
 "$jdk_bin/javac" -d classes "$(native "$here/ModelCheck.java")" Model.java || exit 66
 
-# A run that stops early (exit 3, a crash) must not leave an older chart behind as if it were this run's.
+# A run that stops early (exit 3 or 4) must not leave an older chart behind as if it were this run's.
 if [ -n "$out" ]; then
     rm -f "$out/chart.mmd" "$out/chart.svg" "$out/report.md"
 fi

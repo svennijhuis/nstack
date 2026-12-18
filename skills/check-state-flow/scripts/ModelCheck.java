@@ -76,13 +76,17 @@ public final class ModelCheck {
     private static final int EXIT_RULE_BROKEN = 1;
     private static final int EXIT_INCOMPLETE = 2;
     private static final int EXIT_MODEL_ERROR = 3;
+    private static final int EXIT_CRASH = 4;
     private static final int MUTABLE_SAMPLE = 1000;
+    /** After the first MUTABLE_SAMPLE states, one new state in this many is still searched for arrays and mutable parts. */
+    private static final int MUTABLE_STRIDE = 64;
     private static final int TWICE_SAMPLE = 10_000;
     private static final int GROWTH_SAMPLE = 100_000;
     private static final Set<String> MUTABLE_TYPES = Set.of("java.util.ArrayList", "java.util.LinkedList", "java.util.Vector",
             "java.util.Stack", "java.util.ArrayDeque", "java.util.PriorityQueue", "java.util.HashMap", "java.util.LinkedHashMap",
             "java.util.TreeMap", "java.util.IdentityHashMap", "java.util.WeakHashMap", "java.util.EnumMap", "java.util.HashSet",
-            "java.util.LinkedHashSet", "java.util.TreeSet", "java.util.RegularEnumSet", "java.util.JumboEnumSet");
+            "java.util.LinkedHashSet", "java.util.TreeSet", "java.util.RegularEnumSet", "java.util.JumboEnumSet",
+            "java.util.Arrays$ArrayList", "java.util.BitSet");
     private static final String NO_STUCK_STATE = "NoStuckState";
     private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
@@ -100,13 +104,39 @@ public final class ModelCheck {
             System.exit(EXIT_USAGE);
             return;
         }
-        Spec<Object> spec = loadModel();
         try {
-            System.exit(runWithReruns(spec, options));
+            System.exit(runWithReruns(loadModel(), options));
         } catch (ModelError error) {
             System.out.println("MODEL ERROR: " + error.getMessage());
             System.exit(EXIT_MODEL_ERROR);
+        } catch (OutOfMemoryError error) {
+            System.out.println("CRASH: Java ran out of memory, so no rule result counts. Give java more memory"
+                    + " (-Xmx8g on run.sh; the checker keeps every state in memory), or make the model smaller.");
+            System.exit(EXIT_CRASH);
+        } catch (StackOverflowError error) {
+            System.out.println("CRASH: stack overflow, so no rule result counts. A state that holds itself, or an equals,"
+                    + " hashCode, or toString that calls itself, recurses without end.");
+            printModelFrames(error);
+            System.exit(EXIT_CRASH);
+        } catch (Throwable error) {
+            Throwable cause = (error instanceof ReflectiveOperationException || error instanceof ExceptionInInitializerError)
+                    && error.getCause() != null ? error.getCause() : error;
+            System.out.println("CRASH: the model threw " + cause + ", so no rule result counts. This is not a broken rule:"
+                    + " fix the model where the lines below point, and run again.");
+            printModelFrames(cause);
+            System.exit(EXIT_CRASH);
         }
+    }
+
+    /** Prints the stack frames of an exception that are in the model, not in the checker or the JDK, or the first few. */
+    private static void printModelFrames(Throwable error) {
+        List<StackTraceElement> frames = java.util.Arrays.stream(error.getStackTrace())
+                .filter(frame -> frame.getClassName().startsWith("Model") && !frame.getClassName().startsWith("ModelCheck"))
+                .limit(8).toList();
+        if (frames.isEmpty()) {
+            frames = java.util.Arrays.stream(error.getStackTrace()).limit(8).toList();
+        }
+        frames.forEach(frame -> System.out.println("    at " + frame));
     }
 
     private static Options parseOptions(String[] arguments) {
@@ -279,7 +309,7 @@ public final class ModelCheck {
                 int depth = arrivals.get(state).depth() + 1;
                 deepest = Math.max(deepest, depth);
                 arrivals.put(step.to(), new Arrival<>(state, step.label(), step.to().hashCode(), depth));
-                if (arrivals.size() <= MUTABLE_SAMPLE) {
+                if (arrivals.size() <= MUTABLE_SAMPLE || arrivals.size() % MUTABLE_STRIDE == 0) {
                     warnAboutMutableParts(step.to());
                 }
                 queue.add(step.to());
@@ -479,11 +509,24 @@ public final class ModelCheck {
                     + " arrays by identity, so equal states never match, and an array changed in place goes unseen."
                     + " Use a List (List.copyOf) instead; do not clone the array.");
         }
+        if (value instanceof java.util.BitSet) {
+            warnMutable(where, "BitSet");
+            return;
+        }
         if (value instanceof java.util.Collection<?> || value instanceof Map<?, ?>) {
-            if (MUTABLE_TYPES.contains(type.getName()) || type.getName().startsWith("java.util.concurrent.")) {
-                warnMutable(where, type.getSimpleName());
+            String name = type.getName();
+            int dollar = name.indexOf('$');
+            if (MUTABLE_TYPES.contains(name) || name.startsWith("java.util.concurrent.")) {
+                warnMutable(where, name.substring(name.lastIndexOf('.') + 1));
+            } else if (name.startsWith("java.util.Collections$Unmodifiable") || name.startsWith("java.util.Collections$Synchronized")
+                    || name.startsWith("java.util.Collections$Checked")
+                    || (dollar > 0 && MUTABLE_TYPES.contains(name.substring(0, dollar)))) {
+                if (mutableWarnings.add(where)) {
+                    say("WARNING " + where + " is a view (" + name.substring(name.lastIndexOf('.') + 1) + ") over another collection,"
+                            + " which can still change in place, and the view with it. Use List.copyOf, Set.copyOf, or Map.copyOf, which copy.");
+                }
             }
-            java.util.Collection<?> items = value instanceof Map<?, ?> map ? map.values() : (java.util.Collection<?>) value;
+            java.util.Collection<?> items = value instanceof Map<?, ?> map ? joined(map) : (java.util.Collection<?>) value;
             int seen = 0;
             for (Object item : items) {
                 if (seen++ >= 3) {
@@ -506,6 +549,16 @@ public final class ModelCheck {
                 }
             }
         }
+    }
+
+    /** A map's keys and then its values, so an array or mutable part in either is found. */
+    private static java.util.Collection<Object> joined(Map<?, ?> map) {
+        List<Object> both = new ArrayList<>(map.size() * 2);
+        map.forEach((key, value) -> {
+            both.add(key);
+            both.add(value);
+        });
+        return both;
     }
 
     private void warnMutable(String where, String kind) {
@@ -698,8 +751,11 @@ public final class ModelCheck {
             } else {
                 say("Still growing at the deepest steps (the largest value at about a third, two thirds, and all of that depth):");
                 growing.forEach(line -> say("  " + line));
-                say("A field that grows without end keeps the run from ever finishing. Check each one: if nothing in the code limits it,"
-                        + " cap it, keep it modulo, or bound it with withinBounds. If its value rises again with a bigger --max-states, it has no end.");
+                say("Still growing does not prove it has no end: a value with a limit the run has not reached yet rises too."
+                        + " Check each one in the code: if nothing limits it, it grows without end and the run can never finish:"
+                        + " cap it, keep it modulo, or bound it with withinBounds. If the code limits it, the model has too many"
+                        + " combinations before that limit: lower a size. If its value rises again with a bigger --max-states"
+                        + " and the code has no limit, it has no end.");
             }
         }
         for (String goal : new java.util.TreeSet<>(spec.mustReach().keySet())) {

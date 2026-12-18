@@ -5,7 +5,7 @@
 # Quote an argument that holds a dot, such as '-Dlimit.max=3', so PowerShell passes it whole.
 # Arguments starting with -D or -X go to java (sizes, -Dbreak, memory); the rest go to the checker.
 # Uses javac and java from PATH when they are 17 or newer, else the JDK get-jdk.sh caches (only a first
-# download needs bash, such as Git Bash). Exit codes: the checker's 0 to 3; 64 for a usage error,
+# download needs bash, such as Git Bash). Exit codes: the checker's 0 to 4; 64 for a usage error,
 # 65 when no JDK can be found or downloaded, 66 when Model.java does not compile. A chart that cannot be
 # drawn as SVG is said on stderr and does not change the exit code.
 # Continue, not Stop: Windows PowerShell 5.1 turns any stderr line of a native command (javac, java) into a
@@ -17,6 +17,37 @@ $cache = if ($env:CHECK_STATE_FLOW_CACHE) { $env:CHECK_STATE_FLOW_CACHE } else {
 $env:CHECK_STATE_FLOW_CACHE = $cache
 
 function Say([string] $line) { [Console]::Error.WriteLine("run: $line") }
+
+# The pinned versions live in get-jdk.sh and get-pele.sh only, so the cache folders found here follow them.
+function Get-PinnedVersion([string] $script) {
+    $line = Get-Content (Join-Path $here $script) | Where-Object { $_ -match '^version=(\S+)$' } | Select-Object -First 1
+    if ($line -match '^version=(\S+)$') { return $Matches[1] }
+    Say "no version= line in $script"
+    exit 65
+}
+$jdkFolder = "temurin-$(Get-PinnedVersion 'get-jdk.sh')"
+$peleFolder = "pele-$(Get-PinnedVersion 'get-pele.sh')"
+
+# The bash that runs get-jdk.sh and get-pele.sh. On Windows, never WSL's bash.exe (System32, WindowsApps): it runs
+# Linux, downloads a Linux JDK into the WSL home, and ignores this script's cache folder. Git Bash is used instead.
+function Find-Bash {
+    $isWindowsHost = [System.Environment]::OSVersion.Platform -eq 'Win32NT'
+    foreach ($command in @(Get-Command bash -All -CommandType Application -ErrorAction SilentlyContinue)) {
+        if (-not $isWindowsHost) { return $command.Source }
+        if ($command.Source -notmatch '\\(System32|WindowsApps)\\') { return $command.Source }
+    }
+    if ($isWindowsHost) {
+        $git = (Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+        if ($git) {
+            $root = Split-Path (Split-Path $git)
+            foreach ($candidate in (Join-Path $root 'bin\bash.exe'), (Join-Path $root 'usr\bin\bash.exe')) {
+                if (Test-Path $candidate) { return $candidate }
+            }
+        }
+    }
+    return $null
+}
+$bash = Find-Bash
 
 if (-not (Test-Path 'Model.java')) {
     Say "no Model.java in $(Get-Location); run this from the scratch folder"
@@ -32,7 +63,7 @@ function Get-JavacMajor([string] $javac) {
 }
 
 function Find-CachedJdk {
-    $found = Get-ChildItem -Path (Join-Path $cache 'temurin-21.0.11_10') -Recurse -File -ErrorAction SilentlyContinue |
+    $found = Get-ChildItem -Path (Join-Path $cache $jdkFolder) -Recurse -File -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -in 'javac', 'javac.exe' -and $_.Directory.Name -eq 'bin' } | Select-Object -First 1
     if ($found) { return $found.Directory.FullName }
     return $null
@@ -42,13 +73,13 @@ $javac = (Get-Command javac -ErrorAction SilentlyContinue).Source
 if (-not $javac -or (Get-JavacMajor $javac) -lt 17) {
     $bin = Find-CachedJdk
     if (-not $bin) {
-        if (Get-Command bash -ErrorAction SilentlyContinue) {
-            & bash (Join-Path $here 'get-jdk.sh') | Out-Null
+        if ($bash) {
+            & $bash (Join-Path $here 'get-jdk.sh') | Out-Null
             $bin = Find-CachedJdk
         }
     }
     if (-not $bin) {
-        Say 'no JDK 17 or newer; get-jdk.sh needs bash (such as Git Bash) for the first download'
+        Say 'no JDK 17 or newer; get-jdk.sh needs bash (Git Bash; WSL bash is not used) for the first download, or it failed'
         exit 65
     }
     Say "using the JDK in $bin"
@@ -83,7 +114,7 @@ Remove-Item -Recurse -Force classes -ErrorAction SilentlyContinue
 & $javac -d classes (Join-Path $here 'ModelCheck.java') Model.java
 if ($LASTEXITCODE -ne 0) { exit 66 }
 
-# A run that stops early (exit 3, a crash) must not leave an older chart behind as if it were this run's.
+# A run that stops early (exit 3 or 4) must not leave an older chart behind as if it were this run's.
 if ($out) {
     foreach ($name in 'chart.mmd', 'chart.svg', 'report.md') {
         Remove-Item -Force (Join-Path $out $name) -ErrorAction SilentlyContinue
@@ -94,15 +125,15 @@ if ($out) {
 $status = $LASTEXITCODE
 
 if ($out -and (Test-Path (Join-Path $out 'chart.mmd'))) {
-    $pele = Join-Path $cache 'pele-1.9.0/package'
+    $pele = Join-Path (Join-Path $cache $peleFolder) 'package'
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
         Say "no node, so no chart.svg; the Mermaid chart is in $out/chart.mmd"
     } else {
-        if (-not (Test-Path (Join-Path $pele 'dist/pele.js')) -and (Get-Command bash -ErrorAction SilentlyContinue)) {
-            & bash (Join-Path $here 'get-pele.sh') | Out-Null
+        if (-not (Test-Path (Join-Path $pele 'dist/pele.js')) -and $bash) {
+            & $bash (Join-Path $here 'get-pele.sh') | Out-Null
         }
         if (-not (Test-Path (Join-Path $pele 'dist/pele.js'))) {
-            Say "no Mermaid renderer: get-pele.sh needs bash (such as Git Bash) for the first download; the Mermaid chart is in $out/chart.mmd"
+            Say "no Mermaid renderer: get-pele.sh needs bash (Git Bash; WSL bash is not used) for the first download; the Mermaid chart is in $out/chart.mmd"
         } else {
             & node (Join-Path $here 'render-svg.mjs') (Join-Path $out 'chart.mmd') $pele
             if ($LASTEXITCODE -ne 0) {

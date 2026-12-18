@@ -1,0 +1,4 @@
+exit 4
+out: CRASH: the model threw java.lang.NullPointerException
+out: at Model.
+out-not: BROKEN
