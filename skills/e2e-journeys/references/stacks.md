@@ -30,7 +30,7 @@ Seed with fixed values: fixed ids, fixed emails, a fixed password hashed by the 
 
 ### Config
 
-`playwright.config.ts` sets `testDir`, `fullyParallel`, and a `baseURL` that the fixture or `webServer` owns. Trace on first retry is fine. Do not set a global `timeout` as a substitute for waiting on a locator.
+`playwright.config.ts` sets `testDir`, `fullyParallel`, and a `baseURL` that the fixture or `webServer` owns. With `BASE_URL` set, the config checks it against the recorded test URL, starts no containers, and sets `grep: /@smoke/`. Trace on first retry is fine. Do not set a global `timeout` as a substitute for waiting on a locator.
 
 The one command is `npx playwright test`. If the repo wraps that in a package script, record the script. The script is still one command.
 
@@ -80,6 +80,6 @@ If the repo has no Aspire AppHost, start the database and the service fakes with
 
 One test per journey, named by its id (`J1_ShopperChecksOut`). Use `GetByRole`, `GetByLabel` or `GetByTestId`, and `Expect` from `Microsoft.Playwright.Assertions` on a visible result. The smell checker fails `[Fact(Skip = "...")]`, so do not commit one.
 
-The one command is `dotnet test` on the end-to-end project, for example `dotnet test tests/App.E2E`. That command starts the AppHost through the fixture. Do not ask the person to run `aspire run` first.
+The one command is `dotnet test` on the end-to-end project, for example `dotnet test tests/App.E2E`. That command starts the AppHost through the fixture. Do not ask the person to run `aspire run` first. With `BASE_URL` set, the fixture checks it against the recorded test URL, starts no AppHost, and the run is `dotnet test tests/App.E2E --filter Category=smoke`, with `[Trait("Category", "smoke")]` on each smoke journey.
 
 Explore against the frontend URL the AppHost assigned.

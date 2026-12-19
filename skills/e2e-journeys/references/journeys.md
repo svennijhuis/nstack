@@ -16,14 +16,17 @@ Write `docs/e2e-journeys.md` in the repo under test. If the file already exists,
 # E2E journeys
 
 Reviewed: no
+Test URL: none
 
-| Id | Journey | Why it is critical | Start | Steps | Observable result |
-| --- | --- | --- | --- | --- | --- |
-| J-1 | Shopper checks out | Payment; wake-up | seeded shopper, one item in cart | sign in, pay | confirmation shows the order id and the total; the order appears in history |
-| J-2 | Payment is declined | Money path fails closed | seeded shopper, one item in cart | sign in, pay with a declined card | the page names the decline; history has no new order |
+| Id | Journey | Why it is critical | Start | Steps | Observable result | Smoke |
+| --- | --- | --- | --- | --- | --- | --- |
+| J-1 | Shopper checks out | Payment; wake-up | seeded shopper, one item in cart | sign in, pay | confirmation shows the order id and the total; the order appears in history | yes |
+| J-2 | Payment is declined | Money path fails closed | seeded shopper, one item in cart | sign in, pay with a declined card | the page names the decline; history has no new order | no |
 ```
 
 `Reviewed` stays `no` until the person approves the list. Then set it to `yes`. A later change to a row sets it back to `no` until the person approves again.
+
+`Test URL` is the one deployed test environment the `@smoke` journeys may run against; `none` keeps the suite local. The person sets it, and a change to it sets `Reviewed` back to `no`. Smoke is `yes` only for a journey that is safe to repeat there; its test carries the `@smoke` tag.
 
 Ids are `J-1`, `J-2`, and so on. The test name starts with that id.
 

@@ -15,6 +15,7 @@ The flow has seven gates. A gate that fails stops the flow. Journey shape: [jour
 | `docs/e2e-journeys.md` exists and the person asks to add a journey | Add it to the list at gate 1, then gate 2. Run gates 3 to 5 unless the suite already passes them, then gate 6. |
 | Unit, integration, or TMAP situations | Not this skill: `test-design` |
 | A click-through of one screen during test design | Not this skill: `test-design` |
+| A release reached the test environment | Run the `@smoke` journeys with `BASE_URL` set to the recorded test URL |
 
 ## Rules that outrank the rest
 
@@ -25,6 +26,8 @@ The flow has seven gates. A gate that fails stops the flow. Journey shape: [jour
 **`playwright-cli` explores. It never runs the suite.** Deterministic execution is `npx playwright test` or `dotnet test`. If the `playwright-cli` skill is missing, run `setup-nstack-skills` to copy the skill folder. If the `playwright-cli` command is missing, use `npx playwright cli` when Playwright 1.59 or newer is present (`npx --no-install playwright --version`). Otherwise install it: `npm install -g @playwright/cli`. Stop only when neither `playwright-cli` nor `npx playwright cli` runs.
 
 **Testcontainers, never a real database or a real dependency.** The database and every service the app needs run in Testcontainers (or the stack's container equivalent, such as an Aspire AppHost), seeded with fixed data. Never a shared development, staging, or production database. Never a live external service: a third-party service the app calls (payments, email) is a container fake or a stub the test owns, never the live one and never its hosted test mode.
+
+**Local first, the test environment second.** By default the suite runs locally and in CI against Testcontainers: every journey, the gate before a merge. After a release to the test environment, the same suite may run there with `BASE_URL` set: no containers, only the journeys tagged `@smoke`, each safe to repeat, with a dedicated test user and data it creates with an `e2e-` prefix. The suite runs only against the test URL recorded in `docs/e2e-journeys.md`. Any other URL, production above all, stops the run before the first test. An agent may explore the test environment with `playwright-cli` and report what it finds. It never changes the suite: a finding becomes a journey only after gate 2.
 
 **Locators are accessible.** `getByRole`, `getByLabel`, `getByTestId` (and the .NET `GetByRole`, `GetByLabel`, `GetByTestId`). Wait for a visible result. Never a hardcoded wait.
 
