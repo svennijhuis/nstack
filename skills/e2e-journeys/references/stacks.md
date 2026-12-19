@@ -26,17 +26,7 @@ Start Postgres with Testcontainers. Point `DATABASE_URL` at that container. Appl
 
 A worker-scoped fixture is the usual shape: each Playwright worker starts its own container, its own Next.js server on a free port, and its own seed. Playwright's `webServer` is run-level, so it cannot give each worker its own database. Use `webServer` only when the suite runs with one worker against one container.
 
-Seed with fixed values:
-
-```ts
-await db.user.create({
-  data: {
-    id: "user-shopper-1",
-    email: "shopper@example.test",
-    passwordHash: await hash("correct-horse"),
-  },
-});
-```
+Seed with fixed values: fixed ids, fixed emails, a fixed password hashed by the app's own hash function, and one user per journey. Never the clock or random values.
 
 ### Config
 
@@ -74,38 +64,9 @@ Use the target framework the test project builds. Name the project `*.E2E` (for 
 
 `DistributedApplicationTestingBuilder` starts the AppHost for the test run, and `AddPostgres` runs Postgres in a container. That is the stack's container equivalent of Testcontainers. Two things keep rows between runs, and the test run must have neither: a data volume (`WithDataVolume()`) and a persistent container lifetime (`ContainerLifetime.Persistent`).
 
-Gate the volume on configuration in the AppHost:
+Gate `WithDataVolume()` in the AppHost on a configuration value, such as `UseVolumes`, and have the fixture start the AppHost with `--environment=Testing` and that value off. Setting the value does nothing without the gate. If the AppHost always mounts a volume and you may not change it, remove the volume mounts (`ContainerMountAnnotation` with type `Volume`) from every resource in the fixture, after `CreateAsync` and before `BuildAsync`.
 
-```csharp
-var postgres = builder.AddPostgres("postgres");
-if (builder.Configuration.GetValue("UseVolumes", true))
-{
-    postgres.WithDataVolume();
-}
-```
-
-`UseVolumes=false` in the fixture does nothing without that gate. If the AppHost always mounts the volume and you may not change it, strip the volume mounts in the fixture. The strip must run after `CreateAsync` and before `BuildAsync`:
-
-```csharp
-var appHost = await DistributedApplicationTestingBuilder
-    .CreateAsync<Projects.AppHost>(["--environment=Testing", "UseVolumes=false"]);
-foreach (var resource in appHost.Resources)
-{
-    foreach (var mount in resource.Annotations.OfType<ContainerMountAnnotation>().ToList())
-    {
-        if (mount.Type == ContainerMountType.Volume)
-        {
-            resource.Annotations.Remove(mount);
-        }
-    }
-}
-var app = await appHost.BuildAsync();
-await app.StartAsync();
-await app.ResourceNotifications.WaitForResourceHealthyAsync("web");
-var frontendUrl = app.GetEndpoint("web").ToString().TrimEnd('/');
-```
-
-Wait until the frontend resource is healthy. Never `Thread.Sleep` or `Task.Delay` for startup.
+Start the app, then wait with `app.ResourceNotifications.WaitForResourceHealthyAsync` until the frontend resource is healthy, and take its URL from `app.GetEndpoint`. Wait until the frontend resource is healthy. Never `Thread.Sleep` or `Task.Delay` for startup.
 
 A connection string or parameter in the AppHost that points at a real server or a live service gets a container fake in the Testing environment instead.
 

@@ -5,7 +5,7 @@ description: Use when the user asks to add, set up, or extend end-to-end tests f
 
 An end-to-end test walks the app the way a person would. The contract with the agent is: do not change the test, make this pass. The suite covers the journeys you would want to be woken for. It does not cover every screen.
 
-This skill follows Addy Osmani's seven-step end-to-end workflow and turns each step into a gate. A gate that fails stops the flow. Journey shape: [journeys.md](references/journeys.md). Stack setup: [stacks.md](references/stacks.md). Smell checker: [check-e2e-smells.py](scripts/check-e2e-smells.py). After a change to the checker, run `python3 scripts/test/self_test.py` and add a case to `scripts/test/cases/` for the fixed bug.
+The flow has seven gates. A gate that fails stops the flow. Journey shape: [journeys.md](references/journeys.md). Stack setup: [stacks.md](references/stacks.md). Smell checker: [check-e2e-smells.py](scripts/check-e2e-smells.py). After a change to the checker, run `python3 scripts/test/self_test.py` and add a case to `scripts/test/cases/` for the fixed bug.
 
 ## When
 
@@ -60,7 +60,7 @@ Each gate is pass or fail. Write the pass evidence in the summary.
    - Pass: the smell checker exits 0, and both consecutive runs exit 0.
    - Fail: the smell checker exits non-zero (2 means a wrong path or no test file found), or either run fails.
 
-7. **Record the command.** Put the single end-to-end command in `AGENTS.md`, in Commands (or on the Test line), for example `E2E: npx playwright test` or `E2E: dotnet test tests/App.E2E`. Keep the repo's own command if it already starts the containers and runs the suite. The agent must be able to run it with no extra step.
+7. **Record the command.** Put the single end-to-end command in `AGENTS.md` under `## Commands`, the way `setup-agents-md` writes commands: one line, named for what it runs, such as `Test (end-to-end): npx playwright test` or `Test (end-to-end): dotnet test tests/App.E2E`. Change no other line: `setup-agents-md` owns the rest of the file. Keep the repo's own command if it already starts the containers and runs the suite. The agent must be able to run it with no extra step.
    - Pass: `AGENTS.md` names that command.
    - Fail: the command is missing, or `AGENTS.md` lists a different command from the one that passed gate 6.
 
