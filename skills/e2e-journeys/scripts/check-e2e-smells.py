@@ -2,6 +2,7 @@
 """Scan end-to-end test files for smells that make a suite flake or lie.
 
 Exit 0 when every scanned file is clean. Exit 1 when a smell is found.
+Exit 2 when a path does not exist or no end-to-end test file was found.
 Prints one finding per line: file:line: rule
 """
 
@@ -42,22 +43,28 @@ NAME_HINT = re.compile(
 )
 
 WAIT_PATTERNS = (
-    ("hardcoded-wait", re.compile(r"\bwaitForTimeout\b")),
+    ("hardcoded-wait", re.compile(r"\bwaitForTimeout(?:Async)?\b", re.IGNORECASE)),
     ("hardcoded-wait", re.compile(r"\bThread\.Sleep\b")),
     ("hardcoded-wait", re.compile(r"\bTask\.Delay\b")),
-    ("hardcoded-wait", re.compile(r"\bsetTimeout\b")),
+    # test.setTimeout and testInfo.setTimeout change the test timeout. They do not wait.
+    ("hardcoded-wait", re.compile(r"(?<!\btest\.)(?<!\btestInfo\.)\bsetTimeout\b")),
 )
 
 SKIP_PATTERNS = (
     ("skipped-or-focused-test", re.compile(r"\btest\.describe\.(?:skip|only|fixme)\b")),
     ("skipped-or-focused-test", re.compile(r"\b(?:test|it|describe)\.(?:skip|only|fixme)\b")),
-    ("skipped-or-focused-test", re.compile(r"\[(?:Fact|Theory|Test|TestMethod)\s*\(\s*Skip\s*=")),
+    ("skipped-or-focused-test", re.compile(r"\b(?:xit|xdescribe|xtest|fit|fdescribe)\s*\(")),
+    ("skipped-or-focused-test", re.compile(r"\[\s*(?:Fact|Theory|SkippableFact)\b[^\]]*\bSkip\s*=")),
+    ("skipped-or-focused-test", re.compile(r"\[\s*(?:Ignore|Explicit)\b")),
 )
 
 RANDOM_PATTERNS = (
     ("non-deterministic", re.compile(r"\bMath\.random\b")),
     ("non-deterministic", re.compile(r"\bDate\.now\b")),
     ("non-deterministic", re.compile(r"\bGuid\.NewGuid\b")),
+    ("non-deterministic", re.compile(r"\bcrypto\.randomUUID\b")),
+    ("non-deterministic", re.compile(r"\bDateTime(?:Offset)?\.(?:Now|UtcNow)\b")),
+    ("non-deterministic", re.compile(r"\bnew\s+Random\s*\(")),
 )
 
 XPATH_PATTERNS = (
@@ -67,6 +74,17 @@ XPATH_PATTERNS = (
     re.compile(r"""(?:locator|Locator)\(\s*['"]\(/"""),
 )
 
+# Only the first string argument of a call that takes a CSS or XPath selector is
+# checked as a selector. Other strings (emails, labels, test ids) are not selectors.
+SELECTOR_CALL = re.compile(
+    r"(?:\b(?:locator|Locator|LocatorAsync|querySelector|querySelectorAll|"
+    r"QuerySelectorAsync|QuerySelectorAllAsync|waitForSelector|WaitForSelectorAsync)"
+    r"|\$\$?(?:eval)?|\bpage\.(?:click|dblclick|fill|type|check|uncheck|hover|tap|"
+    r"press|selectOption|textContent|innerText|isVisible)"
+    r"|\b_?[Pp]age\.(?:Click|DblClick|Fill|Type|Check|Uncheck|Hover|Tap|Press|"
+    r"SelectOption|TextContent|InnerText|IsVisible)Async)"
+    r"""\(\s*(?P<lit>@?["'`])"""
+)
 NTH_CHILD = re.compile(r":nth-(?:child|of-type)\b")
 CLASS_TOKEN = re.compile(r"\.[A-Za-z_][\w-]*")
 STRING_LITERAL = re.compile(
@@ -83,18 +101,23 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
             "non-deterministic generators."
         ),
         epilog=(
-            "Rules: hardcoded-wait (waitForTimeout, Thread.Sleep, Task.Delay, "
-            "setTimeout); skipped-or-focused-test (.skip, .only, .fixme, "
-            "test.describe.skip, [Fact(Skip=...)]); brittle-selector (XPath, "
-            "nth-child, deep class chains); non-deterministic (Math.random, "
-            "Date.now, Guid.NewGuid). Output is file:line: rule."
+            "Rules: hardcoded-wait (waitForTimeout, WaitForTimeoutAsync, "
+            "Thread.Sleep, Task.Delay, setTimeout); skipped-or-focused-test "
+            "(.skip, .only, .fixme, xit, fit, [Fact(Skip=...)], [Ignore], "
+            "[Explicit]); brittle-selector (XPath, nth-child, deep class chains); "
+            "non-deterministic (Math.random, Date.now, Guid.NewGuid, "
+            "crypto.randomUUID, DateTime.Now, DateTime.UtcNow, new Random()). "
+            "Output is file:line: rule. Exit 0 clean, 1 smells, 2 bad input."
         ),
     )
     parser.add_argument(
         "paths",
-        nargs="*",
-        default=["."],
-        help="Files or directories to scan. Default: the current directory.",
+        nargs="+",
+        help=(
+            "End-to-end test files or folders. A folder is scanned for files "
+            "under an e2e, playwright, end-to-end, or *.E2E folder, and for "
+            "*.spec.* and *e2e* file names."
+        ),
     )
     return parser.parse_args(argv)
 
@@ -143,11 +166,16 @@ def iter_files(paths: list[str]) -> tuple[list[Path], list[str]]:
     return files, errors
 
 
-def strip_line(line: str, in_block: bool, suffix: str) -> tuple[str, bool]:
-    """Return code outside comments, and whether a block comment is still open."""
+def strip_line(line: str, open_state: str | None, suffix: str) -> tuple[str, str | None]:
+    """Return code outside comments, and what is still open at the end of the line.
+
+    open_state is "block" for an open block comment, "`" for an open template
+    literal, or None. Only those two can span lines.
+    """
     out: list[str] = []
     i = 0
-    in_str: str | None = None
+    in_block = open_state == "block"
+    in_str: str | None = "`" if open_state == "`" else None
     verbatim = False
     n = len(line)
 
@@ -209,16 +237,27 @@ def strip_line(line: str, in_block: bool, suffix: str) -> tuple[str, bool]:
         out.append(ch)
         i += 1
 
-    return "".join(out), in_block
+    if in_block:
+        return "".join(out), "block"
+    if in_str == "`":
+        return "".join(out), "`"
+    return "".join(out), None
 
 
 def selector_strings(code: str) -> list[str]:
     found: list[str] = []
-    for match in STRING_LITERAL.finditer(code):
+    for call in SELECTOR_CALL.finditer(code):
+        start = call.start("lit")
+        if code[start] == "`":
+            end = code.find("`", start + 1)
+            found.append(code[start + 1 : end if end != -1 else len(code)])
+            continue
+        match = STRING_LITERAL.match(code, start)
+        if match is None:
+            continue
         body = match.group("body")
         if body is None:
-            body = match.group("vbody") or ""
-            body = body.replace('""', '"')
+            body = (match.group("vbody") or "").replace('""', '"')
         found.append(body)
     return found
 
@@ -295,11 +334,11 @@ def scan_file(path: Path) -> list[str]:
         return [f"{path}:0: unreadable ({exc})"]
 
     findings: list[str] = []
-    in_block = False
+    open_state: str | None = None
     suffix = path.suffix.lower()
     display = str(path)
     for number, line in enumerate(text.splitlines(), start=1):
-        code, in_block = strip_line(line, in_block, suffix)
+        code, open_state = strip_line(line, open_state, suffix)
         if not code.strip():
             continue
         for rule in findings_for_line(code):
@@ -313,6 +352,9 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         for error in errors:
             print(error, file=sys.stderr)
+        return 2
+    if not files:
+        print("no end-to-end test files found in: " + " ".join(args.paths), file=sys.stderr)
         return 2
 
     findings: list[str] = []

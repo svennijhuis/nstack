@@ -1,8 +1,8 @@
 # Stacks
 
-Use the stack the repo already has. Add Playwright only when the repo has no end-to-end runner. The one command must start the isolated environment, seed, run the suite, and tear down.
+Use the stack the repo already has. Add Playwright only when the repo has no end-to-end runner. The one command must start the containers and the app, seed, run the suite, and tear down.
 
-Locators in both stacks: `getByRole` / `GetByRole`, `getByLabel` / `GetByLabel`, `getByTestId` / `GetByTestId`. Wait for a visible result. No hardcoded wait, no XPath, no deep CSS chain.
+The database and every service the app calls run in containers the test run starts. A third-party service (payments, email) is a container fake, such as a mail catcher, or a stub server the fixture starts. Point the app's base URL for that service at the fake. Never a real database server, never the live service, never its hosted test mode.
 
 ## TypeScript / Next.js + Playwright
 
@@ -13,23 +13,18 @@ From the app folder, with the repo's package manager:
 ```sh
 npm init playwright@latest
 npx playwright install --with-deps chromium
-```
-
-Add Testcontainers when the app uses a real database:
-
-```sh
 npm install -D testcontainers @testcontainers/postgresql
 ```
 
+Use the Testcontainers module for the database the app uses, and `GenericContainer` for a service fake that has no module.
+
 Keep tests in `e2e/` or `tests/e2e/`, named `*.spec.ts`. One file per journey, or one file per feature with one test per journey id.
 
-### Isolated database
+### Containers and seed
 
-Start Postgres in a Testcontainer (or the repo's isolated test database). Point `DATABASE_URL` at that container, never at the development database. Apply migrations, then seed.
+Start Postgres with Testcontainers. Point `DATABASE_URL` at that container. Apply migrations, then seed.
 
-A worker-scoped fixture is the usual shape: each Playwright worker starts its own container, its own Next.js server on a free port, and its own seed. Playwright's `webServer` is run-level, so it cannot give each worker its own database. Use `webServer` only when the suite runs with one worker and one isolated database.
-
-Reset to the seed before each test, or recreate the schema. Do not share one shopper across journeys.
+A worker-scoped fixture is the usual shape: each Playwright worker starts its own container, its own Next.js server on a free port, and its own seed. Playwright's `webServer` is run-level, so it cannot give each worker its own database. Use `webServer` only when the suite runs with one worker against one container.
 
 Seed with fixed values:
 
@@ -47,7 +42,7 @@ await db.user.create({
 
 `playwright.config.ts` sets `testDir`, `fullyParallel`, and a `baseURL` that the fixture or `webServer` owns. Trace on first retry is fine. Do not set a global `timeout` as a substitute for waiting on a locator.
 
-The one command is `npx playwright test`. If the repo wraps that in a package script that also starts the container, record the script. The script is still one command.
+The one command is `npx playwright test`. If the repo wraps that in a package script, record the script. The script is still one command.
 
 ### Test pattern
 
@@ -70,9 +65,7 @@ test("J-1 shopper checks out", async ({ page }) => {
 });
 ```
 
-Explore with `playwright-cli` or `npx playwright cli` against the isolated `baseURL`. Then write the test. Run `npx playwright test e2e/checkout.spec.ts` until J-1 is green, then the full `npx playwright test`.
-
-Payment stays in the provider's test mode, or behind a local mock the fixture starts.
+Explore against the fixture's `baseURL`. Run `npx playwright test e2e/checkout.spec.ts` until J-1 is green, then the full `npx playwright test`.
 
 ## .NET / Aspire + Microsoft.Playwright
 
@@ -92,13 +85,13 @@ Install browsers once per machine:
 pwsh bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
 ```
 
-Use the target framework the test project builds. Name the project `*.E2E` or put tests under an `E2E` folder so the smell checker can find them.
+Use the target framework the test project builds. Name the project `*.E2E` (for example `tests/App.E2E`), or put the tests under an `e2e` folder, so a directory scan of the smell checker finds them.
 
-### Isolated AppHost
+### Containers
 
-`DistributedApplicationTestingBuilder` starts the AppHost for the test run. Pass `--environment=Testing`. Persistent volumes stay on in development only when the AppHost gates `WithDataVolume()` on configuration. `UseVolumes=false` takes effect only when that gate exists. Wait until the frontend resource is healthy. Never `Thread.Sleep` or `Task.Delay` for startup.
+`DistributedApplicationTestingBuilder` starts the AppHost for the test run, and `AddPostgres` runs Postgres in a container. That is the stack's container equivalent of Testcontainers. Two things keep rows between runs, and the test run must have neither: a data volume (`WithDataVolume()`) and a persistent container lifetime (`ContainerLifetime.Persistent`).
 
-In the AppHost:
+Gate the volume on configuration in the AppHost:
 
 ```csharp
 var postgres = builder.AddPostgres("postgres");
@@ -108,20 +101,11 @@ if (builder.Configuration.GetValue("UseVolumes", true))
 }
 ```
 
-In the test fixture:
+`UseVolumes=false` in the fixture does nothing without that gate. If the AppHost always mounts the volume and you may not change it, strip the volume mounts in the fixture. The strip must run after `CreateAsync` and before `BuildAsync`:
 
 ```csharp
 var appHost = await DistributedApplicationTestingBuilder
     .CreateAsync<Projects.AppHost>(["--environment=Testing", "UseVolumes=false"]);
-var app = await appHost.BuildAsync();
-await app.StartAsync();
-await app.ResourceNotifications.WaitForResourceHealthyAsync("web");
-var frontendUrl = app.GetEndpoint("web").ToString().TrimEnd('/');
-```
-
-If the AppHost always calls `WithDataVolume()`, strip volume mounts in the fixture after `CreateAsync`:
-
-```csharp
 foreach (var resource in appHost.Resources)
 {
     foreach (var mount in resource.Annotations.OfType<ContainerMountAnnotation>().ToList())
@@ -132,13 +116,21 @@ foreach (var resource in appHost.Resources)
         }
     }
 }
+var app = await appHost.BuildAsync();
+await app.StartAsync();
+await app.ResourceNotifications.WaitForResourceHealthyAsync("web");
+var frontendUrl = app.GetEndpoint("web").ToString().TrimEnd('/');
 ```
+
+Wait until the frontend resource is healthy. Never `Thread.Sleep` or `Task.Delay` for startup.
+
+A connection string or parameter in the AppHost that points at a real server or a live service gets a container fake in the Testing environment instead.
 
 Share the AppHost and the browser across the class with `IAsyncLifetime` (xUnit), or the matching one-time setup of the repo's test framework. Give each test its own browser context.
 
-Seed through the app's test API or a seed job the AppHost runs in Testing. Fixed ids, fixed emails, a fixed clock. Reset or recreate the database between tests when journeys write.
+Seed through the app's test API or a seed job the AppHost runs in Testing. Reset or recreate the database between tests when journeys write.
 
-If the repo has no Aspire AppHost, start the isolated test database with Testcontainers for .NET, point the app at that connection string, and still run the suite with `dotnet test`.
+If the repo has no Aspire AppHost, start the database and the service fakes with Testcontainers for .NET (for example `Testcontainers.PostgreSql`), point the app at their connection strings, and still run the suite with `dotnet test`.
 
 ### Test pattern
 
@@ -162,8 +154,8 @@ public async Task J1_ShopperChecksOut()
 }
 ```
 
-`Expect` comes from `Microsoft.Playwright.Assertions`. Skip a test with `[Fact(Skip = "...")]` only as a temporary local debug; the smell checker fails the suite while it is there.
+`Expect` comes from `Microsoft.Playwright.Assertions`. The smell checker fails `[Fact(Skip = "...")]`, so do not commit one.
 
 The one command is `dotnet test` on the end-to-end project, for example `dotnet test tests/App.E2E`. That command starts the AppHost through the fixture. Do not ask the person to run `aspire run` first.
 
-Explore with `playwright-cli` or `npx playwright cli` against the frontend URL the AppHost assigned. Then write the test and run `dotnet test`.
+Explore against the frontend URL the AppHost assigned.

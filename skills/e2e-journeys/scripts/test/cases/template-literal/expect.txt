@@ -1,0 +1,3 @@
+args: e2e
+exit 1
+e2e/multi.spec.ts:5: hardcoded-wait

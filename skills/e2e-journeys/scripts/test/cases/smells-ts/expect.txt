@@ -1,0 +1,13 @@
+args: e2e
+exit 1
+e2e/checkout.spec.ts:2: skipped-or-focused-test
+e2e/checkout.spec.ts:3: hardcoded-wait
+e2e/checkout.spec.ts:4: hardcoded-wait
+e2e/checkout.spec.ts:5: brittle-selector
+e2e/checkout.spec.ts:6: brittle-selector
+e2e/checkout.spec.ts:7: brittle-selector
+e2e/checkout.spec.ts:8: brittle-selector
+e2e/checkout.spec.ts:9: non-deterministic
+e2e/checkout.spec.ts:10: non-deterministic
+e2e/checkout.spec.ts:12: skipped-or-focused-test
+e2e/checkout.spec.ts:13: skipped-or-focused-test

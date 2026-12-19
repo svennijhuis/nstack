@@ -1,0 +1,9 @@
+args: App.E2E
+exit 1
+App.E2E/CheckoutTests.cs:3: skipped-or-focused-test
+App.E2E/CheckoutTests.cs:4: hardcoded-wait
+App.E2E/CheckoutTests.cs:8: hardcoded-wait
+App.E2E/CheckoutTests.cs:9: hardcoded-wait
+App.E2E/CheckoutTests.cs:10: non-deterministic
+App.E2E/CheckoutTests.cs:12: brittle-selector
+App.E2E/CheckoutTests.cs:15: skipped-or-focused-test
