@@ -51,7 +51,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         -D* | -X*) jvm+=("$1") ;;
         --out)
-            if [ $# -lt 2 ] || [[ "$2" == -* ]]; then
+            if [ $# -lt 2 ] || [ -z "$2" ] || [[ "$2" == -* ]]; then
                 echo "run: --out needs a folder" >&2
                 exit 64
             fi
@@ -65,14 +65,19 @@ done
 # java from the same JDK as javac, so an older java earlier on PATH is not used.
 jdk_bin="$(dirname "$(command -v javac)")"
 
-# A -X or -D flag java rejects makes java exit 1, the code for a broken rule: say so as a usage error instead.
-if [ ${#jvm[@]} -gt 0 ] && ! "$jdk_bin/java" "${jvm[@]}" -version >/dev/null 2>&1; then
-    echo "run: java does not accept ${jvm[*]}" >&2
-    exit 64
-fi
-
 rm -rf classes
 "$jdk_bin/javac" -d classes "$(native "$here/ModelCheck.java")" Model.java || exit 66
+
+# A -X or -D flag java rejects makes java exit 1, the code for a broken rule, and a flag such as -X or
+# -Xinternalversion makes java print and exit 0 without running the checker: both are usage errors. The checker
+# answers an unknown option with exit 64 and "unknown option", so that answer shows java runs it with these flags.
+if [ ${#jvm[@]} -gt 0 ]; then
+    probe="$("$jdk_bin/java" "${jvm[@]}" -cp classes ModelCheck --run-probe 2>&1)"
+    if [ $? -ne 64 ] || [[ "$probe" != *"unknown option: --run-probe"* ]]; then
+        echo "run: java does not run the checker with ${jvm[*]}" >&2
+        exit 64
+    fi
+fi
 
 # A run that stops early (exit 3 or 4) must not leave an older chart behind as if it were this run's.
 if [ -n "$out" ]; then

@@ -43,7 +43,10 @@ jobs:
           set +e
           bash "$GITHUB_WORKSPACE/skills/check-state-flow/scripts/run.sh" -Xmx512m --out chart
           status=$?
+          bash "$GITHUB_WORKSPACE/skills/check-state-flow/scripts/run.sh" -X
+          xstatus=$?
           set -e
+          test "$xstatus" = 64
           test "$status" = 1
           test -s chart/chart.svg
           grep -q "BROKEN  NoLostUpdate" chart/report.md
@@ -60,6 +63,12 @@ jobs:
           if (-not (Test-Path chart/chart.svg)) { throw 'no chart.svg' }
           & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out
           if ($LASTEXITCODE -ne 64) { throw "exit $LASTEXITCODE for a missing --out value, expected 64" }
+          # PowerShell splits these at the colon and the dot; run.ps1 must join them again.
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') -XX:+UseSerialGC -Dlimit.max=3 --out 'c[1]'
+          if ($LASTEXITCODE -ne 1) { throw "exit $LASTEXITCODE with -XX:+UseSerialGC, expected 1" }
+          if (-not (Test-Path -LiteralPath 'c[1]/chart.mmd')) { throw 'no chart.mmd in c[1]' }
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') -X
+          if ($LASTEXITCODE -ne 64) { throw "exit $LASTEXITCODE for -X, expected 64" }
           exit 0
 
       - name: run.ps1 in Windows PowerShell 5.1

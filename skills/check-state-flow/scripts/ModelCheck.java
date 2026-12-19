@@ -126,37 +126,62 @@ public final class ModelCheck {
     }
 
     /**
-     * Whether the heap is still over 92% full right after a garbage collection. Java then spends minutes collecting
-     * before it gives up with OutOfMemoryError; stopping here gives the same CRASH without the wait. Only the pools
-     * that hold long-lived objects count (G1 Old Gen, PS Old Gen, Tenured Gen, or a collector's single pool): a
-     * Survivor or Eden pool can stay full after a collection while the old generation is nearly empty.
+     * Whether the heap is still over 92% full right after garbage collection, on three checks in a row with a
+     * collection between each. Java then spends minutes collecting before it gives up with OutOfMemoryError; stopping
+     * here gives the same CRASH without the wait. It adds, for every heap pool, the smaller of what it held after its
+     * last collection and what it holds now, and compares that with the whole heap: one pool alone can be full while the heap has room (Serial and Parallel move
+     * what survives into a fixed old generation, and a Survivor pool can stay full). Three checks keep a collector
+     * that counts objects made during its own cycle (ZGC) from stopping a run on one high reading.
      */
     private static final class HeapWatch {
-        private static final List<java.lang.management.MemoryPoolMXBean> POOLS = watchedPools();
+        private static final List<java.lang.management.MemoryPoolMXBean> POOLS = new ArrayList<>();
+        private static final List<java.lang.management.GarbageCollectorMXBean> COLLECTORS =
+                java.lang.management.ManagementFactory.getGarbageCollectorMXBeans();
+        private static int fullInARow;
+        private static long collectionsAtLastFull = -1;
 
-        private static List<java.lang.management.MemoryPoolMXBean> watchedPools() {
-            List<java.lang.management.MemoryPoolMXBean> pools = new ArrayList<>();
+        static {
             for (java.lang.management.MemoryPoolMXBean pool : java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
-                long max = pool.getUsage() == null ? -1 : pool.getUsage().getMax();
-                String name = pool.getName();
-                boolean young = name.contains("Eden") || name.contains("Survivor") || name.contains("Young") || name.contains("Nursery");
-                if (pool.getType() == java.lang.management.MemoryType.HEAP && !young && pool.isCollectionUsageThresholdSupported() && max > 0) {
-                    pool.setCollectionUsageThreshold((long) (max * 0.92));
-                    pools.add(pool);
+                // Generational ZGC's young pool reports, after a collection, what was made during its concurrent
+                // cycle too, so it reads high while the heap has room; its old pool already spans the whole heap.
+                boolean zgcYoung = pool.getName().contains("ZGC") && pool.getName().contains("Young");
+                if (pool.getType() == java.lang.management.MemoryType.HEAP && pool.getCollectionUsage() != null && !zgcYoung) {
+                    POOLS.add(pool);
                 }
             }
-            return pools;
         }
 
         static boolean nearlyFull() {
+            long max = Runtime.getRuntime().maxMemory();
+            if (POOLS.isEmpty() || max <= 0 || max == Long.MAX_VALUE) {
+                return false;
+            }
+            long live = 0;
             for (java.lang.management.MemoryPoolMXBean pool : POOLS) {
-                if (pool.isCollectionUsageThresholdExceeded()) {
-                    return true;
+                // A pool's reading after its last collection can be old (ZGC collects its old pool rarely), and what
+                // it holds now includes garbage: what is still alive is at most the smaller of the two.
+                java.lang.management.MemoryUsage after = pool.getCollectionUsage();
+                java.lang.management.MemoryUsage now = pool.getUsage();
+                if (after != null && now != null) {
+                    live += Math.max(0, Math.min(after.getUsed(), now.getUsed()));
                 }
             }
-            return false;
+            if (live < max * 0.92) {
+                fullInARow = 0;
+                return false;
+            }
+            long collections = 0;
+            for (java.lang.management.GarbageCollectorMXBean collector : COLLECTORS) {
+                collections += Math.max(0, collector.getCollectionCount());
+            }
+            if (collections != collectionsAtLastFull) {
+                fullInARow++;
+                collectionsAtLastFull = collections;
+            }
+            return fullInARow >= 3;
         }
     }
+
 
     /** Prints the stack frames of an exception that are in the model, not in the checker or the JDK, or the first few. */
     private static void printModelFrames(Throwable error) {
@@ -1062,7 +1087,8 @@ public final class ModelCheck {
                 growing.forEach(line -> say("  " + line));
                 say("Still growing does not prove it has no end: a value with a limit the run has not reached yet rises too."
                         + " Check each one in the code: if nothing limits it, it grows without end and the run can never finish:"
-                        + " cap it, keep it modulo, or bound it with withinBounds, unless it is a version a write compares. If the code limits it, the model has too many"
+                        + " cap it, keep it modulo, or bound it with withinBounds; a version a write compares is never capped or kept modulo,"
+                        + " only bounded with withinBounds or replaced by a per-reader readCurrent. If the code limits it, the model has too many"
                         + " combinations before that limit: lower a size. If its value rises again with a bigger --max-states"
                         + " and the code has no limit, it has no end.");
             }

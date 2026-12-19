@@ -1,0 +1,4 @@
+args: -XX:+UseSerialGC -Xmx512m -Xmn448m --max-states 400000
+exit 2
+out: BROKEN  Consistent in 199999 states.
+out-not: CRASH
