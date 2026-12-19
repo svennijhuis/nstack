@@ -49,7 +49,7 @@ Same steps. Update proposes only what changed.
 2. **Draft.** Fill [verify-fast.sh](#verify-fastsh) with the commands from step 1. Draft the harness files the person uses: [claude-hooks.md](references/claude-hooks.md), [cursor-hooks.md](references/cursor-hooks.md). Draft [ci-guardrail.md](references/ci-guardrail.md). Copy `scripts/scan-test-and-config-diff.py` from this skill to `scripts/scan-test-and-config-diff.py` in the repo.
 3. **Show the plan.** One table: file, action (create, merge, leave), and why. Show the drafted Verify line. Wait for approval.
 4. **Apply.** If the repo has uncommitted changes to tracked files, stop and report it. Work on a new local branch `verify-loop/<yyyy-mm-dd>`, with `-2` then `-3` when that name is taken. Write the approved files. Merge hook config into an existing settings file: add the new hook entries, leave every other key. `chmod +x` the scripts. Add the Verify line under `## Commands` in `AGENTS.md`. When that section is missing, add the section with that one line. Commit only the files the plan names.
-5. **Prove the loop.** Run `bash scripts/verify-fast.sh`. Report the exit code and, on fail, the printed lines. Run `python3 scripts/scan-test-and-config-diff.py --fail-on none` on the working tree and report the summary. A red verify run does not undo the setup: report it.
+5. **Prove the loop.** Run `bash scripts/verify-fast.sh`. Report the exit code and, on fail, the printed lines. Run `python3 scripts/scan-test-and-config-diff.py --fail-on none` on the working tree and report the summary. A red verify run does not undo the setup: report it. On Claude Code the Stop hook blocks the first stop; if verify is still red, report that and finish.
 6. **Report and stop.** One outcome per plan row, the branch to push, and the Gate Function in one sentence.
 
 Done when `scripts/verify-fast.sh` exists and is executable, the Verify line is in `AGENTS.md`, each confirmed harness has its hooks, the scanner and the workflow are in the repo, and step 5 has run.
@@ -66,7 +66,7 @@ When the repo already has a Verify line that runs a different command, show both
 
 ## verify-fast.sh
 
-Write `scripts/verify-fast.sh`. Fill each step from the inventory, replace the placeholder, and uncomment the line. Drop a step the repo does not have. Keep the quiet-on-pass and 60-line fail cap.
+Write `scripts/verify-fast.sh`. Fill each step from the inventory, replace the placeholder with unquoted words, and uncomment the line. Example: `run_step test npm test`, never `run_step test "npm test"`. Drop a step the repo does not have. Keep the quiet-on-pass and 60-line fail cap. Leave the no-steps guard until at least one `run_step` is uncommented, then delete those two lines.
 
 ```bash
 #!/usr/bin/env bash
@@ -95,7 +95,11 @@ run_step() {
   shift
   local out status
   set +e
-  out=$("$@" 2>&1)
+  if [[ $# -eq 1 ]]; then
+    out=$(bash -c "$1" 2>&1)
+  else
+    out=$("$@" 2>&1)
+  fi
   status=$?
   set -e
   if [[ $status -ne 0 ]]; then
@@ -111,6 +115,10 @@ set -e
 # run_step lint LINT_COMMAND
 # run_step build BUILD_COMMAND
 # run_step test UNIT_TEST_COMMAND
+
+# Uncomment every step the repo has. Leave this guard so an empty script cannot pass.
+echo "verify-fast: no steps configured" >&2
+exit 1
 ```
 
 A pass prints nothing and exits 0. A fail prints one header line and at most 60 more lines, then exits with the step's code.

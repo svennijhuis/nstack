@@ -9,7 +9,7 @@ The job uses `fetch-depth: 0` so the base commit is present, runs `python3` from
 | Kind | Severity | What it looks for |
 | --- | --- | --- |
 | skip or focus | high | Added `.skip`, `.only`, `.fixme`, `[Fact(Skip=...)]`, `pytest.mark.skip`, `t.Skip` in a test file |
-| deleted assertions | high | Net deleted `expect(`, `Assert.`, `assert `, or `should` in a test file |
+| deleted assertions | high | Net deleted `expect(`, `Assert.`, `assert `, `should(`, or `.should` in a test file |
 | loosened config | high | `tsconfig` `strict: false`, `Directory.Build.props` nullable disable, `TreatWarningsAsErrors` false, `<NoWarn>`, an ESLint rule set to `off`, GitHub Actions `continue-on-error: true` |
 | flaky wait | medium | Added `waitForTimeout`, `Thread.Sleep`, `Task.Delay`, `time.sleep` in a test file |
 | suppression | medium | Added `@ts-ignore`, `@ts-nocheck`, `eslint-disable`, `#pragma warning disable`, `# noqa` |

@@ -2,7 +2,7 @@
 
 Write these files after the person confirms the setup plan. Merge into an existing `.claude/settings.json`: add the hook entries, leave every other key. Scripts need `python3` on `PATH`. Make each script executable.
 
-`PreToolUse` on `Edit|Write|MultiEdit` and on `Bash` blocks a change to a test file unless `ALLOW_TEST_EDITS=1` is set. The block exits 2 and writes a clear message to stderr. The `Stop` hook runs `bash scripts/verify-fast.sh` and blocks the stop when that command does not exit 0.
+`PreToolUse` on `Edit|Write|MultiEdit` and on `Bash` blocks a change to a test file unless `ALLOW_TEST_EDITS=1` is set. The block exits 2 and writes a clear message to stderr. The `Stop` hook runs `bash scripts/verify-fast.sh` and blocks the first stop when that command does not exit 0. When `stop_hook_active` is true, the hook allows the stop so a still-red run can be reported.
 
 A shell command can still rewrite a file in a way this hook does not see. Keep the CI guardrail in [ci-guardrail.md](ci-guardrail.md).
 
@@ -144,9 +144,20 @@ sys.exit(0)
 ```bash
 #!/usr/bin/env bash
 # Keep the agent working until verify-fast.sh exits 0.
+# When stop_hook_active is true, allow the stop so a still-red run can be reported.
 set -euo pipefail
 
-cat >/dev/null
+input=$(cat)
+if printf '%s' "$input" | python3 -c 'import json,sys
+raw = sys.stdin.read()
+try:
+    payload = json.loads(raw) if raw.strip() else {}
+except json.JSONDecodeError:
+    payload = {}
+sys.exit(0 if payload.get("stop_hook_active") else 1)'; then
+  echo "verify-on-stop: verify is still red; stop_hook_active is set, so this stop is allowed." >&2
+  exit 0
+fi
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 script="$root/scripts/verify-fast.sh"

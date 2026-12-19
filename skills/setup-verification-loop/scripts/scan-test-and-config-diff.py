@@ -30,7 +30,7 @@ SKIP_PATTERNS = (
     re.compile(r"\bt\.Skip(?:Now)?\b"),
 )
 
-ASSERT_MARKERS = ("expect(", "Assert.", "assert ", "should")
+ASSERT_MARKERS = ("expect(", "Assert.", "assert ", "should(", ".should")
 
 WAIT_MARKERS = (
     "waitForTimeout",
