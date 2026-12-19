@@ -44,6 +44,10 @@ Find the coverage group from the kind of behavior, then read that file. Read onl
 | A flow of steps, branches in sequence, or a loop: code or a business process | paths | [paths.md](references/paths.md) |
 | An entity created, read, updated and deleted by several functions; whether an action on it is permitted | life cycle | [lifecycle.md](references/lifecycle.md) |
 | An acceptance criterion or use case at the outer seam | acceptance | [acceptance.md](references/acceptance.md) |
+| A pure function whose result must keep an invariant for every valid input: a round-trip, doing the same action twice, a domain rule, a named oracle, or an order | property-based invariants | [properties.md](references/properties.md) |
+| The behavior talks to a database, cache, or queue the repo can start itself | real-service integration | [integration.md](references/integration.md) |
+
+Property-based invariants and real-service integration add to the main row when rule 5 applies. They keep the situations of data, conditions, state, paths, life cycle and acceptance. A property keeps the example tests of the other techniques. A real service is the seam of those situations: build the list from the main technique, then run those situations at the seam [integration.md](references/integration.md) chooses.
 
 Not here: exploratory testing (needs a person at the keyboard), the real-life test (performance and load profiles), and layout or appearance checks (fonts, positions, usability). Name them in the summary when the basis asks for them, and write no test for them.
 
@@ -59,6 +63,8 @@ Risk is harm times chance, as in TMAP. Harm is high for money, data loss, securi
 | paths | every path once (level 1), loops 0 and 1 times | level 2, loops 0, 1 and many times | level 3, loops 0, 1 and many times |
 | life cycle | every C, R, U, D once + each integrity rule valid and invalid | the same | after each U, every function that reads the entity; compound integrity rules with modified condition/decision coverage |
 | acceptance | the purpose of each criterion | one per criterion; for a use case, each interaction with its own result, each alternative, each exception | the same, plus the inner technique of each decision it contains |
+| property-based invariants | none, unless the invariant is the behavior | one property per invariant the basis states | the same; a failing generated case is kept as a named example |
+| real-service integration | the seam [integration.md](references/integration.md) chooses | the same | the same, plus Coyote when C# tasks can race |
 | extras | none | spots that add a check | the same |
 
 Input fault paths in [data.md](references/data.md) (one invalid input per test) are part of data coverage at every intensity; failures of what the code calls follow their own intensity list there. Neither is listed again for an invalid situation another group already covers. State invalid cells start at average. The attribute-check rank filter in data.md still applies.
@@ -69,7 +75,7 @@ Input fault paths in [data.md](references/data.md) (one invalid input per test) 
 2. **Nothing twice, nothing empty.** Every test covers a situation and makes a check no other test makes; a similar test that adds a check stays. A situation that another technique in the plan already covers is not listed twice: a decision covered by a decision table adds nothing when a path test runs through it again.
 3. **One invalid situation per test.** Two invalid inputs in one test mask each other: the first error stops the code, so the second check never runs. Each fault path is its own test.
 4. **Every test names its situation.** The test case name starts with the situation id. That id is the proof of coverage: a reviewer can see which situation each test covers and which situation has no test.
-5. **Coverage types add to each other.** One technique is the main one. Add a second only when the basis has a second shape the first does not cover (a flow whose decisions are compound conditions; a condition on an ordered value with a boundary) and the intensity is `average` or `thorough`. Different coverage types find different defects; neither replaces the other.
+5. **Coverage types add to each other.** One technique is the main one. Add a second only when the basis has a second shape the first does not cover (a flow whose decisions are compound conditions; a condition on an ordered value with a boundary; an invariant that must hold for every valid input; a query or constraint a mock would hide) and the intensity is `average` or `thorough`. Different coverage types find different defects; neither replaces the other.
 6. **Short cases.** Test-first work is progression testing: one situation, or one chain the technique needs (a 1-switch pair, a path from start to end), per test case. Combine many situations into one long case only when the user asks for a regression or end-to-end run.
 7. **No test setup.** When the repo has no test framework in its config or dependencies and no test files, leave it that way: design the situations, run the checks the repo has, and say in the summary that no tests ran.
 
@@ -78,4 +84,4 @@ Input fault paths in [data.md](references/data.md) (one invalid input per test) 
 - **Test situation:** one isolated condition under which the behavior must be checked. The coverage counts situations.
 - **Logical test case:** covers one or more situations, in general terms (`age in class 18 to 55`).
 - **Physical test case:** the same case with concrete values and the expected result (`age 18, standard loan`). Concrete values add no coverage. One logical case becomes one physical case.
-- **Situation ids:** the reference file's id is the one to use. `EP-1`, `BVA-2`, `F-0` / `F-1`, `DC-3`, `R1-1`, `DT-4`, `D1-1`, `S-1` / `T-1` / `P-1`, `L2-3` / `L3-1`, `CRUD-1`, `IR1-1`, `AC-001`, `UC-2b`, `X-1`.
+- **Situation ids:** the reference file's id is the one to use. `EP-1`, `BVA-2`, `F-0` / `F-1`, `DC-3`, `R1-1`, `DT-4`, `D1-1`, `S-1` / `T-1` / `P-1`, `L2-3` / `L3-1`, `CRUD-1`, `IR1-1`, `AC-001`, `UC-2b`, `PB-1`, `X-1`. Real-service integration keeps the ids of the main technique.
