@@ -37,13 +37,13 @@ The target is what the person names: a path, a URL, a branch, a commit range, or
 
 A URL with no repo still runs the live checks of groups 1 and 2. A UI file you cannot read goes under Not checked.
 
-The scope is a diff and no changed file is a UI file: return only `Nothing to check: no UI file changed` and stop. A path or URL the person named is never Nothing to check.
+The scope is a diff and no changed file is a UI file: return only `Nothing to check: no UI file changed` and stop. Inside `code-audit`, return the line auditor H asks instead. A path or URL the person named is never Nothing to check.
 
 ## Steps
 
 1. **Scope.** List the UI files in scope and their screens. A UI file whose screen you cannot name: put its live checks under Not checked, with the reason. Its static checks still run.
 2. **Scratch folder.** Alone: `OUT=$(mktemp -d)`. Inside `code-audit`: `OUT` is the auditor's scratch folder. Note its absolute path. Every later write goes there.
-3. **Open the UI when you can.** A URL the person named: use it. Otherwise read the start command from `AGENTS.md`, then from `package.json` scripts (`dev`, `start`, `preview`). Start the server only when it is not already running. Note the base URL. No start command, or the server fails: live checks go under Not checked, with the reason.
+3. **Open the UI when you can.** A URL the person named: use it. Otherwise read the start command from `AGENTS.md`, then from `package.json` scripts (`dev`, `start`, `preview`). Start the server only when it is not already running. Note the base URL, and join each route from step 1 to it. No start command, or the server fails: live checks go under Not checked, with the reason.
 4. **Live checks** of [checks.md](references/checks.md) groups 1 and 2 on each screen:
    - Prefer the harness browser tools when they can open the URL, set a viewport, wait, screenshot, and read the console and the network. Write each screen's screenshots under `$OUT/<screen-slug>/`. Make the slug from the screen path: `/` is `home`, `/settings/profile` is `settings-profile`.
    - Else run the helper once per screen, with this skill's real path and a new slug folder each time:
@@ -57,7 +57,7 @@ The scope is a diff and no changed file is a UI file: return only `Nothing to ch
      | Exit | Do |
      | --- | --- |
      | `0` | Read `$OUT/<screen-slug>/report.json`. Each entry in `overlaps`, `clippedText`, `horizontalOverflow`, `brokenImages`, `consoleErrors`, `failedRequests`, and `unsafeUrls` is evidence for rules 1.3 to 1.9, in that order. Apply those rules, with their exceptions, and write findings. Do not paste the JSON. |
-     | `1` | A usage error or an `--out` inside a repo: fix the command and run it again. |
+     | `1` | A usage error or an `--out` inside a repo: fix the command and run it once more. Any other exit 1, or a second one: put that screen under Not checked, with the script's message, and go on with the next screen. |
      | `2` | No Playwright or no browser: put the live checks of groups 1 and 2 under Not checked, with the script's message, and go to step 5. |
      | `3` | The page did not open: put that screen under Not checked, with the error, and go on with the next screen. |
 

@@ -53,7 +53,7 @@ Each word below has this one meaning only.
 
 An auditor returns a list. Each finding has:
 
-- **Where:** `file:line` or `file:line-line`, or the file and the symbol.
+- **Where:** `file:line` or `file:line-line`, or the file and the symbol. Auditor H may use the screen URL and the viewport when the finding has no file.
 - **What and why:** the problem, and the rule it breaks: the skill and its rule number, or the source a pattern comes from.
 - **Scenario:** the input, the call, or the order of events that goes wrong.
 - **Visual:** a Mermaid diagram, only when the problem is a flow, a call chain, or a module shape. An auditor D finding has no Visual.

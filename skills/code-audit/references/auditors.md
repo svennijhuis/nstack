@@ -83,6 +83,8 @@ No `[P0]`–`[P3]` entry: return the line `no findings`. The skill is not instal
 
 Follow `ui-audit` on the change in the brief, with this auditor's scratch folder. Return its findings by [Finding](../SKILL.md#finding), not its own report:
 
+- Nothing to check: return only `nothing to check: no UI file changed`.
+- Where: `file:line` when you have it, else the screen URL and the viewport.
 - Importance: the importance table of `ui-audit`, as it is.
 - Kind: `test` for a group 5 finding, `ui` for every other.
 - Check: the `ui-audit` rule, such as `ui-audit` rule 1.5.
