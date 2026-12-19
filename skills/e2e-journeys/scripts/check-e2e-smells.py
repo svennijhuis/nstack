@@ -99,11 +99,15 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def is_e2e_dir_name(name: str) -> bool:
+    lowered = name.lower()
+    return lowered in E2E_DIR_NAMES or lowered.endswith(".e2e")
+
+
 def is_e2e_file(path: Path) -> bool:
     if path.suffix.lower() not in TEST_SUFFIXES:
         return False
-    parts = {part.lower() for part in path.parts}
-    if parts & E2E_DIR_NAMES:
+    if any(is_e2e_dir_name(part) for part in path.parts):
         return True
     return bool(NAME_HINT.search(path.name) or NAME_HINT.search(str(path)))
 

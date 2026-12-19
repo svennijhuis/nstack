@@ -51,9 +51,9 @@ A payment provider, mail, or any service you cannot run locally is a mock or tha
 
 ## Explore, then execute
 
-`playwright-cli` is for walking the running app: open, snapshot, click, fill, read accessible names, `generate-locator`. Use it to learn the labels. Then close it.
+`playwright-cli` or `npx playwright cli` is for walking the running app: open, snapshot, click, fill, read accessible names, `generate-locator`. Use it to learn the labels. Then close it.
 
-The suite runs only with `npx playwright test` or `dotnet test`. A green `playwright-cli` session is not a passing test.
+The suite runs only with `npx playwright test` or `dotnet test`. A green explore session is not a passing test.
 
 Find each control the way a person does: by role and name, by label, or by test id when the control has no accessible name. Wait for the confirmation, the error, or the next heading. Never wait a fixed number of milliseconds.
 
@@ -70,10 +70,10 @@ If a new test fails, ask whether the test or the app is wrong before changing ei
 Add one journey, make it green, run the smell checker, run the suite twice. Then the next journey.
 
 ```sh
-python3 scripts/check-e2e-smells.py
+python3 <e2e-journeys-skill-dir>/scripts/check-e2e-smells.py <e2e-test-paths>
 ```
 
-Exit 1 is a fail. Fix every printed `file:line` before the next run.
+`<e2e-journeys-skill-dir>` is the installed skill folder. `<e2e-test-paths>` are the repo's end-to-end test files or folders, including a `*.E2E` project. Any non-zero exit is a fail. Fix every printed `file:line` before the next run.
 
 Two consecutive suite runs must both exit 0. A pass then a fail is a flake. Treat it as a bug.
 

@@ -70,7 +70,7 @@ test("J-1 shopper checks out", async ({ page }) => {
 });
 ```
 
-Explore with `playwright-cli` against the isolated `baseURL`. Then write the test. Run `npx playwright test e2e/checkout.spec.ts` until J-1 is green, then the full `npx playwright test`.
+Explore with `playwright-cli` or `npx playwright cli` against the isolated `baseURL`. Then write the test. Run `npx playwright test e2e/checkout.spec.ts` until J-1 is green, then the full `npx playwright test`.
 
 Payment stays in the provider's test mode, or behind a local mock the fixture starts.
 
@@ -96,7 +96,19 @@ Use the target framework the test project builds. Name the project `*.E2E` or pu
 
 ### Isolated AppHost
 
-`DistributedApplicationTestingBuilder` starts the AppHost for the test run. Pass `--environment=Testing`. Disable persistent data volumes so the database is empty at start. Wait until the frontend resource is healthy. Never `Thread.Sleep` or `Task.Delay` for startup.
+`DistributedApplicationTestingBuilder` starts the AppHost for the test run. Pass `--environment=Testing`. Persistent volumes stay on in development only when the AppHost gates `WithDataVolume()` on configuration. `UseVolumes=false` takes effect only when that gate exists. Wait until the frontend resource is healthy. Never `Thread.Sleep` or `Task.Delay` for startup.
+
+In the AppHost:
+
+```csharp
+var postgres = builder.AddPostgres("postgres");
+if (builder.Configuration.GetValue("UseVolumes", true))
+{
+    postgres.WithDataVolume();
+}
+```
+
+In the test fixture:
 
 ```csharp
 var appHost = await DistributedApplicationTestingBuilder
@@ -105,6 +117,21 @@ var app = await appHost.BuildAsync();
 await app.StartAsync();
 await app.ResourceNotifications.WaitForResourceHealthyAsync("web");
 var frontendUrl = app.GetEndpoint("web").ToString().TrimEnd('/');
+```
+
+If the AppHost always calls `WithDataVolume()`, strip volume mounts in the fixture after `CreateAsync`:
+
+```csharp
+foreach (var resource in appHost.Resources)
+{
+    foreach (var mount in resource.Annotations.OfType<ContainerMountAnnotation>().ToList())
+    {
+        if (mount.Type == ContainerMountType.Volume)
+        {
+            resource.Annotations.Remove(mount);
+        }
+    }
+}
 ```
 
 Share the AppHost and the browser across the class with `IAsyncLifetime` (xUnit), or the matching one-time setup of the repo's test framework. Give each test its own browser context.
@@ -139,4 +166,4 @@ public async Task J1_ShopperChecksOut()
 
 The one command is `dotnet test` on the end-to-end project, for example `dotnet test tests/App.E2E`. That command starts the AppHost through the fixture. Do not ask the person to run `aspire run` first.
 
-Explore with `playwright-cli` against the frontend URL the AppHost assigned. Then write the test and run `dotnet test`.
+Explore with `playwright-cli` or `npx playwright cli` against the frontend URL the AppHost assigned. Then write the test and run `dotnet test`.
