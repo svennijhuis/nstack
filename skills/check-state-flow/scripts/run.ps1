@@ -132,6 +132,9 @@ if ($out) {
 
 & $java @jvm -cp classes ModelCheck @checker
 $status = $LASTEXITCODE
+if ($status -lt 0 -or $status -gt 128) {
+    Say "java was killed (exit $status: the system ran out of memory and took it back, or it was stopped from outside), so no rule result counts"
+}
 
 if ($out -and (Test-Path (Join-Path $out 'chart.mmd'))) {
     $pele = Join-Path (Join-Path $cache $peleFolder) 'package'

@@ -78,7 +78,7 @@ public final class ModelCheck {
     private static final int EXIT_MODEL_ERROR = 3;
     private static final int EXIT_CRASH = 4;
     private static final int TWICE_SAMPLE = 10_000;
-    private static final int GROWTH_SAMPLE = 100_000;
+    private static final int GROWTH_SAMPLE = 300_000;
     private static final Set<String> MUTABLE_TYPES = Set.of("java.util.ArrayList", "java.util.LinkedList", "java.util.Vector",
             "java.util.Stack", "java.util.ArrayDeque", "java.util.PriorityQueue", "java.util.HashMap", "java.util.LinkedHashMap",
             "java.util.TreeMap", "java.util.IdentityHashMap", "java.util.WeakHashMap", "java.util.EnumMap", "java.util.HashSet",
@@ -122,6 +122,35 @@ public final class ModelCheck {
                     + " fix the model where the lines below point, and run again.");
             printModelFrames(cause);
             System.exit(EXIT_CRASH);
+        }
+    }
+
+    /**
+     * Whether the heap is still over 92% full right after a garbage collection. Java then spends minutes collecting
+     * before it gives up with OutOfMemoryError; stopping here gives the same CRASH without the wait.
+     */
+    private static final class HeapWatch {
+        private static final List<java.lang.management.MemoryPoolMXBean> POOLS = watchedPools();
+
+        private static List<java.lang.management.MemoryPoolMXBean> watchedPools() {
+            List<java.lang.management.MemoryPoolMXBean> pools = new ArrayList<>();
+            for (java.lang.management.MemoryPoolMXBean pool : java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
+                long max = pool.getUsage() == null ? -1 : pool.getUsage().getMax();
+                if (pool.getType() == java.lang.management.MemoryType.HEAP && pool.isCollectionUsageThresholdSupported() && max > 0) {
+                    pool.setCollectionUsageThreshold((long) (max * 0.92));
+                    pools.add(pool);
+                }
+            }
+            return pools;
+        }
+
+        static boolean nearlyFull() {
+            for (java.lang.management.MemoryPoolMXBean pool : POOLS) {
+                if (pool.isCollectionUsageThresholdExceeded()) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 
@@ -221,6 +250,7 @@ public final class ModelCheck {
         while (!complete && !broken.isEmpty() && !broken.equals(pass.pruneRules)) {
             Set<String> alreadyReported = new LinkedHashSet<>(broken);
             earlier.add(pass);
+            pass.releaseForRerun();
             pass = new ModelCheck(spec, options, Set.copyOf(broken), Set.copyOf(reachedEver));
             pass.say("");
             pass.say("Rerun without exploring past the states that break " + String.join(", ", broken)
@@ -245,6 +275,27 @@ public final class ModelCheck {
             return EXIT_RULE_BROKEN;
         }
         return pass.anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
+    }
+
+    /**
+     * Before a rerun: keeps only what absorbPaths reads, the states on this pass's paths, and lets the rest go, so a
+     * rerun at the state limit does not need memory for two full passes.
+     */
+    private void releaseForRerun() {
+        Set<Object> keep = new HashSet<>();
+        pathEnds.values().forEach(ends -> ends.forEach(end -> {
+            keep.addAll(printedPath(end));
+            keep.addAll(loops.getOrDefault(end, List.of()));
+        }));
+        arrivals.keySet().retainAll(keep);
+        rulesBrokenIn.keySet().retainAll(keep);
+        loopStates.retainAll(keep);
+        predecessors.clear();
+        prunedStates.clear();
+        labelsTo.clear();
+        labelsChild.clear();
+        labelsLast.clear();
+        sampleStored.clear();
     }
 
     /** Copies the paths an earlier pass printed into this one, so the chart of a rerun still shows and marks them, numbered as printed. */
@@ -342,6 +393,9 @@ public final class ModelCheck {
                     sampleStored.put(step.to(), step.to());
                 }
                 warnAboutMutableParts(step.to());
+                if ((arrivals.size() & 4095) == 0 && HeapWatch.nearlyFull()) {
+                    throw new OutOfMemoryError("the heap stayed nearly full after garbage collection");
+                }
                 queue.add(step.to());
             }
         }
@@ -425,7 +479,8 @@ public final class ModelCheck {
         int stride = Math.max(1, arrivals.size() / GROWTH_SAMPLE);
         int index = 0;
         for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
-            if (index++ % stride != 0) {
+            // A state past withinBounds is not explored, so a value there is bounded already: leave it out.
+            if (index++ % stride != 0 || !spec.withinBounds(entry.getKey())) {
                 continue;
             }
             int depth = entry.getValue().depth();
@@ -503,35 +558,66 @@ public final class ModelCheck {
 
     /** The parts of a state the checker reads: a record's components, or the fields of a plain class of the model. */
     private static List<Map.Entry<String, Object>> partsOf(Object value) {
-        List<Map.Entry<String, Object>> parts = new ArrayList<>();
-        Class<?> type = value.getClass();
-        if (type.isRecord()) {
-            for (java.lang.reflect.RecordComponent part : type.getRecordComponents()) {
-                try {
-                    java.lang.reflect.Method accessor = part.getAccessor();
-                    accessor.setAccessible(true);
-                    parts.add(new java.util.AbstractMap.SimpleEntry<>(part.getName(), accessor.invoke(value)));
-                } catch (ReflectiveOperationException | RuntimeException ignored) {
-                    // A part the checker cannot read is left out.
-                }
-            }
-        } else if (isPlainModelClass(type)) {
-            for (Class<?> level = type; level != null && level != Object.class; level = level.getSuperclass()) {
-                for (java.lang.reflect.Field field : level.getDeclaredFields()) {
-                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
-                        continue;
-                    }
-                    try {
-                        field.setAccessible(true);
-                        parts.add(new java.util.AbstractMap.SimpleEntry<>(field.getName(), field.get(value)));
-                    } catch (ReflectiveOperationException | RuntimeException ignored) {
-                        // A field the checker cannot read is left out.
-                    }
-                }
+        Reader[] readers = READERS.get(value.getClass());
+        List<Map.Entry<String, Object>> parts = new ArrayList<>(readers.length);
+        for (Reader reader : readers) {
+            try {
+                parts.add(new java.util.AbstractMap.SimpleEntry<>(reader.name(), reader.read(value)));
+            } catch (Error error) {
+                throw error;
+            } catch (Throwable ignored) {
+                // A part the checker cannot read is left out.
             }
         }
         return parts;
     }
+
+    /** Reads one part of a state: a record component or a field, through a method handle made once per class. */
+    private record Reader(String name, java.lang.invoke.MethodHandle getter) {
+        Object read(Object value) throws Throwable {
+            return getter.invoke(value);
+        }
+    }
+
+    /**
+     * The readers of each class, made once: reflection that looks up and opens an accessor on every call made the
+     * search for arrays and the growth report many times slower than the checker itself.
+     */
+    private static final ClassValue<Reader[]> READERS = new ClassValue<>() {
+        @Override
+        protected Reader[] computeValue(Class<?> type) {
+            List<Reader> readers = new ArrayList<>();
+            java.lang.invoke.MethodHandles.Lookup lookup = java.lang.invoke.MethodHandles.lookup();
+            if (type.isRecord()) {
+                for (java.lang.reflect.RecordComponent part : type.getRecordComponents()) {
+                    try {
+                        java.lang.reflect.Method accessor = part.getAccessor();
+                        accessor.setAccessible(true);
+                        readers.add(new Reader(part.getName(), lookup.unreflect(accessor).asType(
+                                java.lang.invoke.MethodType.methodType(Object.class, Object.class))));
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        // A part the checker cannot read is left out.
+                    }
+                }
+            } else if (isPlainModelClass(type)) {
+                for (Class<?> level = type; level != null && level != Object.class; level = level.getSuperclass()) {
+                    for (java.lang.reflect.Field field : level.getDeclaredFields()) {
+                        if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+                            continue;
+                        }
+                        try {
+                            field.setAccessible(true);
+                            readers.add(new Reader(field.getName(), lookup.unreflectGetter(field).asType(
+                                    java.lang.invoke.MethodType.methodType(Object.class, Object.class))));
+                        } catch (ReflectiveOperationException | RuntimeException ignored) {
+                            // A field the checker cannot read is left out.
+                        }
+                    }
+                }
+            }
+            return readers.toArray(new Reader[0]);
+        }
+    };
 
     /** A class the model wrote that is not a record or an enum: the checker cannot trust its equals and hashCode. */
     private static boolean isPlainModelClass(Class<?> type) {

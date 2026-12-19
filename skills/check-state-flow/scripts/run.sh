@@ -81,6 +81,9 @@ fi
 
 "$jdk_bin/java" ${jvm[@]+"${jvm[@]}"} -cp classes ModelCheck ${checker[@]+"${checker[@]}"}
 status=$?
+if [ "$status" -gt 128 ]; then
+    echo "run: java was killed by signal $((status - 128)) (137: the system ran out of memory and took it back; 143: stopped from outside), so no rule result counts" >&2
+fi
 
 if [ -n "$out" ] && [ -f "$out/chart.mmd" ]; then
     rm -f "$out/chart.svg"
