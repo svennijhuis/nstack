@@ -44,19 +44,22 @@ When the scope is a diff and no changed file is a UI file: return only the line 
 
 ## Steps
 
-1. **Scope.** List the UI files and the screens. Nothing to check: stop as [Scope](#scope) says.
+1. **Scope.** List the UI files and the screens. A URL the person named is a screen. Otherwise a screen is a route a UI file in scope defines, or a route those files link to, joined to the base URL from step 3. A UI file whose screen you cannot name: put its live checks under Not checked, with the reason; static checks still run. Nothing to check: stop as [Scope](#scope) says.
 2. **Scratch folder.** `OUT=$(mktemp -d)`. Note its absolute path. Every later write goes there.
-3. **Open the UI when you can.** A URL the person named: use it. Otherwise read the start command from `AGENTS.md`, then from `package.json` scripts (`dev`, `start`, `preview`). Start the server only when it is not already running. Note the base URL. No start command, or the server fails: live browser checks go under Not checked, with the reason. Static checks still run.
+3. **Open the UI when you can.** A URL the person named: use it. Otherwise read the start command from `AGENTS.md`, then from `package.json` scripts (`dev`, `start`, `preview`). Start the server only when it is not already running. Note the base URL. Then join each route from step 1 to this base URL. No start command, or the server fails: live browser checks go under Not checked, with the reason. Static checks still run.
 4. **Live browser checks** of [checks.md](references/checks.md) groups 1 and 2, when a browser is available:
-   - Prefer the harness browser tools when they can open the URL, set a viewport, wait, screenshot, and read the console and the network.
+   - Prefer the harness browser tools when they can open the URL, set a viewport, wait, screenshot, and read the console and the network. Write each screen's screenshots under `$OUT/<screen-slug>/`.
    - Else run the helper, with this skill's real path:
 
      ```sh
-     node <skill-folder>/scripts/check-ui-browser.mjs --url "<url>" --out "$OUT"
+     node <skill-folder>/scripts/check-ui-browser.mjs --url "<url>" --out "$OUT/<screen-slug>"
      ```
 
-     Repeat for each screen. The script waits for `document.fonts.ready`, checks viewports `1440x900`, `390x844`, `375x812`, and `360x640`, and writes screenshots and `report.json` under `$OUT`.
+     Repeat for each screen, with a new `<screen-slug>` folder each time. Make the slug from the screen path: `/` is `home`, `/settings/profile` is `settings-profile`. The script waits for `document.fonts.ready`, checks viewports `1440x900`, `390x844`, `375x812`, and `360x640`, and writes screenshots and `report.json` under `$OUT/<screen-slug>`.
+   - After each helper run, read `$OUT/<screen-slug>/report.json`. Each `horizontalOverflow`, `brokenImages`, `consoleErrors`, `failedRequests`, `overlaps`, `clippedText`, and `unsafeUrls` entry is evidence for [checks.md](references/checks.md) rules 1.3-1.9. Apply those rules, including the rule 1.4 truncation exception, and write findings. Do not paste the JSON as the report.
    - Playwright or a browser missing, or the script exits 2: put the live checks of groups 1 and 2 under Not checked, with the script's message. Do not stop. Run the static checks.
+   - The script exits 1 because the page failed to open: put that screen under Not checked, with the error, and continue with the other screens and the static checks.
+   - The script exits 1 for a usage error or an `--out` inside the repo: fix the command or the folder and retry.
    - After `document.fonts.ready`, also check `375x812` and `360x640` when the helper or the harness did not. Look at each screenshot for overlap and clipped text the script can miss.
 5. **Static checks** of groups 1 (DOM XSS sinks in source), 2 (when axe-core did not run), 3, 4, and 5, on every UI file in scope. Read [checks.md](references/checks.md) and apply every numbered rule.
 6. **axe-core.** When the live page is open and `axe-core` can run (a harness inject, or `axe-core` already in the repo), run it at each viewport of group 1. Each violation is a finding that cites the WCAG criterion axe names. axe-core missing: apply the WCAG 2.2 AA checklist in group 2.
@@ -81,13 +84,13 @@ Each finding has:
 - **Origin:** `new` or `existing`, by [New or existing](#rules-that-outrank-the-rest).
 - **Check:** the rule that found it, such as `ui-audit` rule 1.5.
 
-End the list with **Not checked:** each rule, screen, or live check you could not run, with the reason. Nothing to check: return only that line. Ran the checks and found nothing: return the Not checked lines and the line `no findings`. Never return empty output.
+Never return empty output. The finished report is [Report](#report), not this list alone.
 
 ## Report
 
-One line on the scope. Then `Nothing to check` when that applies. Then these chapters, in this order:
+One line on the scope. Nothing to check already stopped in [Scope](#scope). Otherwise these chapters, in this order:
 
 1. **Findings.** The `new` rows only. None: write `none`. Otherwise list `high` first, then `medium`, `low`, `question`. Each finding uses [Finding](#finding).
 2. **Existing problems.** The `existing` rows, same order. None: write `none`.
-3. **Screenshots.** The scratch folder path, and one line per screenshot file. Live checks did not run: write `none`, and put the reason under Not checked.
+3. **Screenshots.** The scratch folder path, and one line per screenshot file under each `$OUT/<screen-slug>/`. Live checks did not run: write `none`, and put the reason under Not checked.
 4. **Not checked.** Every rule, screen, or live check you could not run, with the reason. Playwright or a browser was missing: say so here, and confirm that groups 3, 4, 5, the static part of group 1, and the WCAG checklist of group 2 still ran. None: write `none`.

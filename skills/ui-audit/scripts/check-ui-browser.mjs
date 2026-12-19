@@ -38,7 +38,7 @@ Options:
 
 Exit codes:
   0  checks ran (report.json may still list layout problems)
-  1  usage error, or the output folder is inside the git repo
+  1  usage error, the output folder is inside the git repo, or the page failed to open
   2  Playwright or a browser is not available
 `;
 
@@ -306,7 +306,11 @@ async function checkViewport(browser, url, viewport, outDir) {
   });
 
   try {
-    await page.goto(url, { waitUntil: "networkidle", timeout: 30000 });
+    try {
+      await page.goto(url, { waitUntil: "load", timeout: 30000 });
+    } catch (error) {
+      throw new Error(`page failed to open: ${error.message}`);
+    }
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) {
         await document.fonts.ready;
