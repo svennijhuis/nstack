@@ -2,7 +2,7 @@
 // Opens one URL in a headless browser, waits for fonts, checks layout at
 // desktop and mobile viewports, and writes screenshots plus report.json.
 // Usage: node check-ui-browser.mjs --url <url> --out <dir>
-// Missing Playwright or a browser: prints a clear message and exits 2.
+// Exit codes are listed in HELP below.
 
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -27,20 +27,24 @@ console errors, failed network requests (4xx/5xx), overlapping elements,
 clipped text, and unsafe javascript: or protocol-relative URLs.
 
 Writes one PNG per viewport and report.json into the output folder.
-The output folder must sit outside the git repo.
+The output folder must sit outside any git repo.
 
 Options:
   --url <url>         Page to open (http, https, or file)
   --out <dir>         Scratch folder for screenshots and report.json
-  --viewport <WxH>    Extra or replacement viewport. Repeatable.
-                      When given, only the named viewports run.
+  --viewport <WxH>    Replaces the default viewports. Repeatable.
   --help              Show this help
 
 Exit codes:
   0  checks ran (report.json may still list layout problems)
-  1  usage error, the output folder is inside the git repo, or the page failed to open
+  1  usage error, the output folder is inside a git repo, or an unexpected error
   2  Playwright or a browser is not available
+  3  the page failed to open or could not be checked; no report.json is written
 `;
+
+const EXIT_USAGE = 1;
+const EXIT_NO_BROWSER = 2;
+const EXIT_PAGE_FAILED = 3;
 
 function printHelp() {
   process.stdout.write(HELP);
@@ -92,6 +96,8 @@ function parseArgs(argv) {
 
 function findGitRoot(startDir) {
   let dir = path.resolve(startDir);
+  while (!fs.existsSync(dir)) dir = path.dirname(dir);
+  dir = fs.realpathSync(dir);
   while (true) {
     if (fs.existsSync(path.join(dir, ".git"))) return dir;
     const parent = path.dirname(dir);
@@ -100,16 +106,11 @@ function findGitRoot(startDir) {
   }
 }
 
-function isInside(parent, child) {
-  const relative = path.relative(path.resolve(parent), path.resolve(child));
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
-}
-
 function unavailable(reason) {
   const payload = { ok: false, reason };
   process.stderr.write(`check-ui-browser: ${reason}\n`);
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
-  process.exit(2);
+  process.exit(EXIT_NO_BROWSER);
 }
 
 async function importIfPresent(specifier) {
@@ -196,13 +197,14 @@ function collectPageIssues() {
     return text.length > 0 || interactive;
   });
 
+  const rects = candidates.map((element) => element.getBoundingClientRect());
   for (let i = 0; i < candidates.length; i += 1) {
     for (let j = i + 1; j < candidates.length; j += 1) {
       const a = candidates[i];
       const b = candidates[j];
       if (a.contains(b) || b.contains(a)) continue;
-      const ra = a.getBoundingClientRect();
-      const rb = b.getBoundingClientRect();
+      const ra = rects[i];
+      const rb = rects[j];
       const overlapX = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const overlapY = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (overlapX > 2 && overlapY > 2) {
@@ -309,7 +311,7 @@ async function checkViewport(browser, url, viewport, outDir) {
     try {
       await page.goto(url, { waitUntil: "load", timeout: 30000 });
     } catch (error) {
-      throw new Error(`page failed to open: ${error.message}`);
+      throw new Error(`page failed to open: ${error.message.split("\n")[0]}`);
     }
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) {
@@ -340,7 +342,7 @@ async function main() {
   } catch (error) {
     process.stderr.write(`check-ui-browser: ${error.message}\n`);
     printHelp();
-    process.exit(1);
+    process.exit(EXIT_USAGE);
   }
 
   if (options.help) {
@@ -351,16 +353,16 @@ async function main() {
   if (!options.url || !options.outDir) {
     process.stderr.write("check-ui-browser: --url and --out are required\n");
     printHelp();
-    process.exit(1);
+    process.exit(EXIT_USAGE);
   }
 
   const outDir = path.resolve(options.outDir);
-  const gitRoot = findGitRoot(process.cwd());
-  if (gitRoot && isInside(gitRoot, outDir)) {
+  const gitRoot = findGitRoot(outDir);
+  if (gitRoot) {
     process.stderr.write(
       `check-ui-browser: output folder ${outDir} is inside the git repo ${gitRoot}. Use a scratch folder outside the repo.\n`,
     );
-    process.exit(1);
+    process.exit(EXIT_USAGE);
   }
 
   fs.mkdirSync(outDir, { recursive: true });
@@ -395,7 +397,7 @@ async function main() {
   } catch (error) {
     await browser.close();
     process.stderr.write(`check-ui-browser: ${error.message}\n`);
-    process.exit(1);
+    process.exit(EXIT_PAGE_FAILED);
   }
   await browser.close();
 
@@ -410,10 +412,7 @@ async function main() {
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }
 
-const isDirectRun = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
-if (isDirectRun) {
-  main().catch((error) => {
-    process.stderr.write(`check-ui-browser: ${error.message}\n`);
-    process.exit(1);
-  });
-}
+main().catch((error) => {
+  process.stderr.write(`check-ui-browser: ${error.message}\n`);
+  process.exit(EXIT_USAGE);
+});

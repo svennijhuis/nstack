@@ -4,11 +4,9 @@ Apply every numbered rule to the UI files and screens in scope. A live rule you 
 
 ## 1. Visual and layout
 
-Run the live rules after `document.fonts.ready`, so a fallback font does not fake an overflow. Check desktop `1440x900` and mobile `390x844`, `375x812`, and `360x640`. The helper [check-ui-browser.mjs](../scripts/check-ui-browser.mjs) covers those viewports when Playwright and a browser are available.
+1.1 **Viewports.** Open each screen in scope at desktop `1440x900` and mobile `390x844`, `375x812`, and `360x640`. A screen you cannot open goes under Not checked.
 
-1.1 **Viewports.** Open each screen in scope at `1440x900`, `390x844`, `375x812`, and `360x640`. A screen you cannot open goes under Not checked.
-
-1.2 **Fonts ready.** Wait for `document.fonts.ready` before you measure overflow, clip, or overlap.
+1.2 **Fonts ready.** Wait for `document.fonts.ready` before you measure overflow, clip, or overlap, so a fallback font does not fake an overflow.
 
 1.3 **No overlapping elements.** Two visible elements that are not ancestor and descendant must not cover each other so that text, a control, or a badge cannot be read or used. Sticky headers, dialogs, and toasts count when they hide content with no way to dismiss or scroll.
 
@@ -26,7 +24,7 @@ Run the live rules after `document.fonts.ready`, so a fallback font does not fak
 
 ## 2. Accessibility
 
-2.1 **axe-core when available.** Run axe-core on each open screen at each viewport of rule 1.1. Each violation is a finding. Copy the WCAG criterion axe names (for example `1.4.3 Contrast (Minimum)`). Do not drop a violation because it looks cosmetic.
+2.1 **axe-core when available.** axe-core is available when the harness can inject it or the repo already has `axe-core`. Run it on each open screen at each viewport of rule 1.1. Each violation is a finding. Copy the WCAG criterion axe names (for example `1.4.3 Contrast (Minimum)`). Do not drop a violation because it looks cosmetic.
 
 2.2 **WCAG 2.2 AA checklist when axe-core is missing.** Check each item below on the screens and UI files in scope. Each finding cites the exact WCAG criterion.
 
@@ -85,7 +83,7 @@ For each changed component or screen that loads data, lists items, or shows a re
 
 ## 5. E2E journey coverage
 
-5.1 **Journeys file.** When `docs/e2e-journeys.md` exists, read it. Each journey the change touches (a screen, a route, or a control the journey uses) needs an E2E test that would fail if the journey broke. A touched journey with no such test is a finding. The file missing: skip this rule, and say `docs/e2e-journeys.md is missing` under Not checked. Do not invent journeys.
+5.1 **Journey list.** The journey list is `docs/e2e-journeys.md`, which the `e2e-journeys` skill writes: a table with one row per journey, an id (`J-1`, `J-2`, ...), a start, steps, and an observable result. No such file: put `no journey list` under Not checked, skip this rule, and report no finding for it. Do not invent journeys. Otherwise each journey the change touches, because its start, a step, or its result uses a screen, route, or control in scope, needs an E2E test that checks its observable result. `e2e-journeys` starts that test's name with the journey id. A touched journey with no such test is a finding.
 
 5.2 **Flaky and brittle smells.** Report an E2E test the change adds or edits, or a test that covers a touched journey, when it has one of these:
 

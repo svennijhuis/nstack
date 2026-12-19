@@ -1,6 +1,6 @@
 ---
 name: code-audit
-description: Use only when the user types /code-audit, or asks to audit a change, diff, branch, commit range, or pull request with code-audit. Not while you write code, and not for any other review request unless the user names this skill. Report only. Runs the nstack checks on one change with seven auditors in parallel (principles, duplication, comments, test design, patterns, ADRs, state flow, security, architecture, bugs), merges duplicate findings, and changes no file.
+description: Use only when the user types /code-audit, or asks to audit a change, diff, branch, commit range, or pull request with code-audit. Not while you write code, and not for any other review request unless the user names this skill. Report only. Runs the nstack checks on one change with eight auditors in parallel (principles, duplication, comments, test design, patterns, ADRs, state flow, security, architecture, bugs, UI), merges duplicate findings, and changes no file.
 ---
 
 You are the orchestrator. You scope the change once, start one auditor per group of checks, and merge what they return into one report. You check nothing outside an auditor. With the third runner of step 3 you run each auditor yourself, as that auditor, from its packet only.
@@ -22,6 +22,7 @@ Each word below has this one meaning only.
 
 - its scratch folder;
 - the cache folder of `check-state-flow` (`scripts/get-jdk.sh`, `scripts/get-pele.sh`), in auditor D;
+- files that the repo's dev server writes and its `.gitignore` ignores, when auditor H starts the UI;
 - files that the repo's own test command writes and its `.gitignore` ignores, when an auditor runs the existing tests.
 
 **New or existing.** Every finding says whether the change brings it. **New:** the change adds the problem, or copies or builds on code that has it. **Existing:** the problem was already there, the change does not add it, and it behaves the same before and after the change. Calling code that already has the problem does not make it new. Do not drop an existing problem your check found because the change did not cause it, and do not look past the check in your section.
@@ -38,7 +39,7 @@ Each word below has this one meaning only.
 
 1. **Scope.** The change is what the person names: a pull request (read it with `gh`), a branch, a commit range, or a path. Named nothing: the current branch against its merge base with the default branch, plus uncommitted work. No changed file: say so and stop.
 2. **Write the brief**, as [Words](#words) defines it.
-3. **Start all seven auditors** of [auditors.md](references/auditors.md), all at once, with the first runner this harness has:
+3. **Start all eight auditors** of [auditors.md](references/auditors.md), all at once, with the first runner this harness has:
    1. a tool that starts a new session and returns that session's finished result in the same call. A tool that only starts a session and returns an id or a status, such as `create_session`, does not count: skip it;
    2. a tool that starts a subagent;
    3. none: run the auditors yourself, one after another, each from its packet only.
@@ -61,7 +62,7 @@ An auditor returns a list. Each finding has:
 
   | Importance | When |
   | --- | --- |
-  | `high` | Wrong behavior, data loss, a security hole, a broken contract, changed behavior that no test covers, or a `strong` finding of auditor F. Auditor G instead uses its own priority map |
+  | `high` | Wrong behavior, data loss, a security hole, a broken contract, changed behavior that no test covers, or a `strong` finding of auditor F. Auditors G and H instead use their own importance maps |
   | `medium` | Breaks a rule and makes the next change harder |
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |
@@ -73,7 +74,8 @@ An auditor returns a list. Each finding has:
   | `bug` | Auditor G; auditor A, Principles, by the exception above. Wrong behavior, data loss, or a broken contract |
   | `security` | Auditor E. A security defect |
   | `state` | Auditor D. A stored-state transition or invariant issue |
-  | `test` | Auditor B. Missing, redundant, or flawed test coverage |
+  | `ui` | Auditor H, groups 1 to 4. A layout, accessibility, design-token, or UI-state issue |
+  | `test` | Auditor B; auditor H, group 5. Missing, redundant, or flawed test coverage, or a journey with no E2E test |
   | `duplication` | Auditor A, Duplication. A copied rule, constant, format, mapping, or logic |
   | `architecture` | Auditor F. A module boundary, dependency, or structural issue |
   | `style` | Auditor A, Principles and Comments; auditor C, Patterns. Naming, function shape, comments, or a repo pattern mismatch |
@@ -117,4 +119,5 @@ One line on the change. Then one line per auditor that had nothing to check, wit
 
    Then the count, after both chapters, including when one is `none`: findings the auditors returned, new rows, and existing rows. Every id appears in Found by exactly once.
 3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name, the chart auditor D returned, as it came back, and, when auditor D returned a path, the full path of its `chart.svg`. That file colors bug path arrows only on a flat chart. No path: do not add one; the reason is under Things we did not check. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
-4. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
+4. **Screenshots.** Only when auditor H returned a `Screenshots:` line: that folder path, as it came back.
+5. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
