@@ -46,24 +46,7 @@ The one command is `npx playwright test`. If the repo wraps that in a package sc
 
 ### Test pattern
 
-```ts
-import { test, expect } from "@playwright/test";
-
-test("J-1 shopper checks out", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Sign in" }).click();
-  await page.getByLabel("Email").fill("shopper@example.test");
-  await page.getByLabel("Password").fill("correct-horse");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("button", { name: "Add to cart" }).click();
-  await page.getByRole("link", { name: "Cart" }).click();
-  await page.getByRole("button", { name: "Pay now" }).click();
-  await expect(page.getByRole("heading", { name: "Order confirmed" })).toBeVisible();
-  await expect(page.getByTestId("order-total")).toHaveText("$40.00");
-  await page.getByRole("link", { name: "Orders" }).click();
-  await expect(page.getByRole("row", { name: /J-1/ })).toBeVisible();
-});
-```
+One test per journey, named by its id (`J-1 shopper checks out`). Use `getByRole`, `getByLabel` or `getByTestId`, and end each step that matters with an `expect` on a visible result.
 
 Explore against the fixture's `baseURL`. Run `npx playwright test e2e/checkout.spec.ts` until J-1 is green, then the full `npx playwright test`.
 
@@ -134,7 +117,7 @@ If the repo has no Aspire AppHost, start the database and the service fakes with
 
 ### Test pattern
 
-Write the test like the TypeScript pattern above, with `GetByRole`, `GetByLabel`, `GetByTestId` and `Expect` from `Microsoft.Playwright.Assertions`. The smell checker fails `[Fact(Skip = "...")]`, so do not commit one.
+One test per journey, named by its id (`J1_ShopperChecksOut`). Use `GetByRole`, `GetByLabel` or `GetByTestId`, and `Expect` from `Microsoft.Playwright.Assertions` on a visible result. The smell checker fails `[Fact(Skip = "...")]`, so do not commit one.
 
 The one command is `dotnet test` on the end-to-end project, for example `dotnet test tests/App.E2E`. That command starts the AppHost through the fixture. Do not ask the person to run `aspire run` first.
 
