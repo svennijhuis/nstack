@@ -1,23 +1,25 @@
 ---
 name: principle-simplify
-description: Use before and while you write, add, implement, fix, or change code in any language, in source code or tests, and when you refactor or review code, or when the user asks to check or simplify the code in a path. Not for reading, explaining or planning code unless the user asks for this check. Checks every line you add or change so the change holds only the code the requested behavior needs and is as short as it can be while it stays clear.
+description: Use before and while you write, add, implement, fix, refactor, or change code in any language, in source code or tests, or when the user asks to check a path for extra code. Not for reading, explaining, reviewing or planning code unless the user asks for this check. Checks every line you add or change so the change holds only the code the requested behavior needs and is as short as it can be while it stays clear.
 ---
 
 Every line is a line someone must read, test, and keep working. Default to subtraction: leave the code simpler, behind the same or a smaller surface, than you found it. Before you write code, and again after, stop and check it against the rules below. Language best practice wins for how the code is written. Existing code does not override it. Never invent a new convention.
 
-Check the code you add or change. When the person asks you to check or simplify some code, every line in that code counts as changed for this skill: fix it the same way.
+Check the code you add or change. When the person asks you to check some code for extra code, every line in that code counts as changed for this skill: fix it the same way.
 
-This skill does not repeat what other skills own. A copy that already exists in the repo, and removing duplication: `principle-dont-repeat-yourself`. Use the standard library or the platform when it already does the job. Function size, nesting, and one thing per function: `principle-functions`. Names: `principle-naming`.
+This skill does not repeat what other skills own. A copy that already exists in the repo, and removing duplication: `principle-dont-repeat-yourself`. Function size, nesting, and one thing per function: `principle-functions`. Names: `principle-naming`. Access and pass-through methods on objects: `principle-data-abstraction`. Use the standard library or the platform when it already does the job.
+
+Another nstack skill always wins over this one. Never remove, inline, merge, or skip code another nstack skill requires: a function `principle-functions` splits out, a boundary or interface `principle-boundaries` asks for, error handling `principle-error-handling` asks for, a test `test-design` asks for, or a fix another skill makes in the code you touch. That code counts as needed by every rule below.
 
 ## Rules
 
-1. **Justify every added line.** Every line you add or change traces to the requested behavior. Ask whether the code is needed at all. Delete every line that is not. Code or a check another `principle-*` skill requires counts as needed.
+1. **Justify every added line.** Every line you add or change traces to the requested behavior. Ask whether the code is needed at all. Delete every line that is not.
 2. **No speculative code.** Add no feature, option, configuration, extension point, or parameter the request does not need. Add no guard, validator, or parser for a state that cannot happen. Design for the use the code has, not for edge cases you imagine.
-3. **No single-use abstraction.** Add no layer, interface, wrapper, adapter, or helper that only forwards, has one caller, or has one implementation and no second reason to exist: inline it. Every layer is one more step a reader must trace. Keep a helper or abstraction another `principle-*` skill requires.
+3. **No forward-only abstraction.** Add no layer, wrapper, adapter, or helper that only forwards a call, and no interface with one implementation and no second reason to exist (a test double or a boundary counts as a second reason): inline it. Every layer is one more step a reader must trace. A function with one caller that does one named thing is not a layer; it stays.
 4. **Subtract first.** Remove code this change makes dead or replaced, before you add new code, then build on the simpler base. When a reference holds nothing new, delete it; leave no stub. Get to the minimum before you polish.
-5. **Shrink when it is too big.** When a shorter version gives the same behavior and reads as clearly, rewrite to the shorter version. Fewer lines beat elaborate boilerplate. Cut needless intermediate steps. Choose clarity over brevity: never pack code into dense one-liners, nested conditional expressions, or clever constructs only to save lines.
-6. **Keep the diff surgical.** Change no code the task does not need. List simplifications outside the task in your summary; do not mix them into the change.
-7. **Shrink state scope.** Prefer a local over a field, a field over module state, module state over a global. Derive a value instead of keeping a copy in sync. A command that changes state stays a command: `principle-functions` rule 7 decides do or answer, and this skill's rule 8 keeps every side effect.
+5. **Shrink when it is too big.** When a shorter version gives the same behavior and reads as clearly, rewrite to the shorter version. Fewer lines beat elaborate boilerplate. Cut needless intermediate steps. Shorter never means fewer functions: `principle-functions` decides how code is split. Choose clarity over brevity: never pack code into dense one-liners, nested conditional expressions, or clever constructs only to save lines.
+6. **Keep the diff surgical.** Change no code the task does not need, apart from what another nstack skill tells you to fix in the code you touch. List other simplifications in your summary; do not mix them into the change.
+7. **Shrink state scope.** Prefer a local over a field, a field over module state, module state over a global. Derive a value instead of keeping a copy in sync. A command that changes state stays a command: `principle-functions` rule 7 decides do or answer, and rule 8 keeps every side effect.
 8. **Keep the behavior.** A simplification changes how the code works, never what it does: every output, side effect, and error stays the same.
 
 ## Workflow
