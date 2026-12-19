@@ -1,0 +1,4 @@
+args: --max-states 60
+exit 2
+out: State.a:
+out-not: State.n:

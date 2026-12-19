@@ -1,0 +1,6 @@
+exit 0
+out: WARNING S.view is a view (Collections$UnmodifiableRandomAccessList)
+out: WARNING S.fixed is a mutable Arrays$ArrayList
+out: WARNING S.bits is a mutable BitSet
+out: WARNING S.keys is a view (HashMap$KeySet)
+out: WARNING S.byKey[] is a mutable ArrayList

@@ -1,0 +1,3 @@
+exit 3
+out: MODEL ERROR: S.rows is an array (int[])
+out-not: counter

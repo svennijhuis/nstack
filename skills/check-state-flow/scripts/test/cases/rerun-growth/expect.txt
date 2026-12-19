@@ -1,0 +1,5 @@
+args: --max-states 200
+exit 2
+out: Rerun without exploring past
+out-not: listed in the first pass
+out-not: Still growing

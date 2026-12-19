@@ -1,0 +1,6 @@
+args: --max-states 3000
+exit 2
+out: Still growing at the deepest steps
+out: State.log size:
+out-not: State.clientA:
+out-not: State.clientB:

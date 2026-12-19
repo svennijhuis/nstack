@@ -1,0 +1,2 @@
+exit 0
+out: WARNING S.accounts[].ledger is a mutable ArrayList

@@ -61,23 +61,112 @@ public final class ModelCheck {
 
     public record Step<S>(String label, S to) {}
 
-    private record Arrival<S>(S from, String step) {}
+    private record Arrival<S>(S from, String step, int hash, int depth) {}
+
+    /** The model broke the contract: a state changed after the checker stored it. */
+    private static final class ModelError extends RuntimeException {
+        ModelError(String message) {
+            super(message);
+        }
+    }
 
     private record Options(Path chartFolder, int stateLimit, int pathsPerRule, boolean verbose) {}
 
     private static final int EXIT_ALL_RULES_HOLD = 0;
     private static final int EXIT_RULE_BROKEN = 1;
     private static final int EXIT_INCOMPLETE = 2;
+    private static final int EXIT_MODEL_ERROR = 3;
+    private static final int EXIT_CRASH = 4;
+    private static final int TWICE_SAMPLE = 10_000;
+    private static final int GROWTH_SAMPLE = 300_000;
+    private static final Set<String> MUTABLE_TYPES = Set.of("java.util.ArrayList", "java.util.LinkedList", "java.util.Vector",
+            "java.util.Stack", "java.util.ArrayDeque", "java.util.PriorityQueue", "java.util.HashMap", "java.util.LinkedHashMap",
+            "java.util.TreeMap", "java.util.IdentityHashMap", "java.util.WeakHashMap", "java.util.EnumMap", "java.util.HashSet",
+            "java.util.LinkedHashSet", "java.util.TreeSet", "java.util.RegularEnumSet", "java.util.JumboEnumSet",
+            "java.util.Arrays$ArrayList", "java.util.BitSet");
     private static final String NO_STUCK_STATE = "NoStuckState";
     private static final String CAN_ALWAYS_FINISH = "CanAlwaysFinish";
     private static final int CHART_STATE_BUDGET = 40;
     private static final int CHART_ARROW_WARNING = 30;
     private static final int CHART_ARROW_LIMIT = 60;
 
+    private static final int EXIT_USAGE = 64;
+
     public static void main(String[] arguments) throws Exception {
-        Options options = parseOptions(arguments);
-        Spec<Object> spec = loadModel();
-        System.exit(runWithReruns(spec, options));
+        Options options;
+        try {
+            options = parseOptions(arguments);
+        } catch (RuntimeException error) {
+            System.out.println("usage: ModelCheck [--out folder] [--max-states N] [--paths N] [--verbose]: " + error.getMessage());
+            System.exit(EXIT_USAGE);
+            return;
+        }
+        try {
+            System.exit(runWithReruns(loadModel(), options));
+        } catch (ModelError error) {
+            System.out.println("MODEL ERROR: " + error.getMessage());
+            System.exit(EXIT_MODEL_ERROR);
+        } catch (OutOfMemoryError error) {
+            System.out.println("CRASH: Java ran out of memory, so no rule result counts. Give java more memory"
+                    + " (-Xmx8g on run.sh; the checker keeps every state in memory), or make the model smaller.");
+            System.exit(EXIT_CRASH);
+        } catch (StackOverflowError error) {
+            System.out.println("CRASH: stack overflow, so no rule result counts. A state that holds itself, or an equals,"
+                    + " hashCode, or toString that calls itself, recurses without end.");
+            printModelFrames(error);
+            System.exit(EXIT_CRASH);
+        } catch (Throwable error) {
+            Throwable cause = (error instanceof ReflectiveOperationException || error instanceof ExceptionInInitializerError)
+                    && error.getCause() != null ? error.getCause() : error;
+            System.out.println("CRASH: the model threw " + cause + ", so no rule result counts. This is not a broken rule:"
+                    + " fix the model where the lines below point, and run again.");
+            printModelFrames(cause);
+            System.exit(EXIT_CRASH);
+        }
+    }
+
+    /**
+     * Whether the heap is still over 92% full right after a garbage collection. Java then spends minutes collecting
+     * before it gives up with OutOfMemoryError; stopping here gives the same CRASH without the wait. Only the pools
+     * that hold long-lived objects count (G1 Old Gen, PS Old Gen, Tenured Gen, or a collector's single pool): a
+     * Survivor or Eden pool can stay full after a collection while the old generation is nearly empty.
+     */
+    private static final class HeapWatch {
+        private static final List<java.lang.management.MemoryPoolMXBean> POOLS = watchedPools();
+
+        private static List<java.lang.management.MemoryPoolMXBean> watchedPools() {
+            List<java.lang.management.MemoryPoolMXBean> pools = new ArrayList<>();
+            for (java.lang.management.MemoryPoolMXBean pool : java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
+                long max = pool.getUsage() == null ? -1 : pool.getUsage().getMax();
+                String name = pool.getName();
+                boolean young = name.contains("Eden") || name.contains("Survivor") || name.contains("Young") || name.contains("Nursery");
+                if (pool.getType() == java.lang.management.MemoryType.HEAP && !young && pool.isCollectionUsageThresholdSupported() && max > 0) {
+                    pool.setCollectionUsageThreshold((long) (max * 0.92));
+                    pools.add(pool);
+                }
+            }
+            return pools;
+        }
+
+        static boolean nearlyFull() {
+            for (java.lang.management.MemoryPoolMXBean pool : POOLS) {
+                if (pool.isCollectionUsageThresholdExceeded()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** Prints the stack frames of an exception that are in the model, not in the checker or the JDK, or the first few. */
+    private static void printModelFrames(Throwable error) {
+        List<StackTraceElement> frames = java.util.Arrays.stream(error.getStackTrace())
+                .filter(frame -> !frame.getClassName().startsWith("ModelCheck") && !frame.getClassName().matches("^(java|javax|jdk|sun|com\\.sun)\\..*"))
+                .limit(8).toList();
+        if (frames.isEmpty()) {
+            frames = java.util.Arrays.stream(error.getStackTrace()).limit(8).toList();
+        }
+        frames.forEach(frame -> System.out.println("    at " + frame));
     }
 
     private static Options parseOptions(String[] arguments) {
@@ -87,14 +176,31 @@ public final class ModelCheck {
         boolean verbose = false;
         for (int index = 0; index < arguments.length; index++) {
             switch (arguments[index]) {
-                case "--out" -> chartFolder = Path.of(arguments[++index]);
-                case "--max-states" -> stateLimit = Integer.parseInt(arguments[++index]);
-                case "--paths" -> pathsPerRule = Integer.parseInt(arguments[++index]);
+                case "--out" -> chartFolder = Path.of(valueAfter(arguments, index++));
+                case "--max-states" -> {
+                    stateLimit = Integer.parseInt(valueAfter(arguments, index++));
+                    if (stateLimit < 1) {
+                        throw new IllegalArgumentException("--max-states must be 1 or more");
+                    }
+                }
+                case "--paths" -> {
+                    pathsPerRule = Integer.parseInt(valueAfter(arguments, index++));
+                    if (pathsPerRule < 1) {
+                        throw new IllegalArgumentException("--paths must be 1 or more");
+                    }
+                }
                 case "--verbose" -> verbose = true;
                 default -> throw new IllegalArgumentException("unknown option: " + arguments[index]);
             }
         }
         return new Options(chartFolder, stateLimit, pathsPerRule, verbose);
+    }
+
+    private static String valueAfter(String[] arguments, int index) {
+        if (index + 1 >= arguments.length || arguments[index + 1].startsWith("--")) {
+            throw new IllegalArgumentException(arguments[index] + " needs a value");
+        }
+        return arguments[index + 1];
     }
 
     @SuppressWarnings("unchecked")
@@ -107,6 +213,11 @@ public final class ModelCheck {
     private final Map<Object, Arrival<Object>> arrivals = new LinkedHashMap<>();
     private final Map<String, List<Object>> pathEnds = new LinkedHashMap<>();
     private final Map<String, Set<String>> pathEndKinds = new HashMap<>();
+    /** A path's boxes with repeats joined, as an id per state, so finding a path's kind walks each state once. */
+    private final Map<Object, Integer> labelsTo = new HashMap<>();
+    private final Map<List<Integer>, Integer> labelsChild = new HashMap<>();
+    private final List<Integer> labelsLast = new ArrayList<>();
+    private final Map<String, Integer> labelIds = new HashMap<>();
     private final Map<String, Integer> brokenStateCounts = new HashMap<>();
     private final Map<Object, Set<String>> rulesBrokenIn = new HashMap<>();
     private final List<Object> initialStates = new ArrayList<>();
@@ -119,6 +230,10 @@ public final class ModelCheck {
     private final Set<String> pruneRules;
     private final Set<Object> prunedStates = new HashSet<>();
     private int outOfBounds;
+    private int deepest;
+    /** The first stored states, kept by value, so a new state equal to one of them can be compared with it. */
+    private final Map<Object, Object> sampleStored = new HashMap<>();
+    private int calledTwice;
     private final Map<Object, List<Object>> loops = new HashMap<>();
     private final Set<Object> loopStates = new HashSet<>();
     private static final List<String> REPORT = new ArrayList<>();
@@ -139,6 +254,7 @@ public final class ModelCheck {
         while (!complete && !broken.isEmpty() && !broken.equals(pass.pruneRules)) {
             Set<String> alreadyReported = new LinkedHashSet<>(broken);
             earlier.add(pass);
+            pass.releaseForRerun();
             pass = new ModelCheck(spec, options, Set.copyOf(broken), Set.copyOf(reachedEver));
             pass.say("");
             pass.say("Rerun without exploring past the states that break " + String.join(", ", broken)
@@ -163,6 +279,27 @@ public final class ModelCheck {
             return EXIT_RULE_BROKEN;
         }
         return pass.anyStateFinished ? EXIT_ALL_RULES_HOLD : EXIT_INCOMPLETE;
+    }
+
+    /**
+     * Before a rerun: keeps only what absorbPaths reads, the states on this pass's paths, and lets the rest go, so a
+     * rerun at the state limit does not need memory for two full passes.
+     */
+    private void releaseForRerun() {
+        Set<Object> keep = new HashSet<>();
+        pathEnds.values().forEach(ends -> ends.forEach(end -> {
+            keep.addAll(printedPath(end));
+            keep.addAll(loops.getOrDefault(end, List.of()));
+        }));
+        arrivals.keySet().retainAll(keep);
+        rulesBrokenIn.keySet().retainAll(keep);
+        loopStates.retainAll(keep);
+        predecessors.clear();
+        prunedStates.clear();
+        labelsTo.clear();
+        labelsChild.clear();
+        labelsLast.clear();
+        sampleStored.clear();
     }
 
     /** Copies the paths an earlier pass printed into this one, so the chart of a rerun still shows and marks them, numbered as printed. */
@@ -197,8 +334,10 @@ public final class ModelCheck {
     private boolean check(Set<String> alreadyReported) {
         long startedAt = System.nanoTime();
         boolean complete = explore();
+        checkStoredStatesUnchanged();
         if (complete) {
             checkEveryStateCanFinish();
+            checkStoredStatesUnchanged();
         }
         long milliseconds = (System.nanoTime() - startedAt) / 1_000_000;
         printReport(complete, milliseconds, alreadyReported);
@@ -207,32 +346,509 @@ public final class ModelCheck {
 
     private boolean explore() {
         ArrayDeque<Object> queue = new ArrayDeque<>();
-        for (Object state : spec.initialStates()) {
-            if (arrivals.putIfAbsent(state, new Arrival<>(null, null)) == null) {
+        List<Object> starts = spec.initialStates();
+        if (starts == null || starts.isEmpty()) {
+            throw new ModelError("initialStates() returned no state, so nothing can be checked. Return the starting states.");
+        }
+        Set<String> reserved = new HashSet<>(spec.rules().keySet());
+        reserved.retainAll(Set.of(NO_STUCK_STATE, CAN_ALWAYS_FINISH));
+        if (!reserved.isEmpty()) {
+            throw new ModelError("rules() names a rule " + reserved + ", which the checker adds itself. Rename it.");
+        }
+        for (Object state : starts) {
+            if (arrivals.putIfAbsent(state, new Arrival<>(null, null, state.hashCode(), 0)) == null) {
                 initialStates.add(state);
                 queue.add(state);
+                sampleStored.put(state, state);
+                warnAboutMutableParts(state);
             }
         }
         while (!queue.isEmpty()) {
             Object state = queue.poll();
-            List<Step<Object>> steps = spec.nextSteps(state);
-            if (!inspect(state, steps)) {
+            int stored = storedHash(state);
+            List<Step<Object>> steps = stepsFrom(state, stored);
+            boolean explore = inspect(state, steps);
+            if (state.hashCode() != stored) {
+                throw new ModelError("nextSteps, rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given,"
+                        + " in or after one of the steps " + steps.stream().map(Step::label).toList()
+                        + ". Build each next state from copies (List.copyOf, a new record), and let every check only read the state."
+                        + " The state now: " + state);
+            }
+            if (!explore) {
                 continue;
             }
             for (Step<Object> step : steps) {
                 predecessors.computeIfAbsent(step.to(), ignored -> new ArrayList<>()).add(state);
                 if (arrivals.containsKey(step.to())) {
+                    Object earlier = sampleStored.get(step.to());
+                    if (earlier != null && earlier != step.to() && !String.valueOf(earlier).equals(String.valueOf(step.to()))) {
+                        throw new ModelError(equalButDifferent(step.to()) + " The stored state: " + earlier);
+                    }
                     continue;
                 }
                 if (arrivals.size() >= options.stateLimit()) {
                     inspectQueued(queue);
                     return false;
                 }
-                arrivals.put(step.to(), new Arrival<>(state, step.label()));
+                int depth = arrivals.get(state).depth() + 1;
+                deepest = Math.max(deepest, depth);
+                arrivals.put(step.to(), new Arrival<>(state, step.label(), step.to().hashCode(), depth));
+                if (sampleStored.size() < TWICE_SAMPLE) {
+                    sampleStored.put(step.to(), step.to());
+                }
+                warnAboutMutableParts(step.to());
+                if ((arrivals.size() & 4095) == 0 && HeapWatch.nearlyFull()) {
+                    throw new OutOfMemoryError("the heap stayed nearly full after garbage collection");
+                }
                 queue.add(step.to());
             }
         }
         return true;
+    }
+
+    /**
+     * Calls nextSteps, and stops with a model error when a state changed after it was stored or while nextSteps ran:
+     * a step that changes a list, array, map, or builder in place changes every state that holds it, and the
+     * checker's map of seen states can no longer find them.
+     */
+    private int storedHash(Object state) {
+        Arrival<Object> arrival = arrivals.get(state);
+        if (arrival == null) {
+            throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
+                    + " or builder that this state shares. Build each next state from copies (List.copyOf, a new record)."
+                    + " The state now: " + state);
+        }
+        return arrival.hash();
+    }
+
+    private List<Step<Object>> stepsFrom(Object state, int stored) {
+        List<Step<Object>> steps = spec.nextSteps(state);
+        if (steps == null || steps.stream().anyMatch(step -> step == null || step.to() == null || step.label() == null)) {
+            throw new ModelError("nextSteps returned null, a null step, or a step with a null label or state, from the state " + state
+                    + ". Return an empty list when there is no step.");
+        }
+        if (calledTwice < TWICE_SAMPLE && state.hashCode() == stored) {
+            calledTwice++;
+            checkSameStepsTwice(state, steps);
+        }
+        return steps;
+    }
+
+    /**
+     * Calls nextSteps a second time on the first states it explores. A model whose nextSteps reads or changes anything
+     * besides its argument (a builder, a list, or a counter kept in a field) gives other steps the second time, or changes
+     * the states the first call returned.
+     */
+    private void checkSameStepsTwice(Object state, List<Step<Object>> steps) {
+        List<Integer> hashes = steps.stream().map(step -> step.to().hashCode()).toList();
+        List<Step<Object>> again = spec.nextSteps(state);
+        for (int index = 0; index < steps.size(); index++) {
+            if (steps.get(index).to().hashCode() != hashes.get(index)) {
+                throw new ModelError("calling nextSteps again changed the state its first call returned for the step \""
+                        + steps.get(index).label() + "\", so the two calls share a list, map, or builder."
+                        + " Build each next state from copies (List.copyOf, a new record). That state now: " + steps.get(index).to());
+            }
+        }
+        for (Step<Object> step : steps) {
+            warnAboutMutableParts(step.to());
+        }
+        for (Step<Object> step : again) {
+            warnAboutMutableParts(step.to());
+        }
+        if (!sameSteps(steps, again)) {
+            if (sorted(steps).equals(sorted(again))) {
+                throw new ModelError("nextSteps gave steps that print the same but are not equal when called twice on the same"
+                        + " state, so a state holds a class without equals and hashCode (a plain class, or a lambda that captures"
+                        + " a value), or a NaN in such a class. Use a record, or give the class equals and hashCode."
+                        + " The steps: " + sorted(steps));
+            }
+            int index = 0;
+            while (index < Math.min(steps.size(), again.size()) && steps.get(index).equals(again.get(index))) {
+                index++;
+            }
+            String first = index < steps.size() ? steps.get(index).label() + " -> " + steps.get(index).to() : "no step";
+            String second = index < again.size() ? again.get(index).label() + " -> " + again.get(index).to() : "no step";
+            throw new ModelError("nextSteps gave other steps when called twice on the same state, so it reads or changes"
+                    + " something besides its argument (a builder, a list, or a counter kept in a field). Step " + (index + 1)
+                    + " the first time: " + first + "; the second time: " + second + ". The state: " + state);
+        }
+    }
+
+    /**
+     * At the state limit: the numbers, and the sizes of lists, sets, maps, and arrays, in the state whose largest value is
+     * still rising at the deepest steps. A field that grows without end keeps doing so; a bounded one levels off.
+     */
+    private List<String> growingFields() {
+        Map<String, int[]> largestAtDepth = new java.util.TreeMap<>();
+        int stride = Math.max(1, arrivals.size() / GROWTH_SAMPLE);
+        int index = 0;
+        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
+            // A state past withinBounds is not explored, so a value there is bounded already: leave it out.
+            if (index++ % stride != 0 || !spec.withinBounds(entry.getKey())) {
+                continue;
+            }
+            int depth = entry.getValue().depth();
+            Map<String, Integer> measures = new HashMap<>();
+            measure(entry.getKey(), entry.getKey().getClass().isRecord() ? entry.getKey().getClass().getSimpleName() : "state", 0, measures);
+            measures.forEach((where, value) -> {
+                int[] largest = largestAtDepth.computeIfAbsent(where, ignored -> {
+                    int[] fresh = new int[deepest + 1];
+                    java.util.Arrays.fill(fresh, Integer.MIN_VALUE);
+                    return fresh;
+                });
+                largest[depth] = Math.max(largest[depth], value);
+            });
+        }
+        List<String> lines = new ArrayList<>();
+        if (deepest < 3) {
+            return lines;
+        }
+        int third = deepest / 3;
+        int twoThirds = 2 * deepest / 3;
+        largestAtDepth.forEach((where, largest) -> {
+            int upToThird = upTo(largest, third);
+            int upToTwoThirds = upTo(largest, twoThirds);
+            int upToEnd = upTo(largest, deepest);
+            if (upToEnd > upToTwoThirds && upToTwoThirds > upToThird) {
+                lines.add(where.endsWith(MIN_SUFFIX)
+                        ? where.substring(0, where.length() - MIN_SUFFIX.length()) + " (falling, smallest): " + -upToThird + ", " + -upToTwoThirds + ", " + -upToEnd
+                        : where + ": " + upToThird + ", " + upToTwoThirds + ", " + upToEnd);
+            }
+        });
+        return lines;
+    }
+
+    private static String equalButDifferent(Object state) {
+        return "a new state is equal to a stored one but prints differently, so an equals or hashCode in the state leaves out"
+                + " a field, and states that differ count as one. Use records, or compare every field. The new state: " + state;
+    }
+
+    /** One state at the deepest depth, printed, cut to 400 characters. */
+    private String deepestState() {
+        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
+            if (entry.getValue().depth() == deepest) {
+                String shown = String.valueOf(entry.getKey());
+                return shown.length() > 400 ? shown.substring(0, 400) + "..." : shown;
+            }
+        }
+        return "none";
+    }
+
+    private static boolean sameSteps(List<Step<Object>> first, List<Step<Object>> second) {
+        if (first.equals(second)) {
+            return true;
+        }
+        Map<Step<Object>, Integer> counts = new HashMap<>();
+        first.forEach(step -> counts.merge(step, 1, Integer::sum));
+        second.forEach(step -> counts.merge(step, -1, Integer::sum));
+        return first.size() == second.size() && counts.values().stream().allMatch(count -> count == 0);
+    }
+
+    private static List<String> sorted(List<Step<Object>> steps) {
+        return steps.stream().map(step -> step.label() + " -> " + step.to()).sorted().toList();
+    }
+
+    private static int upTo(int[] largest, int depth) {
+        int result = Integer.MIN_VALUE;
+        for (int index = 0; index <= depth; index++) {
+            result = Math.max(result, largest[index]);
+        }
+        return result;
+    }
+
+    private static final int NESTING_LIMIT = 8;
+    /** How deep the search for arrays goes before it stops the run rather than leave a part unsearched. */
+    private static final int SEARCH_LIMIT = 64;
+
+    /** The parts of a state the checker reads: a record's components, or the fields of a plain class of the model. */
+    private static List<Map.Entry<String, Object>> partsOf(Object value) {
+        Reader[] readers = READERS.get(value.getClass());
+        List<Map.Entry<String, Object>> parts = new ArrayList<>(readers.length);
+        for (Reader reader : readers) {
+            try {
+                parts.add(new java.util.AbstractMap.SimpleEntry<>(reader.name(), reader.read(value)));
+            } catch (Error error) {
+                throw error;
+            } catch (Throwable ignored) {
+                // A part the checker cannot read is left out.
+            }
+        }
+        return parts;
+    }
+
+    /** Reads one part of a state: a record component or a field, through a method handle made once per class. */
+    private record Reader(String name, java.lang.invoke.MethodHandle getter) {
+        Object read(Object value) throws Throwable {
+            return getter.invoke(value);
+        }
+    }
+
+    /**
+     * The readers of each class, made once: reflection that looks up and opens an accessor on every call made the
+     * search for arrays and the growth report many times slower than the checker itself.
+     */
+    private static final ClassValue<Reader[]> READERS = new ClassValue<>() {
+        @Override
+        protected Reader[] computeValue(Class<?> type) {
+            List<Reader> readers = new ArrayList<>();
+            java.lang.invoke.MethodHandles.Lookup lookup = java.lang.invoke.MethodHandles.lookup();
+            if (type.isRecord()) {
+                for (java.lang.reflect.RecordComponent part : type.getRecordComponents()) {
+                    try {
+                        java.lang.reflect.Method accessor = part.getAccessor();
+                        accessor.setAccessible(true);
+                        readers.add(new Reader(part.getName(), lookup.unreflect(accessor).asType(
+                                java.lang.invoke.MethodType.methodType(Object.class, Object.class))));
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        // A part the checker cannot read is left out.
+                    }
+                }
+            } else if (isPlainModelClass(type)) {
+                for (Class<?> level = type; level != null && level != Object.class; level = level.getSuperclass()) {
+                    for (java.lang.reflect.Field field : level.getDeclaredFields()) {
+                        if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+                            continue;
+                        }
+                        try {
+                            field.setAccessible(true);
+                            readers.add(new Reader(field.getName(), lookup.unreflectGetter(field).asType(
+                                    java.lang.invoke.MethodType.methodType(Object.class, Object.class))));
+                        } catch (ReflectiveOperationException | RuntimeException ignored) {
+                            // A field the checker cannot read is left out.
+                        }
+                    }
+                }
+            }
+            return readers.toArray(new Reader[0]);
+        }
+    };
+
+    /** A class the model wrote that is not a record or an enum: the checker cannot trust its equals and hashCode. */
+    private static boolean isPlainModelClass(Class<?> type) {
+        String name = type.getName();
+        return !type.isRecord() && !type.isEnum() && !type.isArray() && !type.isPrimitive() && !type.isSynthetic()
+                && !(type.getEnclosingClass() != null && type.getEnclosingClass().isEnum())
+                && !name.startsWith("java.") && !name.startsWith("javax.") && !name.startsWith("jdk.") && !name.startsWith("sun.")
+                && !name.startsWith("com.sun.") && !name.startsWith("ModelCheck");
+    }
+
+    /** One number per place in the state: its largest value, and, under the same name with MIN_SUFFIX, minus its smallest. */
+    private static final String MIN_SUFFIX = "\u0000min";
+
+    private static void number(String where, long value, Map<String, Integer> measures) {
+        int clamped = (int) Math.max(Integer.MIN_VALUE + 1, Math.min(Integer.MAX_VALUE, value));
+        measures.merge(where, clamped, Math::max);
+        measures.merge(where + MIN_SUFFIX, -clamped, Math::max);
+    }
+
+    private static void measure(Object value, String where, int nesting, Map<String, Integer> measures) {
+        if (value == null) {
+            return;
+        }
+        if (nesting > NESTING_LIMIT) {
+            // Deeper parts get no names of their own, but a chain that keeps getting deeper still shows as growing.
+            measures.merge(where + " depth", depthOf(value, 0), Math::max);
+            return;
+        }
+        if (value instanceof Integer || value instanceof Long || value instanceof Short || value instanceof Byte) {
+            number(where, ((Number) value).longValue(), measures);
+            return;
+        }
+        if (value instanceof Double || value instanceof Float) {
+            double real = ((Number) value).doubleValue();
+            if (Double.isFinite(real)) {
+                number(where, (long) Math.floor(real), measures);
+            }
+            return;
+        }
+        if (value instanceof java.math.BigInteger big) {
+            number(where, big.bitLength() < 63 ? big.longValue() : big.signum() * Long.MAX_VALUE, measures);
+            return;
+        }
+        if (value instanceof java.math.BigDecimal big) {
+            java.math.BigInteger whole = big.setScale(0, java.math.RoundingMode.FLOOR).toBigInteger();
+            number(where, whole.bitLength() < 63 ? whole.longValue() : whole.signum() * Long.MAX_VALUE, measures);
+            return;
+        }
+        if (value instanceof CharSequence text) {
+            measures.merge(where + " length", text.length(), Math::max);
+            return;
+        }
+        if (value instanceof java.util.Optional<?> optional) {
+            optional.ifPresent(inside -> measure(inside, where, nesting + 1, measures));
+            return;
+        }
+        if (value.getClass().isArray()) {
+            measures.merge(where + " size", java.lang.reflect.Array.getLength(value), Math::max);
+            return;
+        }
+        if (value instanceof Map<?, ?> map) {
+            measures.merge(where + " size", map.size(), Math::max);
+            map.forEach((key, inside) -> {
+                measure(key, where + " key", nesting + 1, measures);
+                measure(inside, where + " value", nesting + 1, measures);
+            });
+            return;
+        }
+        if (value instanceof java.util.Collection<?> items) {
+            measures.merge(where + " size", items.size(), Math::max);
+            for (Object item : items) {
+                measure(item, where + "[]", nesting + 1, measures);
+            }
+            return;
+        }
+        for (Map.Entry<String, Object> part : partsOf(value)) {
+            measure(part.getValue(), where + "." + part.getKey(), nesting + 1, measures);
+        }
+    }
+
+    /** How many levels of records, lists, maps, and Optional a value holds, up to SEARCH_LIMIT. */
+    private static int depthOf(Object value, int nesting) {
+        if (value == null || nesting >= SEARCH_LIMIT) {
+            return 0;
+        }
+        java.util.Collection<?> inside;
+        if (value instanceof java.util.Optional<?> optional) {
+            inside = optional.isPresent() ? List.of(optional.get()) : List.of();
+        } else if (value instanceof Map<?, ?> map) {
+            inside = new ArrayList<Object>(map.values());
+        } else if (value instanceof java.util.Collection<?> items) {
+            inside = items;
+        } else {
+            inside = partsOf(value).stream().map(Map.Entry::getValue).toList();
+        }
+        int deepest = 0;
+        for (Object item : inside) {
+            deepest = Math.max(deepest, depthOf(item, nesting + 1));
+        }
+        return 1 + deepest;
+    }
+
+    /** At the end of a pass: every stored state must still hash as it did when stored, also one no step reached again. */
+    private void checkStoredStatesUnchanged() {
+        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
+            if (entry.getKey().hashCode() != entry.getValue().hash()) {
+                throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
+                        + " or builder that this state shares, possibly with a state built in the same nextSteps call."
+                        + " Build each next state from copies (List.copyOf, a new record). The state now: " + entry.getKey());
+            }
+        }
+    }
+
+    private static final Set<String> mutableWarnings = new TreeSet<>();
+
+    /**
+     * Throws MODEL ERROR when a state holds an array. Warns once per place where a state holds a list, set, or map that can be changed in place. The checker cannot
+     * see every such change (two states built from one builder in the same nextSteps call look the same), so it warns.
+     */
+    private void warnAboutMutableParts(Object state) {
+        findMutableParts(state, state.getClass().getSimpleName(), 0);
+    }
+
+    private void findMutableParts(Object value, String where, int nesting) {
+        if (value == null) {
+            return;
+        }
+        if (nesting > SEARCH_LIMIT && !cannotHoldContainers(value.getClass())) {
+            String shown = where.length() > 160 ? where.substring(0, 80) + "..." + where.substring(where.length() - 60) : where;
+            throw new ModelError(shown + " is nested more than " + SEARCH_LIMIT + " levels deep, so the checker cannot search it"
+                    + " for arrays and lists changed in place. Flatten the state: keep a List of records, not a record that holds"
+                    + " the one before it.");
+        }
+        Class<?> type = value.getClass();
+        if (value instanceof java.util.Optional<?> optional) {
+            optional.ifPresent(inside -> findMutableParts(inside, where, nesting + 1));
+            return;
+        }
+        if (type.isArray()) {
+            throw new ModelError(where + " is an array (" + type.getComponentType().getSimpleName() + "[]). A record compares"
+                    + " arrays by identity, so equal states never match, and an array changed in place goes unseen."
+                    + " Use a List (List.copyOf) instead; do not clone the array.");
+        }
+        if (value instanceof java.util.BitSet) {
+            warnMutable(where, "BitSet");
+            return;
+        }
+        if (value instanceof java.util.Collection<?> || value instanceof Map<?, ?>) {
+            String name = type.getName();
+            int dollar = name.indexOf('$');
+            if (MUTABLE_TYPES.contains(name) || name.startsWith("java.util.concurrent.")) {
+                warnMutable(where, name.substring(name.lastIndexOf('.') + 1));
+            } else if (name.startsWith("java.util.Collections$Unmodifiable") || name.startsWith("java.util.Collections$Synchronized")
+                    || name.startsWith("java.util.Collections$Checked")
+                    || (dollar > 0 && MUTABLE_TYPES.contains(name.substring(0, dollar)))) {
+                if (mutableWarnings.add(where)) {
+                    say("WARNING " + where + " is a view (" + name.substring(name.lastIndexOf('.') + 1) + ") over another collection,"
+                            + " which can still change in place, and the view with it. Use List.copyOf, Set.copyOf, or Map.copyOf, which copy.");
+                }
+            }
+            if (value instanceof Map<?, ?> map) {
+                scanAll(map.keySet(), where, nesting);
+                scanAll(map.values(), where, nesting);
+            } else {
+                scanAll((java.util.Collection<?>) value, where, nesting);
+            }
+            return;
+        }
+        if (type.isRecord() && !MAY_HOLD_CONTAINERS.get(type)) {
+            return;
+        }
+        if (isPlainModelClass(type) && mutableWarnings.add(where)) {
+            say("WARNING " + where + " is a plain class (" + type.getSimpleName() + "), not a record. The checker cannot trust its"
+                    + " equals and hashCode: one that leaves out a field merges states that differ, and one that can change in place"
+                    + " goes unseen. Make it a record.");
+        }
+        for (Map.Entry<String, Object> part : partsOf(value)) {
+            findMutableParts(part.getValue(), where + "." + part.getKey(), nesting + 1);
+        }
+    }
+
+    /** Every item of a collection, or of a map's keys or values, searched for arrays and mutable parts. */
+    private void scanAll(java.util.Collection<?> items, String where, int nesting) {
+        for (Object item : items) {
+            if (item != null && !cannotHoldContainers(item.getClass())) {
+                findMutableParts(item, where + "[]", nesting + 1);
+            }
+        }
+    }
+
+    private static boolean cannotHoldContainers(Class<?> type) {
+        return type == String.class || type == Integer.class || type == Long.class || type == Boolean.class || type.isEnum()
+                || (type.isRecord() && !MAY_HOLD_CONTAINERS.get(type));
+    }
+
+    /**
+     * Whether a record's parts can hold an array or a collection. A record of only primitives, boxed values, strings,
+     * enums, and such records cannot, so the search for arrays skips it: searching every state stays cheap.
+     */
+    private static final ClassValue<Boolean> MAY_HOLD_CONTAINERS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return mayHold(type, 0);
+        }
+    };
+
+    private static boolean mayHold(Class<?> type, int nesting) {
+        if (type.isPrimitive() || type.isEnum() || type == String.class || type == Boolean.class || type == Character.class
+                || Number.class.isAssignableFrom(type) && java.lang.reflect.Modifier.isFinal(type.getModifiers())) {
+            return false;
+        }
+        if (!type.isRecord() || nesting > NESTING_LIMIT) {
+            return true;
+        }
+        for (java.lang.reflect.RecordComponent part : type.getRecordComponents()) {
+            if (mayHold(part.getType(), nesting + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void warnMutable(String where, String kind) {
+        if (mutableWarnings.add(where)) {
+            say("WARNING " + where + " is a mutable " + kind + ", which can be changed in place. A step that changes it, or reuses it"
+                    + " for two next states, can make a rule HOLD that breaks. Use List.copyOf, Set.copyOf, Map.copyOf, or a record.");
+        }
     }
 
     private boolean inspect(Object state, List<Step<Object>> steps) {
@@ -260,7 +876,7 @@ public final class ModelCheck {
     private void inspectQueued(ArrayDeque<Object> queue) {
         while (!queue.isEmpty()) {
             Object state = queue.poll();
-            inspect(state, spec.nextSteps(state));
+            inspect(state, stepsFrom(state, storedHash(state)));
         }
     }
 
@@ -347,25 +963,48 @@ public final class ModelCheck {
         if (previous != null && rulesBrokenIn.getOrDefault(previous, Set.of()).contains(rule)) {
             return;
         }
+        if (ends.size() >= options.pathsPerRule()) {
+            return;
+        }
         String kind = pathKind(state);
-        boolean newKind = pathEndKinds.computeIfAbsent(rule, ignored -> new HashSet<>()).add(kind);
-        if (newKind && ends.size() < options.pathsPerRule()) {
+        if (pathEndKinds.computeIfAbsent(rule, ignored -> new HashSet<>()).add(kind)) {
             ends.add(state);
         }
     }
 
+    /**
+     * The boxes a path passes, with repeats joined, and its last step. Each state's boxes are kept as an id, so a rule
+     * that starts breaking at thousands of depths (a crash allowed at every count of an endless counter) walks each
+     * state once, not once per place it breaks.
+     */
     private String pathKind(Object last) {
-        List<String> parts = new ArrayList<>();
-        String previousLabel = null;
-        for (Object state : pathTo(last)) {
-            String label = spec.chartLabel(state);
-            if (!label.equals(previousLabel)) {
-                parts.add(label);
-                previousLabel = label;
+        return labelsOf(last) + " | " + arrivals.get(last).step();
+    }
+
+    private int labelsOf(Object last) {
+        List<Object> unknown = new ArrayList<>();
+        Integer known = null;
+        for (Object state = last; state != null; state = arrivals.get(state).from()) {
+            known = labelsTo.get(state);
+            if (known != null) {
+                break;
             }
+            unknown.add(state);
         }
-        parts.add(arrivals.get(last).step());
-        return String.join(" | ", parts);
+        int id = known == null ? -1 : known;
+        for (int i = unknown.size() - 1; i >= 0; i--) {
+            Object state = unknown.get(i);
+            int label = labelIds.computeIfAbsent(spec.chartLabel(state), ignored -> labelIds.size());
+            if (id < 0 || labelsLast.get(id) != label) {
+                int parent = id;
+                id = labelsChild.computeIfAbsent(List.of(parent, label), ignored -> {
+                    labelsLast.add(label);
+                    return labelsLast.size() - 1;
+                });
+            }
+            labelsTo.put(state, id);
+        }
+        return id;
     }
 
     private List<String> allRules() {
@@ -411,6 +1050,22 @@ public final class ModelCheck {
         }
         if (!complete) {
             say("Stopped at the state limit: rules that hold so far are not proven. Make the model smaller.");
+            say("The deepest state found is " + deepest + (deepest == 1 ? " step" : " steps") + " from the start.");
+            List<String> growing = growingFields();
+            if (growing.isEmpty()) {
+                say("No number or list size in the state still grows at that depth: the model likely has too many combinations.");
+                say("The checker reads numbers, text lengths, and the sizes of lists, sets, maps, and arrays, in records and in"
+                        + " the model's own classes. Compare a deepest state with the start for anything else that grows: "
+                        + deepestState());
+            } else {
+                say("Still growing at the deepest steps (the largest value at about a third, two thirds, and all of that depth):");
+                growing.forEach(line -> say("  " + line));
+                say("Still growing does not prove it has no end: a value with a limit the run has not reached yet rises too."
+                        + " Check each one in the code: if nothing limits it, it grows without end and the run can never finish:"
+                        + " cap it, keep it modulo, or bound it with withinBounds, unless it is a version a write compares. If the code limits it, the model has too many"
+                        + " combinations before that limit: lower a size. If its value rises again with a bigger --max-states"
+                        + " and the code has no limit, it has no end.");
+            }
         }
         for (String goal : new java.util.TreeSet<>(spec.mustReach().keySet())) {
             boolean reachedGoal = reached.contains(goal) || reachedEarlier.contains(goal);
@@ -422,7 +1077,10 @@ public final class ModelCheck {
             }
             List<Object> ends = pathEnds.get(rule);
             if (ends == null && rule.equals(CAN_ALWAYS_FINISH) && complete && !anyStateFinished) {
-                say("UNKNOWN " + rule + ": isFinished is never true, so no state can finish. Define isFinished.");
+                say(pruneRules.isEmpty()
+                        ? "UNKNOWN " + rule + ": isFinished is never true, so no state can finish. Define isFinished."
+                        : "UNKNOWN " + rule + ": this rerun reached no finished state before the states that break "
+                                + String.join(", ", new TreeSet<>(pruneRules)) + ", so it is unchecked past them.");
                 continue;
             }
             if (ends == null) {
@@ -463,8 +1121,9 @@ public final class ModelCheck {
     private List<Object> pathTo(Object last) {
         List<Object> path = new ArrayList<>();
         for (Object state = last; state != null; state = arrivals.get(state).from()) {
-            path.add(0, state);
+            path.add(state);
         }
+        java.util.Collections.reverse(path);
         return path;
     }
 
@@ -862,6 +1521,9 @@ public final class ModelCheck {
             String from = chartIds.get(spec.chartLabel(state));
             for (Step<Object> step : spec.nextSteps(state)) {
                 String to = chartIds.get(spec.chartLabel(step.to()));
+                if (drawn.contains(step.to()) && to == null) {
+                    throw new ModelError(equalButDifferent(step.to()));
+                }
                 if (!drawn.contains(step.to()) || to.equals(from)) {
                     continue;
                 }
