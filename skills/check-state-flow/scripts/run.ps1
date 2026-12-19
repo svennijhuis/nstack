@@ -133,7 +133,12 @@ if ($out) {
 & $java @jvm -cp classes ModelCheck @checker
 $status = $LASTEXITCODE
 if ($status -lt 0 -or $status -gt 128) {
-    Say "java was killed (exit ${status}: the system ran out of memory and took it back, or it was stopped from outside), so no rule result counts"
+    switch ($status) {
+        137 { $why = 'the system ran out of memory and took it back: lower -Xmx or free memory, and run again' }
+        143 { $why = 'it was stopped from outside: run again' }
+        default { $why = 'it was stopped from outside, or the system ran out of memory: run again, with a lower -Xmx if memory was short' }
+    }
+    Say "java was killed (exit ${status}: $why), so no rule result counts"
 }
 
 if ($out -and (Test-Path (Join-Path $out 'chart.mmd'))) {

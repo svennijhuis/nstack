@@ -82,7 +82,12 @@ fi
 "$jdk_bin/java" ${jvm[@]+"${jvm[@]}"} -cp classes ModelCheck ${checker[@]+"${checker[@]}"}
 status=$?
 if [ "$status" -gt 128 ]; then
-    echo "run: java was killed by signal $((status - 128)) (137: the system ran out of memory and took it back; 143: stopped from outside), so no rule result counts" >&2
+    case "$status" in
+        137) why="the system ran out of memory and took it back: lower -Xmx or free memory, and run again" ;;
+        143) why="it was stopped from outside: run again" ;;
+        *) why="signal $((status - 128)): run again" ;;
+    esac
+    echo "run: java was killed (exit $status: $why), so no rule result counts" >&2
 fi
 
 if [ -n "$out" ] && [ -f "$out/chart.mmd" ]; then
