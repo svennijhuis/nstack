@@ -127,7 +127,9 @@ public final class ModelCheck {
 
     /**
      * Whether the heap is still over 92% full right after a garbage collection. Java then spends minutes collecting
-     * before it gives up with OutOfMemoryError; stopping here gives the same CRASH without the wait.
+     * before it gives up with OutOfMemoryError; stopping here gives the same CRASH without the wait. Only the pools
+     * that hold long-lived objects count (G1 Old Gen, PS Old Gen, Tenured Gen, or a collector's single pool): a
+     * Survivor or Eden pool can stay full after a collection while the old generation is nearly empty.
      */
     private static final class HeapWatch {
         private static final List<java.lang.management.MemoryPoolMXBean> POOLS = watchedPools();
@@ -136,7 +138,9 @@ public final class ModelCheck {
             List<java.lang.management.MemoryPoolMXBean> pools = new ArrayList<>();
             for (java.lang.management.MemoryPoolMXBean pool : java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
                 long max = pool.getUsage() == null ? -1 : pool.getUsage().getMax();
-                if (pool.getType() == java.lang.management.MemoryType.HEAP && pool.isCollectionUsageThresholdSupported() && max > 0) {
+                String name = pool.getName();
+                boolean young = name.contains("Eden") || name.contains("Survivor") || name.contains("Young") || name.contains("Nursery");
+                if (pool.getType() == java.lang.management.MemoryType.HEAP && !young && pool.isCollectionUsageThresholdSupported() && max > 0) {
                     pool.setCollectionUsageThreshold((long) (max * 0.92));
                     pools.add(pool);
                 }
@@ -1058,7 +1062,7 @@ public final class ModelCheck {
                 growing.forEach(line -> say("  " + line));
                 say("Still growing does not prove it has no end: a value with a limit the run has not reached yet rises too."
                         + " Check each one in the code: if nothing limits it, it grows without end and the run can never finish:"
-                        + " cap it, keep it modulo, or bound it with withinBounds. If the code limits it, the model has too many"
+                        + " cap it, keep it modulo, or bound it with withinBounds, unless it is a version a write compares. If the code limits it, the model has too many"
                         + " combinations before that limit: lower a size. If its value rises again with a bigger --max-states"
                         + " and the code has no limit, it has no end.");
             }
