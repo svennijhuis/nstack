@@ -9,7 +9,7 @@ Check the code you add or change. When the person asks you to check some code fo
 
 This skill does not repeat what other skills own. A copy that already exists in the repo, and removing duplication: `principle-dont-repeat-yourself`. Function size, nesting, and one thing per function: `principle-functions`. Names: `principle-naming`. Access and pass-through methods on objects: `principle-data-abstraction`. Use the standard library or the platform when it already does the job.
 
-Another nstack skill always wins over this one. Never remove, inline, merge, or skip code another nstack skill requires: a function `principle-functions` splits out, a boundary or interface `principle-boundaries` asks for, error handling `principle-error-handling` asks for, a test `test-design` asks for, or a fix another skill makes in the code you touch. That code counts as needed by every rule below.
+Another nstack skill always wins over this one. Never remove, inline, merge, or skip code another nstack skill requires: a function `principle-functions` splits out, a boundary or interface `principle-boundaries` asks for, error handling `principle-error-handling` asks for, a test `test-design` asks for, or a fix another skill makes in the code you touch. A layer, file, or form the repo's written standards require (`docs/agents/code-standards.md`, an ADR) is needed too; a pattern the existing code only happens to follow is not. That code counts as needed by every rule below.
 
 ## Rules
 
