@@ -36,22 +36,6 @@ Pick the pattern the basis states. One invariant, one property.
 - Use the property library the repo already has, in the repo's test runner.
 - When a run fails, the library prints a seed and the shrunk input. Put both in the summary. At `thorough`, keep the shrunk input as a named example test with the same id.
 
-## Example
+## Libraries
 
-TypeScript, fast-check. Basis: "every amount in whole cents from 0 formats to a string that parses back to the same amount."
-
-```ts
-import * as fc from "fast-check";
-import { expect, test } from "vitest";
-import { formatCents, parseCents } from "./money";
-
-test("PB-1 parse(format(amount)) equals amount", () => {
-  fc.assert(
-    fc.property(fc.integer({ min: 0, max: 100_000_000 }), (cents) => {
-      expect(parseCents(formatCents(cents))).toBe(cents);
-    }),
-  );
-});
-```
-
-With another library (CsCheck, FsCheck, Hypothesis, jqwik, proptest), write the same invariant in its API.
+Write the invariant in the API of the property library the repo has, such as fast-check, CsCheck, FsCheck, Hypothesis, jqwik or proptest.
