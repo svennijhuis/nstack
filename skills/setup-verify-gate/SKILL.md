@@ -15,7 +15,7 @@ A coding agent can make a red suite look green: claim a pass it never ran, skip 
 
 **Never invent a command.** Each step comes from the scripts, the manifest, or the pipeline. Where the code has none, ask the person once, with the stack's standard command as the recommended answer.
 
-**One owner for `AGENTS.md`.** `setup-agents-md` owns it, and its `## Commands` rules decide the form. This skill adds one Verify line there and nothing else: no new section, no policy text.
+**One owner for `AGENTS.md`.** `setup-agents-md` owns it, and its `## Commands` rules decide the form. This skill adds one Verify line there. When `## Commands` is missing and the person wants to go on, create that section with only the Verify line. Add no other section and no policy text.
 
 **Never push.** Commit on a local branch. The person pushes.
 

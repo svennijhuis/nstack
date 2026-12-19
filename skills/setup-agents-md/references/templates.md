@@ -24,6 +24,7 @@ Aim for under 60 lines. Each line must apply to every task in the repo.
 - Build: `<command>`
 - Test: `<command>`. Run it before you finish a change.
 - Lint and typecheck: `<command>`. When the repo has linting rules, add: rules in `<config file>`, fix with `<fix command>`. No linting rules: no mention of linting.
+- Verify: `bash scripts/verify-fast.sh`. Only when `scripts/verify-fast.sh` exists.
 
 ## Pipelines
 
@@ -89,6 +90,7 @@ For a repo with several parts, replace Shape and Commands with Parts. Keep Pipel
 - Test: `<command>`
 - Integration test: `<command>`. Needs <what must run first>.
 - Lint: `<command>`. Rules in `<config file>`. Fix: `<fix command>`.
+- Verify: `bash scripts/verify-fast.sh`. Only when `scripts/verify-fast.sh` exists.
 
 ### Infrastructure (<tool>)
 

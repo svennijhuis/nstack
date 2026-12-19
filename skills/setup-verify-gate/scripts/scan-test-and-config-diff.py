@@ -177,9 +177,10 @@ def scan_file(diff):
 
     for name, rule, detail in CONFIG_RULES:
         if name.search(path):
-            for line in diff.added:
-                if rule.search(line):
-                    flag("high", "loosened-config", line, detail)
+            before = sum(1 for line in diff.deleted if rule.search(line))
+            after = [line for line in diff.added if rule.search(line)]
+            if len(after) > before:
+                flag("high", "loosened-config", after[0], detail)
 
     if COVERAGE_FILE.search(path):
         before, after = coverage_values(path, diff.deleted), coverage_values(path, diff.added)

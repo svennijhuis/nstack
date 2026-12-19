@@ -14,7 +14,7 @@ run_step() {
     exit 2
   fi
   local out status errors
-  out=$(bash -c "$2" 2>&1 </dev/null)
+  out=$(bash -o pipefail -c "$2" 2>&1 </dev/null)
   status=$?
   steps_run=$((steps_run + 1))
   if [[ $status -ne 0 ]]; then
