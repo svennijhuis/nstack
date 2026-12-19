@@ -36,7 +36,7 @@ Pick the pattern the basis states. One invariant, one property.
 - Use the property library the repo already has, in the repo's test runner.
 - When a run fails, the library prints a seed and the shrunk input. Put both in the summary. At `thorough`, keep the shrunk input as a named example test with the same id.
 
-## Examples
+## Example
 
 TypeScript, fast-check. Basis: "every amount in whole cents from 0 formats to a string that parses back to the same amount."
 
@@ -54,38 +54,4 @@ test("PB-1 parse(format(amount)) equals amount", () => {
 });
 ```
 
-C#, CsCheck with xUnit. Basis: "normalizing a slug twice gives the same slug as normalizing it once."
-
-```csharp
-using CsCheck;
-using Xunit;
-
-public class SlugProperties
-{
-    [Fact]
-    public void PB1_NormalizeTwiceEqualsOnce()
-    {
-        Gen.String.Sample(text =>
-        {
-            var once = Slug.Normalize(text);
-            return Slug.Normalize(once) == once;
-        });
-    }
-}
-```
-
-Python, Hypothesis. Basis: "ranking by score never puts a lower score before a higher one."
-
-```python
-from hypothesis import given, strategies as st
-
-from ranking import rank_by_score
-
-
-@given(st.lists(st.tuples(st.text(min_size=1), st.integers(min_value=0, max_value=100))))
-def test_pb1_rank_never_puts_a_lower_score_first(rows):
-    scores = [score for _name, score in rank_by_score(rows)]
-    assert all(higher >= lower for higher, lower in zip(scores, scores[1:]))
-```
-
-With another library (FsCheck, jqwik, proptest), write the same invariant in its API.
+With another library (CsCheck, FsCheck, Hypothesis, jqwik, proptest), write the same invariant in its API.
