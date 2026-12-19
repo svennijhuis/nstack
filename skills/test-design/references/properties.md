@@ -13,7 +13,8 @@ A property adds to the example tests of the main technique (skill rule 5). It do
 ## When to skip it
 
 - The basis names only examples, with no invariant. Keep the example tests.
-- The function talks to a database, the network, or the clock. Use the main technique, and [integration.md](integration.md) for the seam.
+- The function talks to a database or the network. Use the main technique, and [integration.md](integration.md) for the seam.
+- The function reads the clock. Keep example tests with a fixed clock ([test-shape.md](test-shape.md) rule 4). Do not write a property that reads the current time.
 - The only check would recompute the result the way the code does (skill rule 1, [test-shape.md](test-shape.md) rule 3). An oracle is allowed only when the basis names that oracle.
 - The repo has no test setup (skill rule 7). List the invariant in the summary and write no property test.
 - The language has no property library the repo already uses, and adding one is a new dependency the user did not ask for. Same as the line above.
@@ -45,16 +46,16 @@ Pick the pattern the basis states. One invariant, one property.
 - The test name starts with the situation id, then the invariant in words.
 - The check is the invariant from the basis, written as a literal or as a comparison the basis states. Do not rebuild the expected value with the same steps as the code.
 - Generated values are allowed in a property test. Example tests of the other techniques keep concrete values ([test-shape.md](test-shape.md) rule 4).
-- Pin a seed when the library allows it, so a failure replays. When a run fails, put the seed and the shrunk input in the summary.
+- Pin a seed when the library allows it, so a failure replays. For CsCheck, pin only a seed the library printed (12 to 17 characters). When a run fails, put the seed and the shrunk input in the summary.
 - One property per situation. Do not fold two invariants into one property: a failure would not say which rule broke.
-- Use the property library the repo already has. When it has none and the repo already has a test setup, use the library this file names for that language.
+- Use the property library the repo already has. When it has none, list the invariant in the summary and write no property test, unless the user asked to add one.
 
 ## TypeScript: fast-check
 
 Basis: "every amount in whole cents from 0 formats to a string that parses back to the same amount."
 
 ```ts
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { formatCents, parseCents } from "./money";
 
@@ -113,10 +114,12 @@ public class SlugProperties
             var once = Slug.Normalize(text);
             var twice = Slug.Normalize(once);
             return twice == once;
-        }, seed: "20261219");
+        });
     }
 }
 ```
+
+On failure, copy the printed seed into `seed:`. A CsCheck seed is 12 to 17 characters.
 
 Use FsCheck when the repo already runs it with `[Property]`. Use CsCheck when the repo already runs `Sample` inside an ordinary test. Do not add both.
 

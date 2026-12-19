@@ -41,8 +41,8 @@ Do not add Testcontainers, Aspire, or a compose service when the repo has no tes
 Use this only for C# and .NET, and only when two tasks, callbacks, or async methods can touch the same state. A normal test runs one interleaving. Coyote rewrites the assemblies you own, takes over `Task` and `async`/`await`, and runs the test once per schedule it explores.
 
 1. Write a Coyote test method: a `static` method marked `[Microsoft.Coyote.SystematicTesting.Test]`, `void` or `async Task`. The body starts the overlapping calls and asserts the safety the basis states: no lost update, no double charge, a balance that never goes negative.
-2. Build, then rewrite the test assembly and the production assemblies you own: `coyote rewrite`. Leave third-party assemblies alone.
-3. Run `coyote test` on the rewritten test assembly, with enough iterations to explore schedules (`-i`). A bug prints a trace you can replay.
+2. Build, then rewrite each assembly you own: `coyote rewrite path/to/App.dll` and `coyote rewrite path/to/App.Tests.dll`. Leave third-party assemblies alone. When several assemblies must be rewritten together, pass a JSON rewrite config.
+3. Run `coyote test path/to/App.Tests.dll -m MethodName -i 100`. A bug prints a trace you can replay with `coyote replay`.
 4. Keep a failing schedule as a regression test beside the resource's other tests.
 
 Skip Coyote when the code is single-threaded, the language is not C#, or the user asked for `check-state-flow` on a stored-state resource: that skill owns the model check. A lost update from two writers stays a data failure situation ([data.md](data.md)); Coyote is how a C# test explores the interleavings of that situation. The extra "two callers at the same time" in [extras.md](extras.md) uses Coyote when the code is C# and the intensity is `thorough`.
