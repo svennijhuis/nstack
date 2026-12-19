@@ -7,7 +7,7 @@ Use this when the behavior talks to a database, a cache, a queue, or another ser
 1. **A throwaway container.** The test starts the dependency in a container (Testcontainers, or the stack's equivalent), seeds it with fixed data, and stops it after the run.
 2. **A mock, only as the fallback.** Mock or fake the dependency only when no container image can stand in for it: a paid or third-party API such as a payment provider, a mail sender, or a maps API. Pin its contract at the boundary (`tdd`, `principle-boundaries`). Name each mocked dependency and the reason in the summary.
 
-Never point a test at a shared development database, a staging or production database, or a live external service. Not to read, not to write, not with a schema or key prefix of its own. The one exception is outside this skill: `e2e-journeys` may run its `@smoke` journeys against the deployed test environment after a release.
+Never point a test at a shared development database, a staging or production database, or a live external service. Not to read, not to write, not with a schema or key prefix of its own.
 
 An in-memory stand-in (SQLite for Postgres, a dictionary for Redis, an in-memory ORM provider) is a mock. It follows other rules than the real engine and hides queries, constraints, transactions, and expiry.
 
@@ -28,4 +28,4 @@ Two cases need no container:
 ## When no container runs
 
 - The repo has no test setup (skill rule 7): add nothing. Design the situations and say in the summary that no tests ran.
-- Docker cannot run in this environment: still write the tests against the container. Say in the summary that they did not run, and why. Do not fall back to a shared or live service.
+- Docker cannot run in this environment: still write the tests against the container. Skip the red-then-green run and the mutants for those tests. Say in the summary that they did not run, and why. Do not fall back to a shared or live service, and do not replace the container with a mock.

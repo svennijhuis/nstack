@@ -15,7 +15,7 @@ A round is one pass over those faults. Stop after two rounds. In the summary, li
 
 At `thorough`, when the repo already has Stryker (Stryker.NET for C#, StrykerJS for TypeScript and JavaScript), run it after the planted faults. Mutate only the source files this behavior added or changed:
 
-- C#: `dotnet stryker --mutate "**/InvoiceTotal.cs"`, or `dotnet stryker --since:<branch this change started from>`.
+- C#, from the test project directory: `dotnet stryker --mutate "**/InvoiceTotal.cs"`, or `dotnet stryker --since:<branch this change started from>`.
 - TypeScript or JavaScript: `npx stryker run --mutate src/invoice-total.ts`.
 
-Treat each surviving mutant like a planted fault that survives (step 4), and list it in the summary with its file and line. When the repo has no Stryker, do not add it: say the automated pass did not run.
+For each surviving mutant, add or fix the test for it; do not leave the mutant in the source. If it still survives, record `still survives` with the reason. List each in the summary with its file and line. When the repo has no Stryker, do not add it: say the automated pass did not run.

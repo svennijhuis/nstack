@@ -49,6 +49,8 @@ Find the coverage group from the kind of behavior, then read that file. Read onl
 
 Containers is not a list of situations: read it beside the main row, not instead of it. At every intensity, it chooses where the situations of the other rows run: a throwaway container first, a mock only when no container can stand in, and never a shared, staging, production, or live service.
 
+Properties add to the main row and keep its example tests; rule 5 says when they are in the plan.
+
 Not here: exploratory testing (needs a person at the keyboard), the real-life test (performance and load profiles), and layout or appearance checks (fonts, positions, usability). Name them in the summary when the basis asks for them, and write no test for them.
 
 ## Intensity
@@ -63,7 +65,7 @@ Risk is harm times chance, as in TMAP. Harm is high for money, data loss, securi
 | paths | every path once (level 1), loops 0 and 1 times | level 2, loops 0, 1 and many times | level 3, loops 0, 1 and many times |
 | life cycle | every C, R, U, D once + each integrity rule valid and invalid | the same | after each U, every function that reads the entity; compound integrity rules with modified condition/decision coverage |
 | acceptance | the purpose of each criterion | one per criterion; for a use case, each interaction with its own result, each alternative, each exception | the same, plus the inner technique of each decision it contains |
-| properties | one property per invariant the basis states | the same | the same, plus each failing generated case as a named example |
+| properties | none, unless the invariant is the behavior | one property per invariant the basis states | the same, plus each failing generated case as a named example |
 | extras | none | spots that add a check | the same |
 
 Input fault paths in [data.md](references/data.md) (one invalid input per test) are part of data coverage at every intensity; failures of what the code calls follow their own intensity list there. Neither is listed again for an invalid situation another group already covers. State invalid cells start at average. The attribute-check rank filter in data.md still applies.
@@ -74,7 +76,7 @@ Input fault paths in [data.md](references/data.md) (one invalid input per test) 
 2. **Nothing twice, nothing empty.** Every test covers a situation and makes a check no other test makes; a similar test that adds a check stays. A situation that another technique in the plan already covers is not listed twice: a decision covered by a decision table adds nothing when a path test runs through it again.
 3. **One invalid situation per test.** Two invalid inputs in one test mask each other: the first error stops the code, so the second check never runs. Each fault path is its own test.
 4. **Every test names its situation.** The test case name starts with the situation id. That id is the proof of coverage: a reviewer can see which situation each test covers and which situation has no test.
-5. **Coverage types add to each other.** One technique is the main one. Add a second only when the basis has a second shape the first does not cover (a flow whose decisions are compound conditions; a condition on an ordered value with a boundary; an invariant that must hold for every valid input) and the intensity is `average` or `thorough`. Different coverage types find different defects; neither replaces the other.
+5. **Coverage types add to each other.** One technique is the main one. Add a second only when the basis has a second shape the first does not cover (a flow whose decisions are compound conditions; a condition on an ordered value with a boundary; an invariant that must hold for every valid input) and the intensity is `average` or `thorough`. A property whose invariant is the behavior itself also runs at `light`. Different coverage types find different defects; neither replaces the other.
 6. **Short cases.** Test-first work is progression testing: one situation, or one chain the technique needs (a 1-switch pair, a path from start to end), per test case. Combine many situations into one long case only when the user asks for a regression or end-to-end run.
 7. **No test setup.** When the repo has no test framework in its config or dependencies and no test files, leave it that way: design the situations, run the checks the repo has, and say in the summary that no tests ran.
 
