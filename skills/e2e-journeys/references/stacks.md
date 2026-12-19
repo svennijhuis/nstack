@@ -134,27 +134,7 @@ If the repo has no Aspire AppHost, start the database and the service fakes with
 
 ### Test pattern
 
-```csharp
-[Fact]
-public async Task J1_ShopperChecksOut()
-{
-    await using var context = await _browser!.NewContextAsync();
-    var page = await context.NewPageAsync();
-    await page.GotoAsync(_frontendUrl!);
-    await page.GetByRole(AriaRole.Link, new() { Name = "Sign in" }).ClickAsync();
-    await page.GetByLabel("Email").FillAsync("shopper@example.test");
-    await page.GetByLabel("Password").FillAsync("correct-horse");
-    await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
-    await page.GetByRole(AriaRole.Button, new() { Name = "Add to cart" }).ClickAsync();
-    await page.GetByRole(AriaRole.Link, new() { Name = "Cart" }).ClickAsync();
-    await page.GetByRole(AriaRole.Button, new() { Name = "Pay now" }).ClickAsync();
-    await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Order confirmed" }))
-        .ToBeVisibleAsync();
-    await Expect(page.GetByTestId("order-total")).ToHaveTextAsync("$40.00");
-}
-```
-
-`Expect` comes from `Microsoft.Playwright.Assertions`. The smell checker fails `[Fact(Skip = "...")]`, so do not commit one.
+Write the test like the TypeScript pattern above, with `GetByRole`, `GetByLabel`, `GetByTestId` and `Expect` from `Microsoft.Playwright.Assertions`. The smell checker fails `[Fact(Skip = "...")]`, so do not commit one.
 
 The one command is `dotnet test` on the end-to-end project, for example `dotnet test tests/App.E2E`. That command starts the AppHost through the fixture. Do not ask the person to run `aspire run` first.
 
