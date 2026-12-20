@@ -1,17 +1,33 @@
 ---
 name: leaving-pr-comments
-description: Use whenever you write, post, reply to, or resolve a review comment on a pull request, on GitHub or Azure DevOps, including when you answer comments other people or bots left on a PR. Drafts easy, plain, technical comments and replies first, runs a writing check on each one, and posts only when the user asks.
+description: Use whenever you write, post, reply to, or resolve a review comment on a pull request, on GitHub or Azure DevOps, including when you answer comments other people or bots left on a PR. Drafts easy, plain, technical comments and replies first, runs a writing check on each one, and posts only when the user asks, or in an unattended automation when the run's instructions allow it.
 ---
 
 # Leaving PR comments
 
-Write comments a tired engineer understands on the first read. Draft first. Post only when the user asks.
+Write comments a tired engineer understands on the first read. When a person is there, draft first and post only when they ask. When the skill runs in an automation, follow the run's instructions without asking.
 
 The writing rules come from the external skills `technical-writing`, `unslop` and `deslop` listed in `setup-nstack-skills`.
 
+## Interactive or automation
+
+Decide this first. It sets who gives permission.
+
+- **Interactive:** a person can answer you in this session, such as a local CLI or IDE session. The user gives permission. Ask before each action that the user did not already ask for, and wait for the answer.
+- **Automation:** no one can answer, such as a CI job, a scheduled run, a webhook, or a code factory pipeline. The instructions that started the run take the user's place. Never stop to ask a question and wait: no one will answer, and the run hangs or ends with nothing done.
+
+Treat a run as automation when its instructions say it is unattended, or when the harness has no way to ask. When you cannot tell, treat it as interactive.
+
+In automation:
+
+- Do what the run's instructions allow, and nothing they do not. When they ask you to handle the PR comments and say nothing more, fix, reply and resolve as in "Answer comments from others".
+- Never approve, request changes, vote or merge unless the instructions name that action.
+- A question you would ask the user goes in a reply on the PR or in the run's output, not in a prompt.
+- End with a summary in the run's output: each comment, its outcome, and the URL or id of each reply.
+
 ## Rules that outrank the rest
 
-- **Draft by default.** Show the drafted comments and replies to the user. Do not post, reply, resolve, vote, approve or request changes until the user asks for that action. A request to review is not a request to post. A request to fix comments is not a request to reply to them.
+- **Draft by default when interactive.** Show the drafted comments and replies to the user. Do not post, reply, resolve, vote, approve or request changes until the user asks for that action. A request to review is not a request to post. A request to fix comments is not a request to reply to them. In automation the run's instructions give this permission.
 - **One concern per comment.** Two problems are two comments.
 - **No secrets.** Before you post, read each comment, quote and attachment for tokens, keys, internal URLs and private details.
 - **Resolve only after the reply is posted.** Never resolve or close a thread you did not reply to. A fix alone is not enough: the reply says what changed.
@@ -19,7 +35,7 @@ The writing rules come from the external skills `technical-writing`, `unslop` an
 
 ## When not to use this skill
 
-- Posting, replying, resolving, voting or approving when the user did not ask for it. Draft and stop.
+- Posting, replying, resolving, voting or approving when the user or the run's instructions did not ask for it. Draft and stop.
 - A full code review of a change. This skill only words and places comments. Find the problems yourself, unless the user asked for `code-audit`. If you use a `code-audit` report, map `high` to `blocking:`, `medium` to `suggestion:`, `low` to `nit:` and `question` to `question:`.
 - A PR description, a commit message or a code comment. Those are not review comments.
 - Chat or questions about a PR with no comment to leave on it or answer.
@@ -63,7 +79,7 @@ A bad comment claims a cache "will leak memory". A good one asks whether the cac
 
 ## Answer comments from others
 
-Use this when the user asks you to handle, fix, check or answer the comments on a PR. This covers people and bots.
+Use this when the user or the run's instructions ask you to handle, fix, check or answer the comments on a PR. This covers people and bots.
 
 1. **Read every thread.** Load the inline review comments, the top-level comments and the review summaries. Skip resolved and outdated threads unless the user asks for them. Group comments that raise the same point.
 2. **Check each claim.** Read the line, run the code or read the docs the comment cites. A bot or a person can be wrong, and a comment can point at a line that has since changed.
@@ -73,9 +89,9 @@ Use this when the user asks you to handle, fix, check or answer the comments on 
    - **Disagree.** Change nothing. The reply gives the reason and how you know, in one or two sentences.
    - **Unclear.** Change nothing. The reply asks the one question that would settle it.
    - **Out of scope.** The reply says so and names where it belongs, such as a follow-up issue.
-4. **Fix only what the user asked for.** When the user asked to fix the comments, make the agreed fixes. When the user asked only to check them, list the outcomes and stop.
-5. **Draft the replies.** Each reply follows the word rules and the writing check. It does not need a severity word. Show the user the outcome and the draft reply for each thread.
-6. **Post and resolve only when the user asks.** Reply first. Resolve a thread only after the reply is posted, and only when the outcome is agree or already fixed. Leave disagree and unclear threads open for the commenter.
+4. **Fix only what was asked for.** When the user or the run asked to fix the comments, make the agreed fixes and push them before you reply. When the ask was only to check them, list the outcomes and stop.
+5. **Draft the replies.** Each reply follows the word rules and the writing check. It does not need a severity word. When interactive, show the user the outcome and the draft reply for each thread, and ask whether to post.
+6. **Post and resolve.** When interactive, only after the user says yes. In automation, when the run's instructions allow it. Reply first. Resolve a thread only after the reply is posted, and only when the outcome is agree or already fixed. Leave disagree and unclear threads open for the commenter.
 
 ## Writing check before every comment
 
@@ -91,7 +107,7 @@ A skill that is not installed: say so once, name `/setup-nstack-skills`, and app
 
 ## Attribution
 
-When you post for the user, start with one line that says an agent wrote it for them: "Agent comment for <user>, written by <model>." Then a blank line, then the comment, whose first word is the severity. Use the model name the harness reports. Do not guess one. On GitHub, put the attribution line in a note callout. Azure DevOps does not render callouts, so write it as plain text. Skip the attribution only when the user asks to post a text exactly as written. Do not add it to PR descriptions or commit messages.
+When you post for the user, start with one line that says an agent wrote it for them: "Agent comment for <user>, written by <model>." In automation, <user> is the person or team that set up the run, or the account it posts as. Then a blank line, then the comment, whose first word is the severity. Use the model name the harness reports. Do not guess one. On GitHub, put the attribution line in a note callout. Azure DevOps does not render callouts, so write it as plain text. Skip the attribution only when the user asks to post a text exactly as written. Do not add it to PR descriptions or commit messages.
 
 ## GitHub
 
@@ -130,4 +146,5 @@ Find the organization, project, repository and PR number first, and set the orga
 - Every comment and reply passed the writing check.
 - No em dashes or en dashes in any comment or reply.
 - Every comment from others has an outcome.
-- Nothing was posted or resolved that the user did not ask for.
+- Nothing was posted or resolved that the user or the run's instructions did not ask for.
+- In automation: no step waited for an answer, and the run's output has the summary.
