@@ -19,7 +19,7 @@ For each behavior, untested or not, report:
    - a value that depends on the clock, or on random data outside a property test from [properties.md](properties.md);
    - a fault test that checks only that something failed, not which error;
    - a mock, fake, or in-memory stand-in for a database, cache, queue, or other service that a container can stand in for ([containers.md](containers.md));
-   - a test that reaches a shared, staging, production, or live service, except a post-release smoke test aimed at the recorded test URL.
+   - a test that reaches a shared, staging, production, or live service, except a post-release smoke test that runs only against the repo's own deployed test environment, outside the normal test run, at a URL the repo names in its config or `AGENTS.md`.
 6. **Coverage tool.** When the repo has a coverage tool and its report is at hand or cheap to run, name each branch of the changed code that no test runs: a missing situation, or code the basis does not ask for.
 
 A missing name or a style problem belongs to other skills.

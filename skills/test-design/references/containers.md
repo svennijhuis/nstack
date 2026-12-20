@@ -28,4 +28,4 @@ Two cases need no container:
 ## When no container runs
 
 - The repo has no test setup (skill rule 7): add nothing. Design the situations and say in the summary that no tests ran.
-- Docker cannot run in this environment: still write the tests against the container. Skip the red-then-green run and the mutants for those tests. Say in the summary that they did not run, and why. Do not fall back to a shared or live service, and do not replace the container with a mock.
+- Docker cannot run in this environment: still write the tests against the container, and make them skip when Docker is missing, the way the repo or its test framework skips tests, so the suite stays green where no Docker runs. Skip the red-then-green run and the mutants for those tests. Say in the summary that they did not run, and why, and list the code they cover as unverified. Do not fall back to a shared or live service, and do not replace the container with a mock.
