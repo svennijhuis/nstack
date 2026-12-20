@@ -178,7 +178,18 @@ public final class ModelCheck {
                 fullInARow++;
                 collectionsAtLastFull = collections;
             }
-            return fullInARow >= 3;
+            if (fullInARow < 3) {
+                return false;
+            }
+            // Before stopping, collect the whole heap once and read it again: near the least heap a model fits in, a
+            // concurrent collector's readings can lag, and only a heap still nearly full after a full collection is really full.
+            System.gc();
+            Runtime runtime = Runtime.getRuntime();
+            if (runtime.totalMemory() - runtime.freeMemory() < max * 0.92) {
+                fullInARow = 0;
+                return false;
+            }
+            return true;
         }
     }
 

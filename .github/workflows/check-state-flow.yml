@@ -47,6 +47,20 @@ jobs:
           xstatus=$?
           set -e
           test "$xstatus" = 64
+          # A java that ends with 1 mid-run, as taskkill /F does on Windows, must not read as a broken rule.
+          mkdir -p "$RUNNER_TEMP/halt" && cd "$RUNNER_TEMP/halt"
+          printf '%s\n' 'import java.util.*; import java.util.function.Predicate;' \
+            'public class Model implements ModelCheck.Spec<String> {' \
+            '  public List<String> initialStates(){return List.of("trying");}' \
+            '  public List<ModelCheck.Step<String>> nextSteps(String s){Runtime.getRuntime().halt(1); return List.of();}' \
+            '  public Map<String,Predicate<String>> rules(){return Map.of();}' \
+            '}' > Model.java
+          set +e
+          bash "$GITHUB_WORKSPACE/skills/check-state-flow/scripts/run.sh" --out chart
+          hstatus=$?
+          set -e
+          test "$hstatus" = 143
+          cd "$RUNNER_TEMP/sh"
           test "$status" = 1
           test -s chart/chart.svg
           grep -q "BROKEN  NoLostUpdate" chart/report.md
@@ -69,6 +83,19 @@ jobs:
           if (-not (Test-Path -LiteralPath 'c[1]/chart.mmd')) { throw 'no chart.mmd in c[1]' }
           & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') -X
           if ($LASTEXITCODE -ne 64) { throw "exit $LASTEXITCODE for -X, expected 64" }
+          # A java that ends with 1 mid-run, as taskkill /F does on Windows, must not read as a broken rule.
+          $halt = Join-Path $env:RUNNER_TEMP 'ps7-halt'
+          New-Item -ItemType Directory -Force $halt | Out-Null
+          Set-Location $halt
+          Set-Content -LiteralPath Model.java -Value @(
+            'import java.util.*; import java.util.function.Predicate;',
+            'public class Model implements ModelCheck.Spec<String> {',
+            '  public List<String> initialStates(){return List.of("trying");}',
+            '  public List<ModelCheck.Step<String>> nextSteps(String s){Runtime.getRuntime().halt(1); return List.of();}',
+            '  public Map<String,Predicate<String>> rules(){return Map.of();}',
+            '}')
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out chart
+          if ($LASTEXITCODE -ne 143) { throw "exit $LASTEXITCODE for a java that stopped mid-run, expected 143" }
           exit 0
 
       - name: run.ps1 in Windows PowerShell 5.1

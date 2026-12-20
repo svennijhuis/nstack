@@ -187,6 +187,11 @@ if ($status -lt 0 -or $status -gt 128) {
         default { $why = 'it was stopped from outside, or the system ran out of memory: run again, with a lower -Xmx if memory was short' }
     }
     Say "java was killed (exit ${status}: $why), so no rule result counts"
+} elseif ($out -and $status -le 2 -and -not (Test-Path -LiteralPath (Join-Path $out 'report.md'))) {
+    # The checker writes report.md whenever it finishes with 0, 1 or 2. Without it, java was stopped from outside
+    # (taskkill /F on Windows exits 1, as a broken rule does).
+    Say "java stopped before it finished (exit ${status}, and no report.md): it was stopped from outside, so no rule result counts; run again"
+    $status = 143
 }
 
 if ($out -and (Test-Path -LiteralPath (Join-Path $out 'chart.mmd'))) {

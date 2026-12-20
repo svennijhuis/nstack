@@ -93,6 +93,11 @@ if [ "$status" -gt 128 ]; then
         *) why="signal $((status - 128)): run again" ;;
     esac
     echo "run: java was killed (exit $status: $why), so no rule result counts" >&2
+elif [ -n "$out" ] && [ "$status" -le 2 ] && [ ! -f "$out/report.md" ]; then
+    # The checker writes report.md whenever it finishes with 0, 1 or 2. Without it, java was stopped from outside
+    # (taskkill /F on Windows exits 1, as a broken rule does).
+    echo "run: java stopped before it finished (exit $status, and no report.md): it was stopped from outside, so no rule result counts; run again" >&2
+    status=143
 fi
 
 if [ -n "$out" ] && [ -f "$out/chart.mmd" ]; then
