@@ -20,7 +20,7 @@ Treat a run as automation when its instructions say it is unattended, or when th
 
 In automation:
 
-- Do what the run's instructions allow, and nothing they do not. When they ask you to handle the PR comments and say nothing more, fix, reply and resolve as in "Answer comments from others".
+- Do what the run's instructions allow, and nothing they do not. When they ask you to handle the PR comments and say nothing more, that is an ask to fix, commit, push, reply and resolve, with the limits in "Answer comments from others": fix only agreed comments, and resolve only agree and already fixed threads.
 - Never approve, request changes, vote or merge unless the instructions name that action.
 - A question you would ask the user goes in a reply on the PR or in the run's output, not in a prompt.
 - End with a summary in the run's output: each comment, its outcome, and the URL or id of each reply.
@@ -39,11 +39,11 @@ In automation:
 - A full code review of a change. This skill only words and places comments. Find the problems yourself, unless the user asked for `code-audit`. If you use a `code-audit` report, map `high` to `blocking:`, `medium` to `suggestion:`, `low` to `nit:` and `question` to `question:`.
 - A PR description, a commit message or a code comment. Those are not review comments.
 - Chat or questions about a PR with no comment to leave on it or answer.
-- Hosts other than GitHub and Azure DevOps. Ask the user.
+- Hosts other than GitHub and Azure DevOps. When interactive, ask the user. In automation, write that the host is not supported to the run's output and stop.
 
 ## Which host
 
-Read the URL of the `origin` remote. A `github.com` URL means GitHub. A `dev.azure.com`, `visualstudio.com` or `ssh.dev.azure.com` URL means Azure DevOps. Anything else: ask the user.
+Read the URL of the `origin` remote. A `github.com` URL means GitHub. A `dev.azure.com`, `visualstudio.com` or `ssh.dev.azure.com` URL means Azure DevOps. Anything else: when interactive, ask the user. In automation, write that the host is not supported to the run's output and stop.
 
 ## Write the comment
 
@@ -89,7 +89,10 @@ Use this when the user or the run's instructions ask you to handle, fix, check o
    - **Disagree.** Change nothing. The reply gives the reason and how you know, in one or two sentences.
    - **Unclear.** Change nothing. The reply asks the one question that would settle it.
    - **Out of scope.** The reply says so and names where it belongs, such as a follow-up issue.
-4. **Fix only what was asked for.** When the user or the run asked to fix the comments, make the agreed fixes. Commit and push only when the user or the run asked for that, and do it before you post a reply that names the commit. When the ask was only to check or answer them, change no code: list the outcomes, or draft the replies, and stop.
+4. **Fix only what was asked for.**
+   - **Fix or handle:** make the agreed fixes. Commit and push only when the user or the run asked for that, and do it before you post a reply that names the commit. Then go on to step 5.
+   - **Answer only:** change no code. Go on to step 5.
+   - **Check only:** change no code. List the outcomes and stop.
 5. **Draft the replies.** Each reply follows the word rules and the writing check. It does not need a severity word. When interactive, show the user the outcome and the draft reply for each thread, and ask whether to post.
 6. **Post and resolve.** When interactive, only after the user says yes. In automation, when the run's instructions allow it. Reply first. Resolve a thread only after the reply is posted, and only when the outcome is agree or already fixed. Leave disagree and unclear threads open for the commenter.
 
