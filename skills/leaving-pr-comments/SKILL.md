@@ -16,6 +16,14 @@ Adapted from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/blob/main/skills
 - **No secrets.** Before you post, read each comment, quote and attachment for tokens, keys, internal URLs and private details.
 - **Resolve only after the reply is posted.** Never resolve or close a thread you did not reply to or fix.
 
+## When not to use this skill
+
+- Posting, replying, resolving, voting or approving when the user did not ask for it. Draft and stop.
+- A full code review of a change. This skill only words and places comments. Use `code-audit` to find the problems.
+- A PR description, a commit message or a code comment. Those are not review comments.
+- Chat or questions about a PR with no comment to leave on it.
+- Hosts other than GitHub and Azure DevOps. Ask the user.
+
 ## Which host
 
 Run `git remote get-url origin`. A `github.com` URL means GitHub. A `dev.azure.com`, `visualstudio.com` or `ssh.dev.azure.com` URL means Azure DevOps. Anything else: ask the user.
