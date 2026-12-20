@@ -90,7 +90,7 @@ Use this when the user or the run's instructions ask you to handle, fix, check o
    - **Unclear.** Change nothing. The reply asks the one question that would settle it.
    - **Out of scope.** The reply says so and names where it belongs, such as a follow-up issue.
 4. **Fix only what was asked for.**
-   - **Fix or handle:** make the agreed fixes. Commit and push only when the user or the run asked for that, and do it before you post a reply that names the commit. Then go on to step 5.
+   - **Fix or handle:** make the agreed fixes. Commit and push only when the user or the run asked for that. In automation, an ask to handle the comments counts as that ask. Do it before you post a reply that names the commit. Then go on to step 5.
    - **Answer only:** change no code. Go on to step 5.
    - **Check only:** change no code. List the outcomes and stop.
 5. **Draft the replies.** Each reply follows the word rules and the writing check. It does not need a severity word. When interactive, show the user the outcome and the draft reply for each thread, and ask whether to post.
