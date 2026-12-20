@@ -131,7 +131,8 @@ public final class ModelCheck {
      * here gives the same CRASH without the wait. It adds, for every heap pool, the smaller of what it held after its
      * last collection and what it holds now, and compares that with the whole heap: one pool alone can be full while the heap has room (Serial and Parallel move
      * what survives into a fixed old generation, and a Survivor pool can stay full). Three checks keep a collector
-     * that counts objects made during its own cycle (ZGC) from stopping a run on one high reading.
+     * that counts objects made during its own cycle (ZGC) from stopping a run on one high reading. After those three,
+     * it collects the whole heap once more and stops only if the heap is still nearly full.
      */
     private static final class HeapWatch {
         private static final List<java.lang.management.MemoryPoolMXBean> POOLS = new ArrayList<>();
