@@ -1,0 +1,2 @@
+args: src
+exit 2

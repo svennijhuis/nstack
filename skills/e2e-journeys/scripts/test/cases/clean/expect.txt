@@ -1,0 +1,2 @@
+args: e2e
+exit 0

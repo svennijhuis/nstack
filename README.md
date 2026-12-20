@@ -16,6 +16,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `security-diff-review` | "security check this branch" | Runs the diff review of `security-audit` on one change: one read-only pass, then a gate that checks the findings. Reports each defect with its place, why, its attack path as a scenario, and importance (high, medium, low, or question), and ends with what it did not test. Never a whole-codebase audit: [SKILL.md](skills/security-diff-review/SKILL.md). |
 | `test-design` | "check the test design" | The agent acts as the tester whenever it adds or changes behavior or writes tests, also inside `tdd`, `implement` and `code-review`: it picks the TMAP technique the behavior needs (classes and boundary values, fault paths, every way a call it makes can fail, combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the intensity the risk needs, lists the situations with ids, and builds them red then green with the `tdd` skill as table-driven tests named by situation. When a person can reach the behavior on a screen, it also clicks through the playground or dev server. Inside `implement` and `code-review` it starts only through the `## Tests` section `setup-agents-md` writes in `AGENTS.md`. When it reviews code or tests, or you ask, it reports behavior with no test first, then missing situations and tests that repeat or mask each other: [SKILL.md](skills/test-design/SKILL.md). |
 | `check-state-flow` | "check the order state flow", "did my feature break the order flow?" | For code that writes stored state. Models the resource in Java, runs the model checker that comes with the skill, replays each shortest broken path against the code, and turns real bugs into regression tests. Shows each rule can fail, writes `report.md` with a Mermaid chart that marks where a rule breaks, and on a later call regenerates from the commits since the last check. Needs a JDK 17+; without one it downloads a pinned, checksum-checked JDK into a cache folder, and only when that fails does it write one test per rule instead. The checker has its own self-test (`scripts/test`): [SKILL.md](skills/check-state-flow/SKILL.md). |
+| `e2e-journeys` | "set up end-to-end tests" | Writes 5 to 10 critical user journeys to `docs/e2e-journeys.md` and waits until you approve the list. Then it runs the app against Testcontainers with fixed seed data, never a real database or a live service, explores each journey with `playwright-cli`, gets one journey green with one command, adds the rest one by one with a smell check and two runs each, and records the command in `AGENTS.md`. Playwright for TypeScript, or Microsoft.Playwright with Aspire for .NET. The smell checker has its own self-test (`scripts/test`): [SKILL.md](skills/e2e-journeys/SKILL.md). |
 | `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, error handling in its own function. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
 | `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. For a function, the name and its arguments together show the intent of each argument and the order they go in. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
 | `principle-dont-repeat-yourself` | "remove the duplication" | Removes duplicated code and knowledge in the code you add, change or touch, so every piece of knowledge has one place. Copies elsewhere are listed: [SKILL.md](skills/principle-dont-repeat-yourself/SKILL.md). |
@@ -41,6 +42,7 @@ flowchart TD
     I --> E
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
     F <-->|a test for new behavior| T[test-design<br/>technique, situations, red then green]
+    F -->|critical user journeys| J[e2e-journeys<br/>approved journeys, Testcontainers, one command]
     F <-->|a comment in a touched file| R[comment-root-cause<br/>delete it, fix the cause, why to an ADR]
     F -->|before the PR| V[code-audit<br/>report only: every check, one report]
     F -->|before the PR| S[security-diff-review<br/>one read-only pass over the change]
@@ -50,6 +52,7 @@ flowchart TD
         MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd]
         PS[cursor/plugins pstack<br/>technical-writing, unslop]
         DS[cursor/plugins cursor-team-kit<br/>deslop]
+        PW[microsoft/playwright-cli<br/>playwright-cli]
         CF[cloudflare/security-audit-skill<br/>security-audit]
         OC[openai/codex<br/>review-agent]
     end
@@ -62,6 +65,7 @@ flowchart TD
     I -.->|uses| MP
     I -.->|uses| R
     T -.->|uses| MP
+    J -.->|uses| PW
     S -.->|uses| CF
     V -.->|uses| OC
 ```
@@ -84,7 +88,8 @@ A design from start to shipped:
   each child repo that points home. `setup-agents-md` owns the rest of a repo's
   `AGENTS.md`, its ADRs, and its glossary. `tech-design` owns `docs/design/`.
   `align-code` owns `docs/align/`. `check-state-flow` owns `docs/check-state-flow/`.
-  `test-design` owns `docs/test-design/`.
+  `test-design` owns `docs/test-design/`. `e2e-journeys` owns
+  `docs/e2e-journeys.md`.
 - **One branch per repo.** The two setup skills put every change to a repo on
   one local branch, after you approve the plan. You review and push it.
   `tech-design` writes only its design folder and commits nothing. You commit
@@ -114,6 +119,7 @@ install them. The list is in
 - `test-design` and `principle-error-handling` use `tdd`.
 - `security-diff-review` uses the scripts of `security-audit`.
 - `code-audit` uses `review-agent`.
+- `e2e-journeys` uses `playwright-cli`.
 
 ## Install
 
