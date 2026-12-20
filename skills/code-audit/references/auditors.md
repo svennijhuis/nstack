@@ -15,6 +15,7 @@ Every auditor starts on every change. It first reads the changed files in the br
 | E Security | security | every changed file is docs |
 | F Architecture | architecture | no changed production code adds a file, a module, a type, a public function or method, or an import between modules that was not there; or the change is one that the Not for section of the `architecture` skill lists |
 | G Bugs | bugs | never: G checks every change |
+| H UI | layout, accessibility, design tokens, UI states, E2E journeys | no changed file is a UI file, as `ui-audit` defines it |
 
 ## A Code
 
@@ -77,3 +78,17 @@ Return the finding list. Each finding uses [Finding](../SKILL.md#finding): Where
 | `P3` | `low` |
 
 No `[P0]`–`[P3]` entry: return the line `no findings`. The skill is not installed: the auditor goes under Not checked, with the reason `review-agent is not installed`.
+
+## H UI
+
+Follow `ui-audit` on the change in the brief, with this auditor's scratch folder. Return its findings by [Finding](../SKILL.md#finding), not its own report:
+
+- Nothing to check: return only `nothing to check: no UI file changed`.
+- Where: `file:line` when you have it, else the screen URL and the viewport.
+- Importance: the importance table of `ui-audit`, as it is.
+- Kind: `test` for a group 5 finding, `ui` for every other.
+- Check: the `ui-audit` rule, such as `ui-audit` rule 1.5.
+- Its Not checked lines go under Not checked, `no journey list` included.
+- When a live check ran, end with the line `Screenshots: <scratch folder path>`.
+
+The skill is not installed: the auditor goes under Not checked, with the reason `ui-audit is not installed`.
