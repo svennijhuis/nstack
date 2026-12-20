@@ -7,7 +7,7 @@ description: Use whenever you write, post, reply to, or resolve a review comment
 
 Write comments a tired engineer understands on the first read. Draft first. Post only when the user asks.
 
-Adapted from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/blob/main/skills/leaving-pr-comments/SKILL.md) (MIT). The writing rules come from the external skills `technical-writing`, `unslop` and `deslop` listed in `setup-nstack-skills`.
+The writing rules come from the external skills `technical-writing`, `unslop` and `deslop` listed in `setup-nstack-skills`.
 
 ## Rules that outrank the rest
 
