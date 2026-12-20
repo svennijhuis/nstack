@@ -1,0 +1,3 @@
+exit 3
+out: MODEL ERROR: a state changed after the checker stored it
+out-not: HOLDS

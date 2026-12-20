@@ -1,0 +1,3 @@
+exit 3
+out: is an array
+out-not: HOLDS

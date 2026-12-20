@@ -1,0 +1,133 @@
+name: check-state-flow
+
+on:
+  pull_request:
+    paths:
+      - "skills/check-state-flow/**"
+      - ".github/workflows/check-state-flow.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: skills/check-state-flow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Self-test of the checker
+        working-directory: skills/check-state-flow/scripts/test
+        shell: bash
+        run: java SelfTest.java .
+
+      - name: run.sh in bash (Git Bash on Windows)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sh" && cp references/example-model.java "$RUNNER_TEMP/sh/Model.java"
+          cd "$RUNNER_TEMP/sh"
+          set +e
+          bash "$GITHUB_WORKSPACE/skills/check-state-flow/scripts/run.sh" -Xmx512m --out chart
+          status=$?
+          bash "$GITHUB_WORKSPACE/skills/check-state-flow/scripts/run.sh" -X
+          xstatus=$?
+          set -e
+          test "$xstatus" = 64
+          # A java that ends with 1 mid-run, as taskkill /F does on Windows, must not read as a broken rule.
+          mkdir -p "$RUNNER_TEMP/halt" && cd "$RUNNER_TEMP/halt"
+          printf '%s\n' 'import java.util.*; import java.util.function.Predicate;' \
+            'public class Model implements ModelCheck.Spec<String> {' \
+            '  public List<String> initialStates(){return List.of("trying");}' \
+            '  public List<ModelCheck.Step<String>> nextSteps(String s){Runtime.getRuntime().halt(1); return List.of();}' \
+            '  public Map<String,Predicate<String>> rules(){return Map.of();}' \
+            '}' > Model.java
+          set +e
+          bash "$GITHUB_WORKSPACE/skills/check-state-flow/scripts/run.sh" --out chart
+          hstatus=$?
+          set -e
+          test "$hstatus" = 143
+          cd "$RUNNER_TEMP/sh"
+          test "$status" = 1
+          test -s chart/chart.svg
+          grep -q "BROKEN  NoLostUpdate" chart/report.md
+
+      - name: run.ps1 in PowerShell 7
+        shell: pwsh
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'ps7'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          Copy-Item references/example-model.java (Join-Path $work 'Model.java')
+          Set-Location $work
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') -Xmx512m '-Dunused.size=2' --out chart
+          if ($LASTEXITCODE -ne 1) { throw "exit $LASTEXITCODE, expected 1" }
+          if (-not (Test-Path chart/chart.svg)) { throw 'no chart.svg' }
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out
+          if ($LASTEXITCODE -ne 64) { throw "exit $LASTEXITCODE for a missing --out value, expected 64" }
+          # PowerShell splits these at the colon and the dot; run.ps1 must join them again.
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') -XX:+UseSerialGC -Dlimit.max=3 --out 'c[1]'
+          if ($LASTEXITCODE -ne 1) { throw "exit $LASTEXITCODE with -XX:+UseSerialGC, expected 1" }
+          if (-not (Test-Path -LiteralPath 'c[1]/chart.mmd')) { throw 'no chart.mmd in c[1]' }
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') -X
+          if ($LASTEXITCODE -ne 64) { throw "exit $LASTEXITCODE for -X, expected 64" }
+          # A java that ends with 1 mid-run, as taskkill /F does on Windows, must not read as a broken rule.
+          $halt = Join-Path $env:RUNNER_TEMP 'ps7-halt'
+          New-Item -ItemType Directory -Force $halt | Out-Null
+          Set-Location $halt
+          Set-Content -LiteralPath Model.java -Value @(
+            'import java.util.*; import java.util.function.Predicate;',
+            'public class Model implements ModelCheck.Spec<String> {',
+            '  public List<String> initialStates(){return List.of("trying");}',
+            '  public List<ModelCheck.Step<String>> nextSteps(String s){Runtime.getRuntime().halt(1); return List.of();}',
+            '  public Map<String,Predicate<String>> rules(){return Map.of();}',
+            '}')
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out chart
+          if ($LASTEXITCODE -ne 143) { throw "exit $LASTEXITCODE for a java that stopped mid-run, expected 143" }
+          exit 0
+
+      - name: run.ps1 in Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP 'ps5'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          Copy-Item references/example-model.java (Join-Path $work 'Model.java')
+          Set-Location $work
+          $env:CHECK_STATE_FLOW_CACHE = Join-Path $env:RUNNER_TEMP 'empty-cache'
+          $output = & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out chart 2>&1 | ForEach-Object { "$_" }
+          $output
+          if ($LASTEXITCODE -ne 1) { throw "exit $LASTEXITCODE, expected 1" }
+          if (-not (Test-Path chart/chart.svg)) { throw 'no chart.svg' }
+          if ($output -match 'using the JDK in') { throw 'ignored the JDK on PATH' }
+          Add-Content Model.java 'this does not compile'
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1')
+          if ($LASTEXITCODE -ne 66) { throw "exit $LASTEXITCODE for a compile error, expected 66" }
+          exit 0
+
+      - name: get-jdk.sh download and run.ps1 without a JDK on PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:CHECK_STATE_FLOW_CACHE = Join-Path $env:RUNNER_TEMP 'cache'
+          $env:PATH = ($env:PATH -split ';' | Where-Object { -not (Test-Path (Join-Path $_ 'javac.exe')) }) -join ';'
+          $work = Join-Path $env:RUNNER_TEMP 'nojdk'
+          New-Item -ItemType Directory -Force $work | Out-Null
+          Copy-Item references/example-model.java (Join-Path $work 'Model.java')
+          Set-Location $work
+          & (Join-Path $env:GITHUB_WORKSPACE 'skills/check-state-flow/scripts/run.ps1') --out chart
+          if ($LASTEXITCODE -ne 1) { throw "exit $LASTEXITCODE, expected 1" }
+          if (-not (Test-Path chart/chart.svg)) { throw 'no chart.svg' }
+          exit 0

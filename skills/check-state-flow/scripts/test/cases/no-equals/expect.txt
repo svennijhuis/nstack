@@ -1,0 +1,2 @@
+exit 3
+out: MODEL ERROR: nextSteps gave steps that print the same but are not equal

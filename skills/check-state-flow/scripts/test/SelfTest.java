@@ -45,7 +45,7 @@ public final class SelfTest {
         for (String line : Files.readAllLines(folder.resolve("expect.txt"))) {
             if (line.startsWith("args: ")) {
                 for (String argument : line.substring(6).trim().split(" ")) {
-                    (argument.startsWith("-D") ? jvmFlags : checkerFlags).add(argument);
+                    (argument.startsWith("-D") || argument.startsWith("-X") ? jvmFlags : checkerFlags).add(argument);
                 }
             } else if (line.startsWith("exit ")) {
                 expectedExit = Integer.parseInt(line.substring(5).trim());

@@ -1,0 +1,2 @@
+exit 3
+out: MODEL ERROR: S.rows is an array (int[]). A record compares arrays by identity

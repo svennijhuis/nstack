@@ -1,0 +1,3 @@
+exit 3
+out: MODEL ERROR: nextSteps, rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given, in or after one of the steps [pay]
+out-not: HOLDS

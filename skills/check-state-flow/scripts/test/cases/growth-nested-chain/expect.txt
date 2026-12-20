@@ -1,0 +1,3 @@
+args: --max-states 1500
+exit 2
+out: depth:

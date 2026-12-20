@@ -1,0 +1,2 @@
+exit 3
+out: MODEL ERROR: S.seats.taken is an array

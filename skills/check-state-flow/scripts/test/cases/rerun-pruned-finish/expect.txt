@@ -1,0 +1,4 @@
+args: --max-states 200000
+exit 1
+out: UNKNOWN CanAlwaysFinish: this rerun reached no finished state before the states that break
+out-not: Define isFinished

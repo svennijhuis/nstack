@@ -1,0 +1,2 @@
+exit 3
+out: MODEL ERROR: calling nextSteps again changed the state its first call returned for the step "write"
