@@ -69,6 +69,22 @@ const firstId = items[0]?.id;
 ```
 ~~~
 
+### Unsure: ask, do not claim
+
+Say "this is a bug" or "this is wrong" only when you verified it in the code or by running it. When you are not sure, write a `question:` comment. Say what you checked, what you could not tell, and what would go wrong if your guess is right: "Question: is X intended? If Y, this could cause Z." Do not word a guess as a fact. Mark confidence in the first word: `blocking:`, `suggestion:` and `nit:` are verified. `question:` is not verified.
+
+Bad:
+
+~~~md
+blocking: this cache never expires and will leak memory.
+~~~
+
+Good:
+
+~~~md
+question: is `cache` meant to live for the whole process? I found no eviction in `cache.ts`, but I did not check the caller. If it holds one entry per user, memory grows with every new user.
+~~~
+
 ### Rules for the words
 
 
