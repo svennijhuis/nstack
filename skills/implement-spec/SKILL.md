@@ -22,7 +22,7 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
 
 ## Steps
 
-1. Read the spec and tickets to understand the task graph. For each ticket, find the files it will touch: tickets name none, so read the code. Two tickets **conflict** when they touch the same file, or the same schema, migration or config.
+1. Read the spec and tickets to understand the task graph. Build only the tickets `/to-tickets` made; `/wayfinder`'s decision tickets (a `Type:` line or a `wayfinder:` label), even in the same folder, are already resolved and are not built. For each ticket, find the files it will touch: tickets name none, so read the code. Two tickets **conflict** when they touch the same file, or the same schema, migration or config.
 
 2. Plan in one message to the user. First the run order: each ticket's files, which tickets run in parallel, and which wait for which and why (a blocker, or a conflict on a named file). Then the tests: the `test-design` Flow step 1 for every ticket, with the spec's seams and the ticket's acceptance criteria as the basis, and the situations listed one by one. Save the confirmed plan, with each ticket's files and conflicts, to `test-plan.md`. (Not `test-design`'s own saved plan in `docs/test-design/`, which keeps its own rules.)
 
