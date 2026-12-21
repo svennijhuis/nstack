@@ -56,7 +56,7 @@ Also note prompts that worked: a prompt that led to no signal at all, for work o
 Owns: lint, format, typecheck, tests, hooks, and CI. A mistake with a fixed pattern belongs here, not in a sentence.
 
 - **Read what exists first.** The repo's own check command, its config, its hooks, and its CI workflows. A check that already exists but is not wired in, is wired only in CI, or is silently broken is the finding. Do not propose a new one in its place.
-- **No guardrail.** A repo with no pre-commit hook and no CI job that runs its lint, typecheck, and tests is a finding of its own, `high`.
+- **No guardrail.** A repo with no pre-commit hook and no CI job that runs its lint, typecheck, and tests is a finding of its own, `high`. Fix: a pre-commit hook and a CI job that run the repo's lint, typecheck, and tests.
 - **Caught late.** A mistake a check caught only in CI or in review, which a local run or a hook would have caught in the session. Fix: wire it earlier, or name the command in the Commands section of `AGENTS.md`.
 - **Not caught.** A mechanical mistake a person or a reviewer had to point out. Fix: the cheapest check that fails on it: a rule in the linter the repo already uses, a type, a test, a hook, or a CI job. Give the config and the command. Before you propose it, run it on the repo read-only, or say that you could not.
 - **Fires on good code.** A disable comment, a bypass, a `--no-verify`, or a human who told the agent to ignore a check. Fix: loosen or remove the rule. A rule that fires on good code costs every session.

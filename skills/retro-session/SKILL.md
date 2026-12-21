@@ -44,7 +44,7 @@ A retro on one coding session or several. The question is never "is this code go
 
 | Importance | When |
 | --- | --- |
-| `high` | The cause let a bug, a revert, or a broken contract through, it is a repeat, or it shows in most of the sessions read |
+| `high` | The cause let a bug, a revert, or a broken contract through, it is a repeat, it shows in most of the sessions read, or it is the No guardrail finding |
 | `medium` | It cost a human correction, a redo, a review round trip, or a red check |
 | `low` | Friction: time or tokens, with nothing sent back |
 
@@ -89,7 +89,7 @@ Sessions: <id, date, and first prompt in a few words, one per line>
 Each chapter holds its candidates, or the one line `Nothing found.`. Each candidate:
 
 - **Id:** chapter letter and number, such as `C-2`.
-- **Signals:** the signal numbers it explains, across sessions.
+- **Signals:** the signal numbers it explains, across sessions. The No guardrail finding has none: its evidence is the missing pre-commit hook and CI job.
 - **What went wrong:** in one or two sentences, with the evidence.
 - **Root cause:** what in the setup let it happen.
 - **Fix:** the exact change: the file, and the text, rule, or config to add, change, or delete. For a skill, a diff of its `SKILL.md`. For a check, the config and the command that runs it. For a prompt, the better prompt.
