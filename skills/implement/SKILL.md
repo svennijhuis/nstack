@@ -29,9 +29,15 @@ Then, per situation, with `tdd`:
 
 Ugly code is never committed.
 
+A requirement that does not fit the current design: do not bolt it on. Ask what you would build if it had been there from the start, and get there in small steps, green after each.
+
 ## Fix the code, not the test
 
 A failing test whose expected value comes from the spec means the code is wrong. Fix the code. Never change the expected value, loosen an assertion, skip or delete the test, or mock away what it tests.
+
+A guard that only hides the failure is not a fix. Fix the cause.
+
+Two fixes fail the same test: stop. Write the premise both share in one sentence and check it against the spec before a third fix.
 
 Change a test only when it contradicts the spec: quote that line and list it in the summary. Not sure which is wrong: ask.
 
