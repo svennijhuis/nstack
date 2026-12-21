@@ -11,7 +11,7 @@ Look for:
 | Event | Can be a signal for |
 | --- | --- |
 | a human prompt after the first one | a correction, a missing fact in the first prompt (D), a rule nobody wrote down (B, F) |
-| a message sent mid-turn | the agent going the wrong way while the human watched (D, or the skill that drove the turn) |
+| a message sent mid-turn, wherever the harness stores it | the agent going the wrong way while the human watched (D, or the skill that drove the turn) |
 | an interrupt or a rejected tool call | the agent about to do the wrong thing (C, D, B) |
 | a skill start: a skill tool call, a slash command in a human prompt, or a read of its `SKILL.md` | which skills ran, in what order, and with what arguments (C) |
 | the same file read or searched again and again | a missing navigation pointer (B, G) |

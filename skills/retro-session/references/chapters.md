@@ -1,6 +1,6 @@
 # Chapters
 
-Each chapter says which root causes it owns, what to check, and where its fix goes. Check only against the signals of the sessions you read. A check below that no signal touches gives no candidate. One exception: the No guardrail finding in chapter E needs no signal.
+Each chapter says which root causes it owns, what to check, and where its fix goes. Check only against the signals of the sessions you read. A check below that no signal touches gives no candidate. One exception: the No guardrail finding in chapter E needs no signal. A fix that needs a file the repo does not have yet (`AGENTS.md`, `docs/agents/`, `docs/adr/`) creates it with the templates of `setup-agents-md`.
 
 ## A. ADRs
 
@@ -29,7 +29,7 @@ Owns: every skill the sessions called, and every skill that should have started.
 
 For each skill, check:
 
-- **Trigger.** Did it start when it should? A prompt that matched its description, with no sign in the log that the skill started, is a missed trigger. A skill starts in more than one way: a skill tool call, a slash command in a human prompt, or the agent reading its `SKILL.md`. Count each one as a start. A skill that started on a prompt it was not for is a false trigger. Fix: the `description` in the frontmatter.
+- **Trigger.** Did it start when it should? A prompt that matched its description, with no sign in the log that the skill started, is a missed trigger. A skill starts in more than one way: a skill tool call, a slash command in a human prompt, or the agent reading its `SKILL.md`. Count each one as a start. A `SKILL.md` read only as an example, not to follow it, is not a start. A skill that started on a prompt it was not for is a false trigger. Fix: the `description` in the frontmatter.
 - **Steps.** Did the agent follow every step? A step skipped, done out of order, or done twice is a signal. Find why: the step is buried, it is vague, it conflicts with another skill or with `AGENTS.md`, or it costs too much context. Fix: the step's text.
 - **Output.** Did the output help? Output the human ignored, overrode, or asked to redo is a signal. A step whose output nobody used is a candidate to delete.
 - **Fallbacks.** A skill it calls that was not installed: did it say so once and go on, as nstack skills should? Fix: the fallback line, or the install, by `setup-nstack-skills`.
@@ -56,7 +56,7 @@ Also note prompts that worked: a prompt that led to no signal at all, for work o
 Owns: lint, format, typecheck, tests, hooks, and CI. A mistake with a fixed pattern belongs here, not in a sentence.
 
 - **Read what exists first.** The repo's own check command, its config, its hooks, and its CI workflows. A check that already exists but is not wired in, is wired only in CI, or is silently broken is the finding. Do not propose a new one in its place.
-- **No guardrail.** A repo with no pre-commit hook and no CI job that runs its lint, typecheck, and tests is a finding of its own, `high`. Fix: a pre-commit hook and a CI job that run the repo's lint, typecheck, and tests.
+- **No guardrail.** A repo where no pre-commit hook and no CI job runs its checks is a finding of its own, `high`. A hook that is not installed, or a CI job that never runs or cannot pass, counts as none. Fix: a pre-commit hook and a CI job that run the checks the repo has (lint, typecheck, tests), or, in a repo with none of these, the cheapest check that fits what the repo holds.
 - **Caught late.** A mistake a check caught only in CI or in review, which a local run or a hook would have caught in the session. Fix: wire it earlier, or name the command in the Commands section of `AGENTS.md`.
 - **Not caught.** A mechanical mistake a person or a reviewer had to point out. Fix: the cheapest check that fails on it: a rule in the linter the repo already uses, a type, a test, a hook, or a CI job. Give the config and the command. Before you propose it, run it on the repo read-only, or say that you could not.
 - **Fires on good code.** A disable comment, a bypass, a `--no-verify`, or a human who told the agent to ignore a check. Fix: loosen or remove the rule. A rule that fires on good code costs every session.
