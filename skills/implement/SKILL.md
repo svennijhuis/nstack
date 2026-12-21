@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Implement a spec or tickets test-first with test-design and tdd: red, green (ugly is fine), refactor under the repo's code standards and the nstack principles. Fix the code, never the test. Then commit and run code-review."
+description: "Implement a piece of work based on a spec or set of tickets, test-first with tdd and test-design, under every nstack principle skill, then commit and review with code-review."
 disable-model-invocation: true
 ---
 
