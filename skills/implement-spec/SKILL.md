@@ -34,13 +34,13 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - reads `SKILL.md` of the `implement` skill as a file (it cannot be called through the Skill tool) and follows it for the ticket on its own branch. Every skill `implement` uses while building (`test-design`, `tdd`, each `principle-*`, `comment-root-cause`) is loaded the same way, by reading its `SKILL.md`; none is skipped because the ticket is small. With these changes:
      - the ticket's part of `test-plan.md` is the confirmed `test-design` plan, seams included, so it asks the user nothing; where `implement`, `test-design` or `tdd` would ask, it stops and reports blocked with the question;
-     - a planned situation an earlier ticket already made green still gets its test: make it fail once by breaking the line it covers, restore it, and say so in the report;
+     - a planned situation that is green before its code (an earlier ticket made it so, or it guards behavior that must not change) still gets its test: make it fail once by breaking the line it covers, restore it, and say so in the report;
      - where `tdd` says refactoring is not part of the loop, `implement` wins: refactor is;
      - it skips the fixed point and `code-review`: those run once, in step 8;
      - it writes its summary to `reports/<ticket>.md`, first line `Verdict: verified` or `Verdict: blocked: <premise or question>`, and lists each situation it added to the plan;
    - verifies on the surface the ticket names, or at the plan's seams when it names none: "inconclusive" or the wrong surface is not verified;
    - stops after two fixes fail the same test and reports blocked, with their shared premise in one sentence;
-   - touches only its files in `test-plan.md`. A new file no other ticket lists is fine: it names it in the report, and you add it to the plan. A file another ticket lists: it stops and reports blocked;
+   - touches only its files in `test-plan.md`. A new file no other ticket lists is fine: it names it in the report, and you add it to the plan. A file outside its list that another ticket lists: it stops and reports blocked. A file in its own list is fine even when other tickets list it too: the run order already made it wait;
    - never edits the tracker's files (`.scratch/` for a local tracker);
    - merges the integration branch tip into its own branch before reporting done.
 
