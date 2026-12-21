@@ -12,7 +12,7 @@ Before you change anything, note the commit `HEAD` points at. That commit is the
 
 Read `AGENTS.md` and, when they exist, the code standards file it names (by default `docs/agents/code-standards.md`) and the ADRs (by default in `docs/adr/`). They win over the habits of the existing code.
 
-Call the Skill tool with "tdd" where possible, at pre-agreed seams. Inside each tdd loop, call the Skill tool with "test-design" to choose the technique, the intensity and the test situations, and build each situation red, then green. Agree the seams and the test-design plan with the user in one message before the first test. The spec or the tickets are the test basis, never the code.
+Call the Skill tool with "test-design" to choose the technique, the intensity and the test situations. Agree the seams and the test-design plan with the user in one message before the first test. Then call the Skill tool with "tdd" and build each situation red, then green, at those seams. The spec or the tickets are the test basis, never the code. When the repo has no test setup, follow test-design rule 7: design the situations, run the checks the repo has, and say in the summary that no tests ran.
 
 While you write code, follow every nstack principle skill on each line you add or change: `principle-simplify`, `principle-functions`, `principle-naming`, `principle-dont-repeat-yourself`, `principle-data-abstraction`, `principle-error-handling`, `principle-boundaries` and `principle-file-placement`. When you write a comment, follow `comment-root-cause`. A skill that is not installed is skipped: say so in the summary.
 
@@ -20,6 +20,8 @@ Run typechecking regularly, single test files regularly, and the full test suite
 
 Once done, commit your work to the current branch.
 
-Then call the Skill tool with "code-review" to review all commits made in this session, from the fixed point you noted. Commit any fixes on top, under the same principle skills, and give each fix that changes behavior its test through test-design.
+Then call the Skill tool with "code-review". Pass the commit you noted as the fixed point, and pass the spec or tickets. Fix the findings, commit the fixes on top under the same principle skills, and give each fix that changes behavior its test through test-design. Then run typechecking and the full test suite again.
+
+If tdd, test-design, or code-review is not installed, say so once, name `/setup-nstack-skills`, and still do that step: test-first from the spec, situations from the spec, and a review of the commits since the fixed point.
 
 End with a summary: what you built per ticket, the test-design summary, each skill you skipped, and the code-review findings with what you fixed and what you left and why.
