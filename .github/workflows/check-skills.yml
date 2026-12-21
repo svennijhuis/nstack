@@ -1,0 +1,22 @@
+name: check-skills
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - "docs/**"
+      - "README.md"
+      - ".github/scripts/check-skills.py"
+      - ".github/workflows/check-skills.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skill names match their folders, relative links and anchors resolve
+        run: python3 -I .github/scripts/check-skills.py .
