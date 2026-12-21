@@ -15,6 +15,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `comment-root-cause` | "check the comments" | Deletes every comment in the files a change edits, the whole file, not the rest of the repo. A comment that covers a shortcut means: fix the root cause. A business rule, a why, a decision, a constraint, or an outside fact with its source goes in an ADR in `docs/adr/`. A required license header and a required tool directive may stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
 | `security-diff-review` | "security check this branch" | Runs the diff review of `security-audit` on one change: one read-only pass, then a gate that checks the findings. Reports each defect with its place, why, its attack path as a scenario, and importance (high, medium, low, or question), and ends with what it did not test. Never a whole-codebase audit: [SKILL.md](skills/security-diff-review/SKILL.md). |
 | `test-design` | "check the test design" | The agent acts as the tester whenever it adds or changes behavior or writes tests, also inside `tdd`, `implement` and `code-review`: it picks the TMAP technique the behavior needs (classes and boundary values, fault paths, every way a call it makes can fail, combinations, conditions, state transitions, paths, CRUD life cycles, acceptance criteria) at the intensity the risk needs, lists the situations with ids, and builds them red then green with the `tdd` skill as table-driven tests named by situation. When a person can reach the behavior on a screen, it also clicks through the playground or dev server. Inside `implement` and `code-review` it starts only through the `## Tests` section `setup-agents-md` writes in `AGENTS.md`. When it reviews code or tests, or you ask, it reports behavior with no test first, then missing situations and tests that repeat or mask each other: [SKILL.md](skills/test-design/SKILL.md). |
+| `implement` | "/implement" | Builds a spec or tickets, based on `implement` by Matt Pocock: `tdd` at agreed seams with `test-design` choosing the situations, every `principle-*` skill and `comment-root-cause` on each line, typecheck and tests as it goes, a commit, then `code-review` over every commit of the session, with fixes committed on top: [SKILL.md](skills/implement/SKILL.md). |
 | `check-state-flow` | "check the order state flow", "did my feature break the order flow?" | For code that writes stored state. By default: models the resource in Java, runs the model checker that comes with the skill, confirms each bug in the code, and stops when it judges the result done, and gives an SVG chart with each bug path as a red line (on a flat chart) and the bugs listed in chat. Writes no code or tests unless asked; saves the model and chart under `docs/check-state-flow/`, and on a later call regenerates from the commits since the last check. Full (replay with regression tests) only when asked. Needs a JDK 17+; without one it downloads a pinned, checksum-checked JDK into a cache folder. The checker has its own self-test (`scripts/test`): [SKILL.md](skills/check-state-flow/SKILL.md). |
 | `principle-functions` | "check the functions" | Strict rules for every function you write or touch: small, one thing, few arguments, do or answer, error handling in its own function. Any language: [SKILL.md](skills/principle-functions/SKILL.md). |
 | `principle-naming` | "check the names" | Checks every new name against naming rules: it shows intent, no abbreviations, one word per concept, no misleading names. For a function, the name and its arguments together show the intent of each argument and the order they go in. Works in any language and follows that language's best practice, not the habits of the repo: [SKILL.md](skills/principle-naming/SKILL.md). |
@@ -42,6 +43,7 @@ flowchart TD
     E --> F[Build<br/>agents follow AGENTS.md, one ADR per decision]
     F <-->|a test for new behavior| T[test-design<br/>technique, situations, red then green]
     F <-->|a comment in a touched file| R[comment-root-cause<br/>delete it, fix the cause, why to an ADR]
+    IM[implement<br/>spec or tickets: tdd, test-design,<br/>principles, code-review] --> F
     F -->|before the PR| V[code-audit<br/>report only: every check, one report]
     F -->|before the PR| S[security-diff-review<br/>one read-only pass over the change]
     F -->|now and then: drift report,<br/>shipped designs become ADRs| D
@@ -62,6 +64,8 @@ flowchart TD
     I -.->|uses| MP
     I -.->|uses| R
     T -.->|uses| MP
+    IM -.->|uses| MP
+    IM -.->|uses| T
     S -.->|uses| CF
     V -.->|uses| OC
 ```
