@@ -24,7 +24,7 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
 
 1. Read the spec and tickets to understand the task graph. For each ticket, find the files it will touch: tickets name none, so read the code. Two tickets **conflict** when they touch the same file, or the same schema, migration or config.
 
-2. Plan the tests in one message to the user: the `test-design` Flow step 1 for every ticket, with the spec's seams and the ticket's acceptance criteria as the basis, and the situations listed one by one. Save the confirmed plan, with each ticket's files and conflicts, to `test-plan.md`. (Not `test-design`'s own saved plan in `docs/test-design/`, which keeps its own rules.)
+2. Plan in one message to the user. First the run order: each ticket's files, which tickets run in parallel, and which wait for which and why (a blocker, or a conflict on a named file). Then the tests: the `test-design` Flow step 1 for every ticket, with the spec's seams and the ticket's acceptance criteria as the basis, and the situations listed one by one. Save the confirmed plan, with each ticket's files and conflicts, to `test-plan.md`. (Not `test-design`'s own saved plan in `docs/test-design/`, which keeps its own rules.)
 
 3. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. It saves its markdown notes in the notes directory. This lets **implementer subagents** focus on implementation rather than exploration.
 
@@ -40,6 +40,7 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
      - it writes its summary to `reports/<ticket>.md`, first line `Verdict: verified` or `Verdict: blocked: <premise or question>`, and lists each situation it added to the plan;
    - verifies on the surface the ticket names, or at the plan's seams when it names none: "inconclusive" or the wrong surface is not verified;
    - stops after two fixes fail the same test and reports blocked, with their shared premise in one sentence;
+   - touches only its files in `test-plan.md`. A new file no other ticket lists is fine: it names it in the report, and you add it to the plan. A file another ticket lists: it stops and reports blocked;
    - never edits the tracker's files (`.scratch/` for a local tracker);
    - merges the integration branch tip into its own branch before reporting done.
 
