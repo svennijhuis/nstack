@@ -14,7 +14,7 @@ Implement the spec or tickets the user gives.
 
 ## Build
 
-Load `test-design` and follow its Flow: plan the situations with the user in one message. The spec or tickets are the basis, never the code.
+Load `test-design` and follow its whole Flow: plan the situations with the user in one message, build them with the steps below, then extras, after green and its summary. The spec or tickets are the basis, never the code.
 
 When the repo has a test setup, build each situation with `tdd` in the steps below. They replace the red-then-green loop of `tdd` and `test-design`: refactor is part of the loop here.
 
@@ -29,7 +29,7 @@ When the repo has a test setup, build each situation with `tdd` in the steps bel
 
 Ugly code is never committed.
 
-A requirement that does not fit the current design: do not bolt it on. Think through what you would build if it had been there from the start, and get there in small steps, green after each.
+A requirement that does not fit the current design: do not bolt it on. Think through what you would build if it had been there from the start, and get there in small steps, green and refactored after each.
 
 ## Fix the code, not the test
 
@@ -41,18 +41,18 @@ Two fixes fail the same test: do not start a third. Write the premise both share
 
 Change a test only when it contradicts the spec or tickets: quote that line and list it in the summary. Not sure which is wrong: ask.
 
-The mutant step of `test-design` is the exception: a surviving fault means the test is weak. Add or fix that test as its mutants file says.
+The mutant step of `test-design` is the exception: a surviving fault means the test is weak. Add or fix that test as `skills/test-design/references/mutants.md` says.
 
 ## Finish
 
 1. Typecheck and run single test files as you go. Run the full suite at the end.
 2. Commit to the current branch.
-3. Load `code-review` with the fixed point and the spec. Fix each finding red, green, refactor, under the same rules. Commit on top. Typecheck and run the full suite again.
+3. Load `code-review` with the fixed point and the spec or tickets. Fix each finding with the Build steps, or without a test setup fix the code and run the checks the repo has, under the same rules. Commit on top. Typecheck and run the full suite again.
 
 ## Missing pieces
 
 - `tdd` or `code-review` not installed: say so once, name `/setup-nstack-skills`, do the step anyway.
-- `test-design` not installed: say so once, pick the situations from the spec yourself.
+- `test-design` not installed: say so once, pick the situations from the spec or tickets yourself, then build them with the Build steps.
 - A principle skill not installed: skip it, list it in the summary.
 - No test setup in the repo: design the situations, run the checks the repo has, say that no tests ran.
 
