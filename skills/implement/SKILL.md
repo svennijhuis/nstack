@@ -12,7 +12,7 @@ Before you change anything, note the commit `HEAD` points at. That commit is the
 
 Read `AGENTS.md` and, when they exist, the code standards file it names (by default `docs/agents/code-standards.md`) and the ADRs (by default in `docs/adr/`). They win over the habits of the existing code.
 
-Call the Skill tool with "test-design". Follow its Flow: plan the technique, intensity, seams and situations with the user in one message, then build each situation with tdd. The spec or the tickets are the test basis, never the code. When the repo has no test setup, follow test-design rule 7: design the situations, run the checks the repo has, and say in the summary that no tests ran.
+Load the `test-design` skill. Follow its Flow: plan the technique, intensity, seams and situations with the user in one message, then build each situation with tdd. The spec or the tickets are the test basis, never the code. When the repo has no test setup, follow test-design rule 7: design the situations, run the checks the repo has, and say in the summary that no tests ran.
 
 Each situation goes through three steps:
 
@@ -28,7 +28,7 @@ Run typechecking regularly, single test files regularly, and the full test suite
 
 Once done, commit your work to the current branch.
 
-Then call the Skill tool with "code-review". Pass the commit you noted as the fixed point, and pass the spec or tickets. Fix the findings, commit the fixes on top under the same principle skills, and give each fix that changes behavior its test through test-design, red, green and refactor. A finding is fixed in the code, never by changing a test that matches the basis. Then run typechecking and the full test suite again.
+Then load the `code-review` skill. Pass the commit you noted as the fixed point, and pass the spec or tickets. Fix the findings, commit the fixes on top under the same principle skills, and give each fix that changes behavior its test through test-design, red, green and refactor. A finding is fixed in the code, never by changing a test that matches the basis. Then run typechecking and the full test suite again.
 
 If tdd or code-review is not installed, say so once, name `/setup-nstack-skills`, and still do that step: test-first from the spec, and a review of the commits since the fixed point. If test-design is not installed, say so once, still choose the situations from the spec, and build each one red, green and refactor with tdd. When the repo has no test setup, design the situations, run the checks the repo has, and say in the summary that no tests ran.
 
