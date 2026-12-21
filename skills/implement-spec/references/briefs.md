@@ -1,6 +1,6 @@
 # Briefs
 
-Give each subagent its brief and pointers, nothing from the conversation. Fill in the angle brackets. `<build.md>` is the absolute path of [build.md](build.md) in the installed `implement-spec` skill: the subagent works in the target repo, where a relative path finds nothing.
+Give each subagent its brief and pointers, nothing from the conversation. Fill in the angle brackets from `state.md` and `plan.md`. `<build.md>` is the absolute path of [build.md](build.md) in the installed `implement-spec` skill: the subagent works in the target repo, where a relative path finds nothing.
 
 ## Implementer
 
@@ -16,9 +16,9 @@ Read:
 
 Worktree: <path>. Branch: <branch>. Before you start, confirm the branch is based on the integration branch tip <commit>; if not, reset onto it.
 
-Touch only these files: <files from plan.md>. A change outside them: stop and report it as blocked. Never edit `.scratch/`: the main session owns the ticket files.
+Touch only these files: <files from plan.md>. A change outside them: stop and report it as blocked. Never edit `.scratch/`: the main session owns the ticket files. When `test-design` saves its plan, use the `docs/test-design/` path `plan.md` gives your ticket.
 
-Follow test-design Flow steps 2 to 5 for the situations in plan.md. Step 1 is done: the user confirmed that plan. Build each situation with <build.md>: red, green, refactor, and its rules for a failing test.
+Follow test-design Flow steps 2 to 5 for the situations in plan.md, UI rows included. Step 1 is done: the user confirmed that plan, seams included, so skip every "confirm with the user" in test-design and tdd. Where tdd says refactoring is not part of the loop, build.md wins: refactor is. Build each situation with <build.md>: red, green, refactor, and its rules for a failing test.
 
 Typecheck and run single test files as you go. Commit small, in order. Each commit says why, what changed, and how you proved it. No ugly code in a commit.
 
@@ -26,7 +26,7 @@ Before you report: merge <integration branch> into your branch, run the full sui
 
 Verify on the surface the ticket names. A screen, a CLI, an API: run it. "Inconclusive" or the wrong surface is not verified.
 
-Two fixes fail the same test on one premise: stop. Report blocked with the premise in one sentence.
+Two fixes fail the same test on one premise: build.md's next step is not yours. Stop and report blocked with the premise in one sentence.
 
 Write your report to <run folder>/reports/<id>.md:
 - Verdict: verified or blocked
@@ -40,6 +40,16 @@ Do not push. Do not open a PR. Do not write state.md. Reply with the report path
 ```
 
 A ticket with `Premise ruled out: <sentence>` in a second brief: add that line after Read.
+
+## Explorer
+
+```text
+Explore for <spec title> in <repo path>: <what the tickets need: code areas, outside docs>.
+
+Read the spec and tickets in <run folder>. Change nothing in the repo.
+
+Write one markdown file per topic to <run folder>/notes/: what you found, with file paths and links. Reply with the paths only.
+```
 
 ## Merger
 
@@ -65,7 +75,7 @@ Read:
 - findings: <findings path>
 - AGENTS.md, the code standards file it names, the ADRs
 
-Fix each finding with <build.md>. A finding you disagree with: leave it, say why.
+Fix each finding with <build.md>. A finding that contradicts the spec or an acceptance criterion: leave it, quote that line.
 
 Commit small, on top. Full suite and typecheck at the end.
 

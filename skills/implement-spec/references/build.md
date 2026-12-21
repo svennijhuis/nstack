@@ -27,7 +27,7 @@ Two fixes fail the same test: do not start a third. Write the premise both share
 
 Change a test only when it contradicts the spec or tickets: quote that line and list it in the summary. Not sure which is wrong: ask.
 
-The mutant step of `test-design` is the exception: a surviving fault means the test is weak. Add or fix that test as `skills/test-design/references/mutants.md` says.
+The mutant step of `test-design` is the exception: a surviving fault means the test is weak. Add or fix that test as `references/mutants.md` in the installed `test-design` skill says.
 
 ## No test setup
 

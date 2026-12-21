@@ -128,7 +128,7 @@ install them. The list is in
 - `security-diff-review` uses the scripts of `security-audit`.
 - `code-audit` uses `review-agent`.
 - `implement` uses `tdd` and `code-review`.
-- `implement-spec` uses `tdd` and `code-review`.
+- `implement-spec` uses `tdd`, `code-review`, `test-design`, every `principle-*` skill and `comment-root-cause`, on a repo set up with `/setup-matt-pocock-skills`.
 - `retro-session` uses `writing-for-agents`, for each edit to a steering file, a
   skill, or a standard.
 
