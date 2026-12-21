@@ -10,7 +10,7 @@ The issue tracker should have been provided to you. If not, tell the user to run
 
 The goal is the entire spec implemented on a single **integration branch**, with every ticket resolved the way the issue tracker closes work.
 
-The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed.
+The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed. A ticket is ready when every ticket that blocks it is merged into the integration branch: don't wait for the tracker to close them, that happens in step 9.
 
 Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window.
 
@@ -22,20 +22,21 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
 
 ## Steps
 
-1. Read the spec and tickets to understand the task graph. Build only the tickets `/to-tickets` made; `/wayfinder`'s decision tickets (a `Type:` line or a `wayfinder:` label), even in the same folder, are already resolved and are not built. For each ticket, find the files it will touch: tickets name none, so read the code. Two tickets **conflict** when they touch the same file, or the same schema, migration or config.
+1. Read the spec and tickets to understand the task graph. Build only the tickets `/to-tickets` made. `/wayfinder`'s decision tickets (a `Type:` line or a `wayfinder:` label), even in the same folder and resolved or not, stay out of the plan, the frontier, the PR's closing lines and step 9. For each ticket, find the files it will touch: tickets name none, so read the code. Two tickets **conflict** when they touch the same file, or the same schema, migration or config.
 
-2. Plan in one message to the user. First the run order: each ticket's files, which tickets run in parallel, and which wait for which and why (a blocker, or a conflict on a named file). Then the tests: the `test-design` Flow step 1 for every ticket, with the spec's seams and the ticket's acceptance criteria as the basis, and the situations listed one by one. Save the confirmed plan, with each ticket's files and conflicts, to `test-plan.md`. (Not `test-design`'s own saved plan in `docs/test-design/`, which keeps its own rules.)
+2. Plan in one message to the user. First the run order: each ticket's files, which tickets run in parallel, and which wait for which and why (a blocker, or a conflict on a named file, schema, migration or config). Then the tests: the `test-design` Flow step 1 for every ticket, with the spec's seams and the ticket's acceptance criteria as the basis, and the situations listed one by one. Save the confirmed plan, with each ticket's files and conflicts, to `test-plan.md`. (Not `test-design`'s own saved plan in `docs/test-design/`, which keeps its own rules.)
 
 3. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. It saves its markdown notes in the notes directory. This lets **implementer subagents** focus on implementation rather than exploration.
 
 4. Create the integration branch from the current branch. The commit it starts from is the fixed point for step 8. If the issue tracker closes work through PRs (GitHub and GitLab do: a PR into the default branch with a `Closes #<n>` line per issue), or the user asks for one, push the integration branch and open a draft PR after the first merge in step 6 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets. Push again after each merge.
 
-5. Use a fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch. Only tickets that do not conflict run in parallel: of two that conflict, the later one waits until the first is merged, then starts from the new integration tip. Each implementer subagent:
+5. Use a fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch. Only tickets that do not conflict run in parallel: of two that conflict, start only the one the confirmed run order puts first; the other starts after it is merged, from the new integration tip. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - reads `SKILL.md` of the `implement` skill as a file (it cannot be called through the Skill tool) and follows it for the ticket on its own branch. Every skill `implement` uses while building (`test-design`, `tdd`, each `principle-*`, `comment-root-cause`) is loaded the same way, by reading its `SKILL.md`; none is skipped because the ticket is small. With these changes:
      - the ticket's part of `test-plan.md` is the confirmed `test-design` plan, seams included, so it asks the user nothing; where `implement`, `test-design` or `tdd` would ask, it stops and reports blocked with the question;
-     - a planned situation that is green before its code (an earlier ticket made it so, or it guards behavior that must not change) still gets its test: make it fail once by breaking the line it covers, restore it, and say so in the report;
+     - a planned situation that is green before its code (an earlier ticket made it so, or it guards behavior that must not change) still gets its test: make it fail once by breaking the line it covers, restore it, run it green again, and say so in the report. That break, restored before the commit, is allowed in any file;
      - where `tdd` says refactoring is not part of the loop, `implement` wins: refactor is;
+     - where `implement` says to change the approach after two fixes fail the same test, it stops instead (below);
      - it skips the fixed point and `code-review`: those run once, in step 8;
      - it writes its summary to `reports/<ticket>.md`, first line `Verdict: verified` or `Verdict: blocked: <premise or question>`, and lists each situation it added to the plan;
    - verifies on the surface the ticket names, or at the plan's seams when it names none: "inconclusive" or the wrong surface is not verified;
@@ -44,7 +45,7 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
    - never edits the tracker's files (`.scratch/` for a local tracker);
    - merges the integration branch tip into its own branch before reporting done.
 
-6. Once an **implementer subagent** reports verified, merge its work to the integration branch with a **merger subagent**, with `--no-ff`, one at a time, in the main checkout. A conflict it cannot resolve from the ticket and the spec: it aborts, and the ticket counts as blocked. You, not the merger, copy the situations the report added into `test-plan.md`. A blocked ticket gets one fresh implementer with the failed premise ruled out, or the user's answer to its question; blocked again, ask the user and keep the rest of the frontier running.
+6. Once an **implementer subagent** reports verified, merge its work to the integration branch with a **merger subagent**, with `--no-ff`, one at a time, in the main checkout on the integration branch. A conflict it cannot resolve from the ticket and the spec: it aborts, and the ticket counts as blocked. After a merge, you, not the merger, copy the situations the report added into `test-plan.md`. A ticket blocked on a file another ticket lists: add the file to its list, and start a fresh implementer once that ticket is merged. Any other blocked ticket gets one fresh implementer with the failed premise ruled out, or the user's answer to its question; blocked again, ask the user and keep the rest of the frontier running, then start a fresh implementer with the answer.
 
 7. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
