@@ -32,7 +32,7 @@ Each word below has this one meaning only.
 
 **One finding per problem, per auditor.** Each finding follows [Finding](#finding). Never merge findings into one row or one table. Two auditors that found the same problem each keep their finding in their own chapter, linked by [Same problem](#same-problem).
 
-**Never drop a finding.** Every finding an auditor returns is in the report, in the chapter of the auditor that returned it. Never leave one out, lower its importance, or judge it wrong yourself. You think a finding is wrong: keep it, and add a line `Doubt:` with your reason under its why.
+**Never drop a finding.** Every finding an auditor returns is in the report, in the chapter of the auditor that returned it. Never leave one out, lower its importance, or judge it wrong yourself. You think a finding is wrong: keep it, and add a line `Doubt:` with your reason under its why, or under its item in the D State list.
 
 ## Steps
 
@@ -101,7 +101,7 @@ One line on the change. Then one chapter per auditor, in the order of [auditors.
 
 ### Auditor chapter
 
-A heading `## <letter> <name>`, then one line: the runner that returned it (`session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one) and the checks it ran. Then exactly one of:
+A heading `## <letter> <name>`, then one line: the runner that returned it (`session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one) and the checks it ran. Chapter D State that returned a chart or a finding uses [the D State layout](#d-state-chapter) instead of **No findings** and **Findings**. Every other chapter then has exactly one of:
 
 - **Nothing to check:** the line `nothing to check: <reason>`.
 - **Failed:** the line `failed: <reason>`. The reason also goes under Things we did not check.
@@ -122,12 +122,15 @@ A heading `## <letter> <name>`, then one line: the runner that returned it (`ses
   - its why, its scenario, and any `Doubt:` line;
   - its Visual, when it has one, right under its scenario.
 
-Chapter D State has no finding parts. Per resource, a heading with its name, then only:
+### D State chapter
+
+Chapter D State has no finding parts. Per resource, a heading `### <resource>`, then only:
 
 - **The visual.** Each `chart.svg` auditor D returned for that resource (with groups, one per group), as the Markdown image auditor D returned, with the full path as a link under it, so a reader whose viewer does not show local images can open it. That file colors bug path arrows only on a flat chart. Auditor D returned no `chart.svg` for a chart: show that chart's `mermaid` fence, as it came back, in its place. Never redraw, trim, or merge a chart.
-- **The list.** One numbered list of every auditor D finding for that resource, by path number, the group first when the rules were split. Each item, on one line: the id, the path number, what goes wrong in plain words, the boxes the path marks, the `file:line` of each step, its origin, and `Same as` when linked. A `NEVER` goal has no path number: list it last, by its goal. No path: write `no paths: every rule holds`.
+- **The chart notes.** The `Chart notes:` list auditor D returned for that chart, unchanged, under its visual. It says where the drawing is not the full flow.
+- **The list.** One numbered list of every auditor D finding for that resource, by path number, the group first when the rules were split. Each item, on one line: the id, the path number, what goes wrong in plain words, the boxes the path marks, the `file:line` of each step, its importance, kind, check, and origin, and `Same as` when linked. A `Doubt:` line for that finding goes on the next line under the item. A `NEVER` goal has no path number: list it last, with the same fields except the path number, and name its goal. No auditor D finding for that resource: write `no paths`. Do not write that every rule holds: an `UNKNOWN` rule is under Things we did not check.
 
-Do not paste the paragraph that starts with "A box is marked" or the `Chart notes:` list.
+Do not paste the paragraph that starts with "A box is marked".
 
 ### Closing chapters
 
