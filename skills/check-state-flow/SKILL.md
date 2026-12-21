@@ -20,7 +20,7 @@ The default. It checks as deeply as the result needs, without writing code or te
 
 1. Read the code, and build the model in a new scratch folder outside the repo: step 1 of Full, checked against the code as in step 2 of Full (search the code; do not run the tests).
 2. Run the checker: the step 3 command of Full, `bash /path/to/check-state-flow/scripts/run.sh --out chart`. Run again whenever needed to get a result: after a `MODEL ERROR`, a `CRASH`, a model you fixed because it did not match the code, or the state limit (then make the model smaller, as step 3 of Full says).
-3. Go deeper on your own whenever the result needs it, without asking, so the result is complete and trustworthy: read the code along each bug path to confirm it is real, break each rule that holds to show it can fail (step 5 of Full), run a bigger size (step 6), and check another resource a bug touches. Run in the scratch folder, never with code or tests in the repo.
+3. Go deeper on your own whenever the result needs it, without asking, so the result is complete and trustworthy: read the code and the dependencies' config along each bug path to confirm it is real (see What dependencies already handle), break each rule that holds to show it can fail (step 5 of Full), run a bigger size (step 6), and check another resource a bug touches. Run in the scratch folder, never with code or tests in the repo.
 4. Hand off once, when every round is done: the final SVG and the full bug list in chat (see Hand off). Do not send partial results between rounds.
 
 In one round, never change or add code or tests in the repo: no code fix, no regression test. Docs are fine: at the end, copy `Model.java`, `chart.svg`, `chart.mmd`, and `report.md` to `docs/check-state-flow/<resource>/`, and write a short `notes.md` there, so a later Regenerate finds the model: `sync: <git rev-parse HEAD>` (plus `uncommitted` when the code differs), `checker: <sha256sum of scripts/ModelCheck.java>`, the sizes, the regenerate command, and the bugs with their status. Commit nothing unless the person asks. A bug confirmed by reading the code is `bug`; otherwise it is `found by the model, not yet confirmed in the code`. Do not ask whether to go deeper.
@@ -35,6 +35,12 @@ Check these by default. Add any rule the plan or the domain names. A rule you in
 - A failure halfway leaves no half-written data.
 - Permission is checked on every step. A step with no user (a provider callback, a job) is checked only where a route lets a user call it; otherwise list who can reach it under what the model leaves out.
 - A read returns no stale or half-written data (cache after update or delete, a soft-deleted row, a read during a multi-step write).
+
+## What dependencies already handle
+
+A path is not a bug when a dependency the code uses already prevents it: a message broker, a database, a framework, a library, or a cloud service, set up as this repo sets it up. Before step 1 of Full, list each dependency the resource's writes go through, and for each, what it guarantees that matters to the rules (retries, removing duplicates, ordering, locks, transactions, unique keys), with the line of config or code that turns it on, and its window or limit. Model only what is turned on, within that window: a guarantee the dependency offers but this repo does not turn on is not there, and a path past its window (a duplicate after the window ends) is still possible. Never assume a guarantee from the dependency's name alone; cite the config or code, or the dependency's docs for a default. Each guarantee you model goes under what the model relies on in `notes.md` and the hand off, so the person can check it.
+
+Before you report a bug, check its path against this list: when a dependency prevents a step on it, the model is wrong, not the code. Fix the model as step 4 of Full says, citing the config or code line, and run again.
 
 ## No JDK
 
@@ -161,7 +167,7 @@ Give the result as soon as the run you were asked for is done; never wait for do
    - the steps that lead there, in the person's words, in one line;
    - which red line on the chart shows it (the path number `report.md` gives).
    Paths that differ only in which client acts, or by a step that changes nothing the bug needs, are one bug. Mark each `bug` or `bug (minor)` when confirmed in the code, `found by the model, not yet confirmed in the code` otherwise, or `fixed`.
-3. One line each: the rules that hold; the `assumed` rules for the person to confirm; what the model leaves out; the sizes it was checked at.
+3. One line each: the rules that hold; the `assumed` rules for the person to confirm; what the model relies on from dependencies (with the config line); what the model leaves out; the sizes it was checked at.
 4. Full only: also give the regenerate command, and if a PR is open, offer `report.md` and `notes.md` as its body section.
 
 Keep it short. No tables of every state, no pasted report, no checker output beyond the bug list.
