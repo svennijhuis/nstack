@@ -1,6 +1,6 @@
 # Chapters
 
-Each chapter says which root causes it owns, what to check, and where its fix goes. Check only against the signals of the sessions you read. A check below that no signal touches gives no candidate.
+Each chapter says which root causes it owns, what to check, and where its fix goes. Check only against the signals of the sessions you read. A check below that no signal touches gives no candidate. One exception: the No guardrail finding in chapter E needs no signal.
 
 ## A. ADRs
 
@@ -18,7 +18,7 @@ Owns: `AGENTS.md`, `CLAUDE.md`, the files in `docs/agents/`, the glossary, and t
 
 - **Missing fact.** The human had to tell the agent a fact about the repo that every session on this kind of task needs: a command, a folder, where a thing lives, which environment to run against. Fix: one line, in the file the agent already reads for that task. A fact for every task goes in `AGENTS.md`. A fact for one area goes in a topic file in `docs/agents/`, with a pointer in the Read when relevant section.
 - **Missing pointer.** The agent searched long, or read many files, to find something a doc already says. Fix: a navigation pointer from a file it reads first.
-- **Missing term.** The human used a word with a project meaning, and the agent took it the wrong way. Fix: a `**Term**:` entry in the glossary, with its `_Avoid_:` line.
+- **Missing term.** The human used a word with a project meaning, and the agent took it the wrong way. Fix: a `**Term**:` entry in the glossary, with its `_Avoid_:` line. When `GLOSSARY-MAP.md` exists, in the glossary it points at.
 - **Line that does nothing.** A line the sessions broke, again and again, with no cost, or a line no session needed: a no-op. Fix: delete it. Judge it against the sessions read, so mark it as a candidate for the deletion test, not a verdict.
 - **Line in the wrong place.** A rule in `AGENTS.md` that a check could enforce goes to chapter E. A rule that only the reviewer needs goes to chapter F. Fix: move it, and delete it from `AGENTS.md`. `AGENTS.md` should get shorter over time, not longer.
 - **Two files that disagree.** Fix: keep one, delete the other line.
@@ -29,7 +29,7 @@ Owns: every skill the sessions called, and every skill that should have started.
 
 For each skill, check:
 
-- **Trigger.** Did it start when it should? A prompt that matched its description and no skill call in the log is a missed trigger. A skill that started on a prompt it was not for is a false trigger. Fix: the `description` in the frontmatter.
+- **Trigger.** Did it start when it should? A prompt that matched its description, with no sign in the log that the skill started, is a missed trigger. A skill starts in more than one way: a skill tool call, a slash command in a human prompt, or the agent reading its `SKILL.md`. Count each one as a start. A skill that started on a prompt it was not for is a false trigger. Fix: the `description` in the frontmatter.
 - **Steps.** Did the agent follow every step? A step skipped, done out of order, or done twice is a signal. Find why: the step is buried, it is vague, it conflicts with another skill or with `AGENTS.md`, or it costs too much context. Fix: the step's text.
 - **Output.** Did the output help? Output the human ignored, overrode, or asked to redo is a signal. A step whose output nobody used is a candidate to delete.
 - **Fallbacks.** A skill it calls that was not installed: did it say so once and go on, as nstack skills should? Fix: the fallback line, or the install, by `setup-nstack-skills`.
