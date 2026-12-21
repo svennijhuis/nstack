@@ -16,10 +16,10 @@ Implement the spec or tickets the user gives.
 
 Load `test-design` and follow its Flow: plan the situations with the user in one message. The spec or tickets are the basis, never the code.
 
-Then, per situation, with `tdd`:
+When the repo has a test setup, build each situation with `tdd` in the steps below. They replace the red-then-green loop of `tdd` and `test-design`: refactor is part of the loop here.
 
 1. **Red.** Write the test. Run it. It fails for the reason the situation names.
-2. **Green.** Write the fastest code that passes. Ugly is fine.
+2. **Green.** Write the fastest code that passes. Ugly is fine: the code standards and principle skills wait until Refactor.
 3. **Refactor.** Tests green, clean the code you touched under:
    - the code standards file and the ADRs, which win on a conflict;
    - `principle-simplify`, `principle-functions`, `principle-naming`, `principle-dont-repeat-yourself`, `principle-data-abstraction`, `principle-error-handling`, `principle-boundaries`, `principle-file-placement`;
@@ -29,17 +29,19 @@ Then, per situation, with `tdd`:
 
 Ugly code is never committed.
 
-A requirement that does not fit the current design: do not bolt it on. Ask what you would build if it had been there from the start, and get there in small steps, green after each.
+A requirement that does not fit the current design: do not bolt it on. Think through what you would build if it had been there from the start, and get there in small steps, green after each.
 
 ## Fix the code, not the test
 
-A failing test whose expected value comes from the spec means the code is wrong. Fix the code. Never change the expected value, loosen an assertion, skip or delete the test, or mock away what it tests.
+A failing test whose expected value comes from the spec or tickets means the code is wrong. Fix the code. Never change the expected value, loosen an assertion, skip or delete the test, or mock away what it tests.
 
 A guard that only hides the failure is not a fix. Fix the cause.
 
-Two fixes fail the same test: stop. Write the premise both share in one sentence and check it against the spec before a third fix.
+Two fixes fail the same test: do not start a third. Write the premise both share in one sentence and check it against the spec or tickets. Wrong premise: change the approach. It holds: the next fix must not reuse it.
 
-Change a test only when it contradicts the spec: quote that line and list it in the summary. Not sure which is wrong: ask.
+Change a test only when it contradicts the spec or tickets: quote that line and list it in the summary. Not sure which is wrong: ask.
+
+The mutant step of `test-design` is the exception: a surviving fault means the test is weak. Add or fix that test as its mutants file says.
 
 ## Finish
 
@@ -58,6 +60,6 @@ Change a test only when it contradicts the spec: quote that line and list it in 
 
 - What you built per ticket.
 - The test-design summary.
-- Each test you changed, with the spec line it contradicted.
+- Each test you changed, with the spec or ticket line it contradicted.
 - Each skill you skipped.
 - The code-review findings: fixed, or left and why.
