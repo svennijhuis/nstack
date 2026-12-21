@@ -49,7 +49,7 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
 
 7. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-8. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch from the fixed point, with the spec and `test-plan.md`. Save its report to `code-review.md`. Fix all issues raised by the code review in a single fresh **implementer subagent**, following `implement` the same way; a finding a test already covers needs no fix: it says so.
+8. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch from the fixed point, with the spec and `test-plan.md`. Save its report to `code-review.md`. Fix all issues raised by the code review in a single fresh **implementer subagent**, following `implement` the same way; a finding a test already covers needs no fix: it says so. A finding it reports blocked goes to the user, as in step 6; the rest are merged.
 
 9. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch. For a local tracker you edit `.scratch/` yourself, on the integration branch.
 
