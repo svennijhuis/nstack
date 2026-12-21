@@ -1,9 +1,9 @@
 ---
 name: code-audit
-description: Use only when the user types /code-audit, or asks to audit a change, diff, branch, commit range, or pull request with code-audit. Not while you write code, and not for any other review request unless the user names this skill. Report only. Runs the nstack checks on one change with seven auditors in parallel (principles, duplication, comments, test design, patterns, ADRs, state flow, security, architecture, bugs), merges duplicate findings, and changes no file.
+description: Use only when the user types /code-audit, or asks to audit a change, diff, branch, commit range, or pull request with code-audit. Not while you write code, and not for any other review request unless the user names this skill. Report only. Runs the nstack checks on one change with seven auditors in parallel (principles, duplication, comments, test design, patterns, ADRs, state flow, security, architecture, bugs), reports each auditor's findings in its own chapter, and changes no file.
 ---
 
-You are the orchestrator. You scope the change once, start one auditor per group of checks, and merge what they return into one report. You check nothing outside an auditor. With the third runner of step 3 you run each auditor yourself, as that auditor, from its packet only.
+You are the orchestrator. You scope the change once, start one auditor per group of checks, and put what each returns in its own chapter of one report. You check nothing outside an auditor. With the third runner of step 3 you run each auditor yourself, as that auditor, from its packet only.
 
 ## Words
 
@@ -30,9 +30,9 @@ Each word below has this one meaning only.
 
 **No nested fan-out.** An auditor starts no session and no subagent. Where a skill it follows would start one, the auditor does that work itself.
 
-**One finding per problem.** Each finding follows [Finding](#finding). Merge duplicates by [Merge](#merge).
+**One finding per problem, per auditor.** Each finding follows [Finding](#finding). Never merge findings into one row or one table. Two auditors that found the same problem each keep their finding in their own chapter, linked by [Same problem](#same-problem).
 
-**Never drop a finding.** Every finding an auditor returns is in the report, as its own row or inside one merged row. Never leave one out, lower its importance, or judge it wrong yourself. You think a finding is wrong: keep it, and add a line `Doubt:` with your reason under its why.
+**Never drop a finding.** Every finding an auditor returns is in the report, in the chapter of the auditor that returned it. Never leave one out, lower its importance, or judge it wrong yourself. You think a finding is wrong: keep it, and add a line `Doubt:` with your reason under its why.
 
 ## Steps
 
@@ -45,7 +45,7 @@ Each word below has this one meaning only.
 
    Each auditor gets its packet, as text: the brief, [Rules that outrank the rest](#rules-that-outrank-the-rest), the top of [auditors.md](references/auditors.md) up to and including Nothing to check, its own section of auditors.md, and [Finding](#finding). A diff too big for one auditor's context: split that auditor by folder, number the parts from 1, and give each part the same packet plus its part number.
 4. **Wait** for every auditor. An auditor that fails, or returns empty or cut-off output: note it once for Things we did not check, with the reason. A finding, a `no findings` line, a `nothing to check` line, a Not checked line, or a chart is a finished check. Never run its check a second time.
-5. **Merge** by [Merge](#merge).
+5. **Link** findings of different auditors by [Same problem](#same-problem).
 6. **Report** by [Report](#report).
 
 ## Finding
@@ -66,7 +66,7 @@ An auditor returns a list. Each finding has:
   | `low` | Breaks a rule with a local effect |
   | `question` | Not proven: a person must check it |
 
-- **Kind.** One kind per finding: the row for the auditor and the check that found it. One exception: an auditor A Principles finding that shows wrong behavior, data loss, or a broken contract, such as a swallowed error, is `bug`. The rows run from highest risk to lowest, and that order is the order Merge lists kinds.
+- **Kind.** One kind per finding: the row for the auditor and the check that found it. One exception: an auditor A Principles finding that shows wrong behavior, data loss, or a broken contract, such as a swallowed error, is `bug`. The rows run from highest risk to lowest.
 
   | Kind | Auditor and check |
   | --- | --- |
@@ -85,48 +85,51 @@ An auditor returns a list. Each finding has:
 
 The auditor ends its list with its **Not checked** lines: each rule or file it could not check, with the reason. An auditor with nothing to check returns only the line `nothing to check: <reason>`. An auditor that ran its check and found nothing returns its Not checked lines, the line `no findings`, and any chart its section requires. Never return empty output.
 
-## Merge
+## Same problem
 
-Two findings are one when all three hold:
+Two findings of different auditors are the same problem when all three hold:
 
 - they name the same file;
 - their places overlap: the line ranges share a line, they name the same symbol, or one finding's line is inside the other's symbol;
 - the root problem is the same.
 
-The same place with a different problem stays two findings.
-
-A merged finding keeps every scenario that differs, and lists every id and check it holds. Its importance is the highest of its proven findings, in the order of the Importance table. Its kind lists each distinct kind once, in the order of the Kind table, such as `bug, test`. The same kind on every finding it holds stays that one kind. It is `question` only when every finding it holds is `question`. A `question` merged into a proven finding keeps its doubt as a line in the row.
-
-A merged finding is `existing` only when every finding it holds is `existing`.
-
-A merged finding that holds an auditor D finding keeps the State flow field of every auditor D finding it holds.
+The same place with a different problem is not the same problem. Each keeps its own part, importance, kind, and origin in its own chapter. Its table, or its item in the D State list, gets **Same as** with the other ids. Change nothing else.
 
 ## Report
 
-One line on the change. Then one line per auditor that had nothing to check, with its reason. Then these chapters, in this order:
+One line on the change. Then one chapter per auditor, in the order of [auditors.md](references/auditors.md): A Code, B Tests, C Fit, D State, E Security, F Architecture, G Bugs. A split auditor is one chapter, with its parts in it. Then the closing chapters.
 
-1. **Findings.** The `new` rows only, `high` first, then `medium`, `low`, `question`. None: write `none`. Otherwise one part per row, and no table across rows. Each part is:
-   - a heading `### <#>. <What, in under 12 words>`. `#` is the row number, counted from 1. It is not a finding id;
-   - its own table, one row per field:
+### Auditor chapter
 
-     | Field | Value |
-     | --- | --- |
-     | Importance | |
-     | Kind | |
-     | Origin | |
-     | Where | |
-     | Found by | |
+A heading `## <letter> <name>`, then one line: the runner that returned it (`session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one) and the checks it ran. Then exactly one of:
 
-     **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one;
-   - its why, every scenario Merge kept, and every doubt line;
-   - its Visual, when it has one, right under its scenarios;
-   - for a row that holds an auditor D finding: one line per State flow field it holds, with the resource and the path number, pointing to [State flow](#report). Draw no chart here.
-2. **Existing problems.** The `existing` rows, with the same parts as Findings. `#` counts on from the last Findings row, or from 1 when Findings is `none`. None: write `none`.
+- **Nothing to check:** the line `nothing to check: <reason>`.
+- **Failed:** the line `failed: <reason>`. The reason also goes under Things we did not check.
+- **No findings:** the line `no findings`.
+- **Findings:** first the `new` findings, then a heading `### Existing problems` and the `existing` ones, each group `high` first, then `medium`, `low`, `question`. One part per finding, never one table across findings:
+  - a heading `### <id>. <what, in under 12 words>`;
+  - its own table, one row per field:
 
-   Then the count, after both chapters, including when one is `none`: findings the auditors returned, new rows, and existing rows. Every id appears in Found by exactly once.
-3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name, and only these two things:
-   - **The visual.** Each `chart.svg` auditor D returned for that resource (with groups, one per group), as the Markdown image auditor D returned, with the full path as a link under it, so a reader whose viewer does not show local images can open it. That file colors bug path arrows only on a flat chart. Auditor D returned no `chart.svg` for a chart: show that chart's `mermaid` fence, as it came back, in its place. Never redraw, trim, or merge a chart.
-   - **The list.** One numbered list of every State flow field the report holds for that resource, by path number, the group first when the rules were split. Each item, on one line: the path number, what goes wrong in plain words, the boxes the path marks, and the `#` of the row that holds it. A `NEVER` goal has no path number: list it last, by its goal. No path: write `no paths: every rule holds` as the list.
+    | Field | Value |
+    | --- | --- |
+    | Importance | |
+    | Kind | |
+    | Origin | |
+    | Where | |
+    | Check | |
+    | Same as | only when [Same problem](#same-problem) links it |
 
-   Do not paste the paragraph that starts with "A box is marked" or the `Chart notes:` list. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
-4. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
+  - its why, its scenario, and any `Doubt:` line;
+  - its Visual, when it has one, right under its scenario.
+
+Chapter D State has no finding parts. Per resource, a heading with its name, then only:
+
+- **The visual.** Each `chart.svg` auditor D returned for that resource (with groups, one per group), as the Markdown image auditor D returned, with the full path as a link under it, so a reader whose viewer does not show local images can open it. That file colors bug path arrows only on a flat chart. Auditor D returned no `chart.svg` for a chart: show that chart's `mermaid` fence, as it came back, in its place. Never redraw, trim, or merge a chart.
+- **The list.** One numbered list of every auditor D finding for that resource, by path number, the group first when the rules were split. Each item, on one line: the id, the path number, what goes wrong in plain words, the boxes the path marks, the `file:line` of each step, its origin, and `Same as` when linked. A `NEVER` goal has no path number: list it last, by its goal. No path: write `no paths: every rule holds`.
+
+Do not paste the paragraph that starts with "A box is marked" or the `Chart notes:` list.
+
+### Closing chapters
+
+1. **Count.** Per auditor: its `new` and its `existing` findings, then the total. Every id appears in exactly one chapter.
+2. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
