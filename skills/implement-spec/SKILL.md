@@ -18,13 +18,13 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 **Implementer subagents** should be run in the background where possible for maximum concurrency.
 
-Keep a **notes directory** outside the repo, accessible by all subagents: `plan.md`, research notes, `reports/<ticket>.md`, `code-review.md`, and `log.md`. Append every action you take, and why, to `log.md` as you go.
+Keep a **notes directory** outside the repo, accessible by all subagents: `test-plan.md`, research notes, `reports/<ticket>.md`, `code-review.md`, and `log.md`. Append every action you take, and why, to `log.md` as you go.
 
 ## Steps
 
 1. Read the spec and tickets to understand the task graph. For each ticket, find the files it will touch: tickets name none, so read the code. Two tickets **conflict** when they touch the same file, or the same schema, migration or config.
 
-2. Plan the tests in one message to the user: the `test-design` Flow step 1 for every ticket, with the spec's seams and the ticket's acceptance criteria as the basis, and the situations listed one by one. Save the confirmed plan, with each ticket's files and conflicts, to `plan.md`.
+2. Plan the tests in one message to the user: the `test-design` Flow step 1 for every ticket, with the spec's seams and the ticket's acceptance criteria as the basis, and the situations listed one by one. Save the confirmed plan, with each ticket's files and conflicts, to `test-plan.md`. (Not `test-design`'s own saved plan in `docs/test-design/`, which keeps its own rules.)
 
 3. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. It saves its markdown notes in the notes directory. This lets **implementer subagents** focus on implementation rather than exploration.
 
@@ -33,7 +33,9 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `plan.
 5. Use a fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch. Only tickets that do not conflict run in parallel: of two that conflict, the later one waits until the first is merged, then starts from the new integration tip. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - reads `SKILL.md` of the `implement` skill as a file (it cannot be called through the Skill tool) and follows it for the ticket on its own branch. Every skill `implement` uses while building (`test-design`, `tdd`, each `principle-*`, `comment-root-cause`) is loaded the same way, by reading its `SKILL.md`; none is skipped because the ticket is small. With these changes:
-     - the ticket's test plan in `plan.md` is the confirmed `test-design` plan, so it asks the user nothing; where `implement` would ask, it stops and reports blocked with the question;
+     - the ticket's part of `test-plan.md` is the confirmed `test-design` plan, seams included, so it asks the user nothing; where `implement`, `test-design` or `tdd` would ask, it stops and reports blocked with the question;
+     - a planned situation an earlier ticket already made green still gets its test: make it fail once by breaking the line it covers, restore it, and say so in the report;
+     - where `tdd` says refactoring is not part of the loop, `implement` wins: refactor is;
      - it skips the fixed point and `code-review`: those run once, in step 8;
      - it writes its summary to `reports/<ticket>.md`, first line `Verdict: verified` or `Verdict: blocked: <premise or question>`, and lists each situation it added to the plan;
    - verifies on the surface the ticket names, or at the plan's seams when it names none: "inconclusive" or the wrong surface is not verified;
@@ -41,11 +43,11 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `plan.
    - never edits the tracker's files (`.scratch/` for a local tracker);
    - merges the integration branch tip into its own branch before reporting done.
 
-6. Once an **implementer subagent** reports verified, merge its work to the integration branch with a **merger subagent**, with `--no-ff`, one at a time, in the main checkout. A conflict it cannot resolve from the ticket and the spec: it aborts, and the ticket counts as blocked. Copy the situations the report added into `plan.md`. A blocked ticket gets one fresh implementer with the failed premise ruled out, or the user's answer to its question; blocked again, ask the user and keep the rest of the frontier running.
+6. Once an **implementer subagent** reports verified, merge its work to the integration branch with a **merger subagent**, with `--no-ff`, one at a time, in the main checkout. A conflict it cannot resolve from the ticket and the spec: it aborts, and the ticket counts as blocked. You, not the merger, copy the situations the report added into `test-plan.md`. A blocked ticket gets one fresh implementer with the failed premise ruled out, or the user's answer to its question; blocked again, ask the user and keep the rest of the frontier running.
 
 7. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-8. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch from the fixed point, with the spec and `plan.md`. Save its report to `code-review.md`. Fix all issues raised by the code review in a single fresh **implementer subagent**, following `implement` the same way; a finding a test already covers needs no fix: it says so.
+8. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch from the fixed point, with the spec and `test-plan.md`. Save its report to `code-review.md`. Fix all issues raised by the code review in a single fresh **implementer subagent**, following `implement` the same way; a finding a test already covers needs no fix: it says so.
 
 9. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch. For a local tracker you edit `.scratch/` yourself, on the integration branch.
 
