@@ -10,12 +10,10 @@ Agent skills for Claude Code, Codex, Cursor, and GitHub Copilot. Each skill is p
 
 ## Commands
 
-- Check skills: `python3 -I .github/scripts/check-skills.py .`. Run it before you finish a change to a skill or a doc.
 - Test `check-state-flow`: see `.github/workflows/check-state-flow.yml`.
 
 ## Pipelines
 
-- `.github/workflows/check-skills.yml`: on pull requests, checks skill names, links, and anchors.
 - `.github/workflows/check-state-flow.yml`: on pull requests that touch `check-state-flow`, tests its checker.
 
 ## Read when relevant
