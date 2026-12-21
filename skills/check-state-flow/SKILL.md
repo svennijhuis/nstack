@@ -16,7 +16,7 @@ Calling this skill means the check is needed. Never decide to skip it or check l
 
 ## One round
 
-The default. One round gives the person the bugs fast, then stops and asks.
+The default. One round gives the person the bugs fast, then stops.
 
 1. Read the code, and build the model in a new scratch folder outside the repo: step 1 of Full, checked against the code as in step 2 of Full (search the code; do not run the tests).
 2. Run the checker once: the step 3 command of Full, `bash /path/to/check-state-flow/scripts/run.sh --out chart`. Run again only to get a result at all: after a `MODEL ERROR`, a `CRASH`, a model you fixed because it did not match the code, or the state limit (then make the model smaller, as step 3 of Full says).
@@ -27,7 +27,7 @@ In one round, never:
 - change, add, or commit any file in the repo: no code fix, no regression test, no `docs/check-state-flow/`, no `notes.md`;
 - replay paths (step 4 of Full), break rules (step 5), run a bigger size (step 6), or check a second resource.
 
-The model and the chart stay in the scratch folder. Each bug is `found by the model, not yet replayed against the code`. End the hand off with one question: should I go deeper (replay the bugs against the code, prove each rule can fail, a bigger run, tests, a fix, or docs), or check another resource? Do only what the person then asks.
+The model and the chart stay in the scratch folder. Each bug is `found by the model, not yet replayed against the code`. Do not ask whether to go deeper: the person asks for more when they want it, and then do only what they ask.
 
 ## The rules
 
@@ -166,7 +166,7 @@ Give the result as soon as the run you were asked for is done; never wait for do
    - which red line on the chart shows it (the path number `report.md` gives).
    Paths that differ only in which client acts, or by a step that changes nothing the bug needs, are one bug. Mark each `found by the model, not yet replayed` in One round, or `bug`, `bug (minor)`, `fixed` after a replay.
 3. One line each: the rules that hold; the `assumed` rules for the person to confirm; what the model leaves out; the sizes it was checked at.
-4. One round: ask whether to go deeper, as One round says. Full: also give the regenerate command, and if a PR is open, offer `report.md` and `notes.md` as its body section.
+4. Full only: also give the regenerate command, and if a PR is open, offer `report.md` and `notes.md` as its body section.
 
 Keep it short. No tables of every state, no pasted report, no checker output beyond the bug list.
 
