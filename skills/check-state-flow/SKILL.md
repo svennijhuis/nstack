@@ -40,8 +40,6 @@ Check these by default. Add any rule the plan or the domain names. A rule you in
 
 A path is not a bug when a dependency the code uses already prevents it: a message broker, a database, a framework, a library, or a cloud service, set up as this repo sets it up. Before step 1 of Full, list each dependency the resource's writes go through, and for each, what it guarantees that matters to the rules (retries, removing duplicates, ordering, locks, transactions, unique keys), with the line of config or code that turns it on, and its window or limit. Model only what is turned on, within that window: a guarantee the dependency offers but this repo does not turn on is not there, and a path past its window (a duplicate after the window ends) is still possible. Never assume a guarantee from the dependency's name alone; cite the config or code, or the dependency's docs for a default. Each guarantee you model goes under what the model relies on in `notes.md` and the hand off, so the person can check it.
 
-The repo does not always show it: the setting lives in a cloud portal, in infrastructure kept elsewhere, or in a default you cannot verify. Then never guess either way. When the answer changes how you build the model for most of the flow, ask the person before you go on. Otherwise model the step as possible, so no bug is hidden, and make it an open question: each bug whose path needs that step is marked `depends on: <the dependency setting>`, and the hand off lists every open question, one line each, saying which bugs go away if the answer is yes.
-
 Before you report a bug, check its path against this list: when a dependency prevents a step on it, the model is wrong, not the code. Fix the model as step 4 of Full says, citing the config or code line, and run again.
 
 ## No JDK
@@ -169,7 +167,7 @@ Give the result as soon as the run you were asked for is done; never wait for do
    - the steps that lead there, in the person's words, in one line;
    - which red line on the chart shows it (the path number `report.md` gives).
    Paths that differ only in which client acts, or by a step that changes nothing the bug needs, are one bug. Mark each `bug` or `bug (minor)` when confirmed in the code, `found by the model, not yet confirmed in the code` otherwise, or `fixed`.
-3. One line each: the rules that hold; the `assumed` rules for the person to confirm; what the model relies on from dependencies (with the config line); the open questions about dependencies, with the bugs each one decides; what the model leaves out; the sizes it was checked at.
+3. One line each: the rules that hold; the `assumed` rules for the person to confirm; what the model relies on from dependencies (with the config line); what the model leaves out; the sizes it was checked at.
 4. Full only: also give the regenerate command, and if a PR is open, offer `report.md` and `notes.md` as its body section.
 
 Keep it short. No tables of every state, no pasted report, no checker output beyond the bug list.
