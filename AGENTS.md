@@ -22,6 +22,7 @@ Agent skills for Claude Code, Codex, Cursor, and GitHub Copilot. Each skill is p
 
 - Writing or changing a skill: `docs/agents/skills.md`.
 - Code standards, for review: `docs/agents/code-standards.md`.
+- Writing a prompt or a ticket: `docs/agents/prompts.md`.
 - Decisions: `docs/adr/`. Read before you change something an ADR covers.
 
 ## Decisions
