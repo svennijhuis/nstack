@@ -21,7 +21,7 @@ A retro on one coding session or several. The question is never "is this code go
 
 ## Steps
 
-1. **Scope: which sessions.** By [sources.md](references/sources.md#find-the-sessions):
+1. **Scope: which sessions.**
    - named nothing: the current session;
    - a session id, a log path, or "the last session": that one;
    - several sessions, "today", "this week", "the last 5", a branch, a ticket, or a PR: every session that matches, oldest first.
