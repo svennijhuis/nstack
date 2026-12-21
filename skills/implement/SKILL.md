@@ -4,24 +4,62 @@ description: "Implement a piece of work based on a spec or set of tickets, test-
 disable-model-invocation: true
 ---
 
-Implement the work described by the user in the spec or tickets.
+Implement the spec or tickets the user gives.
 
-If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
+## Before you start
 
-Before you change anything, note the commit `HEAD` points at. That commit is the fixed point for `code-review` at the end.
+- A ticket reference: fetch it and its spec, state its title. Ambiguous: ask.
+- Note the commit `HEAD` points at. It is the fixed point for `code-review`.
+- Read `AGENTS.md`, the code standards file it names (default `docs/agents/code-standards.md`) and the ADRs (default `docs/adr/`). They win over the habits of the existing code.
 
-Read `AGENTS.md` and, when they exist, the code standards file it names (by default `docs/agents/code-standards.md`) and the ADRs (by default in `docs/adr/`). They win over the habits of the existing code.
+## Build
 
-Call the Skill tool with "test-design". Follow its Flow: plan the technique, intensity, seams and situations with the user in one message, then build each situation red then green with tdd. The spec or the tickets are the test basis, never the code. When the repo has no test setup, follow test-design rule 7: design the situations, run the checks the repo has, and say in the summary that no tests ran.
+Load `test-design` and follow its whole Flow: plan the situations with the user in one message, build them with the steps below, then extras, after green and its summary. The spec or tickets are the basis, never the code.
 
-While you write code, follow every nstack principle skill on each line you add or change: `principle-simplify`, `principle-functions`, `principle-naming`, `principle-dont-repeat-yourself`, `principle-data-abstraction`, `principle-error-handling`, `principle-boundaries` and `principle-file-placement`. When you write a comment, follow `comment-root-cause`. A skill that is not installed is skipped: say so in the summary.
+When the repo has a test setup, build each situation with `tdd` in the steps below. They replace the red-then-green loop of `tdd` and `test-design`: refactor is part of the loop here.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+1. **Red.** Write the test. Run it. It fails for the reason the situation names.
+2. **Green.** Write the fastest code that passes. Ugly is fine: the code standards and principle skills wait until Refactor.
+3. **Refactor.** Tests green, clean the code you touched under:
+   - the code standards file and the ADRs, which win on a conflict;
+   - `principle-simplify`, `principle-functions`, `principle-naming`, `principle-dont-repeat-yourself`, `principle-data-abstraction`, `principle-error-handling`, `principle-boundaries`, `principle-file-placement`;
+   - `comment-root-cause` for every comment.
 
-Once done, commit your work to the current branch.
+   Run the tests after each change. They stay green.
 
-Then call the Skill tool with "code-review". Pass the commit you noted as the fixed point, and pass the spec or tickets. Fix the findings, commit the fixes on top under the same principle skills, and give each fix that changes behavior its test through test-design. Then run typechecking and the full test suite again.
+Ugly code is never committed.
 
-If tdd or code-review is not installed, say so once, name `/setup-nstack-skills`, and still do that step: test-first from the spec, and a review of the commits since the fixed point. If test-design is not installed, say so once, still choose the situations from the spec, and build each one red then green with tdd. When the repo has no test setup, design the situations, run the checks the repo has, and say in the summary that no tests ran.
+A requirement that does not fit the current design: do not bolt it on. Think through what you would build if it had been there from the start, and get there in small steps, green and refactored after each.
 
-End with a summary: what you built per ticket, the test-design summary, each skill you skipped, and the code-review findings with what you fixed and what you left and why.
+## Fix the code, not the test
+
+A failing test whose expected value comes from the spec or tickets means the code is wrong. Fix the code. Never change the expected value, loosen an assertion, skip or delete the test, or mock away what it tests.
+
+A guard that only hides the failure is not a fix. Fix the cause.
+
+Two fixes fail the same test: do not start a third. Write the premise both share in one sentence and check it against the spec or tickets. Wrong premise: change the approach. It holds: the next fix must not reuse it.
+
+Change a test only when it contradicts the spec or tickets: quote that line and list it in the summary. Not sure which is wrong: ask.
+
+The mutant step of `test-design` is the exception: a surviving fault means the test is weak. Add or fix that test as `skills/test-design/references/mutants.md` says.
+
+## Finish
+
+1. Typecheck and run single test files as you go. Run the full suite at the end.
+2. Commit to the current branch.
+3. Load `code-review` with the fixed point and the spec or tickets. Fix each finding with the Build steps, or without a test setup fix the code and run the checks the repo has, under the same rules. Commit on top. Typecheck and run the full suite again.
+
+## Missing pieces
+
+- `tdd` or `code-review` not installed: say so once, name `/setup-nstack-skills`, do the step anyway.
+- `test-design` not installed: say so once, pick the situations from the spec or tickets yourself, then build them with the Build steps.
+- A principle skill not installed: skip it, list it in the summary.
+- No test setup in the repo: design the situations, run the checks the repo has, say that no tests ran.
+
+## Summary
+
+- What you built per ticket.
+- The test-design summary.
+- Each test you changed, with the spec or ticket line it contradicted.
+- Each skill you skipped.
+- The code-review findings: fixed, or left and why.
