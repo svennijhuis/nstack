@@ -32,7 +32,7 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `plan.
 
 5. Use a fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch. Only tickets that do not conflict run in parallel: of two that conflict, the later one waits until the first is merged, then starts from the new integration tip. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - reads `SKILL.md` of the `implement` skill as a file (it cannot be called through the Skill tool) and follows it for the ticket on its own branch, with these changes:
+   - reads `SKILL.md` of the `implement` skill as a file (it cannot be called through the Skill tool) and follows it for the ticket on its own branch. Every skill `implement` uses while building (`test-design`, `tdd`, each `principle-*`, `comment-root-cause`) is loaded the same way, by reading its `SKILL.md`; none is skipped because the ticket is small. With these changes:
      - the ticket's test plan in `plan.md` is the confirmed `test-design` plan, so it asks the user nothing; where `implement` would ask, it stops and reports blocked with the question;
      - it skips the fixed point and `code-review`: those run once, in step 8;
      - it writes its summary to `reports/<ticket>.md`, first line `Verdict: verified` or `Verdict: blocked: <premise or question>`, and lists each situation it added to the plan;
