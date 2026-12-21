@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec. They come from `/to-spec` and `/to-tickets`, often after `/wayfinder`.
 
-The issue tracker should have been provided to you: `docs/agents/issue-tracker.md`, written by `/setup-matt-pocock-skills`. If not, tell the user to run `/setup-matt-pocock-skills`. A spec with no tickets: tell the user to run `/to-tickets`.
+The issue tracker should have been provided to you: `docs/agents/issue-tracker.md`, written by `/setup-matt-pocock-skills`: local markdown in `.scratch/` or GitHub issues. What to do with each: [trackers.md](references/trackers.md). If not, tell the user to run `/setup-matt-pocock-skills`. A spec with no tickets: tell the user to run `/to-tickets`.
 
 The goal is the entire spec implemented on a single **integration branch**, with every ticket resolved the way the issue tracker closes work.
 
@@ -25,7 +25,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 ## Steps
 
-1. **Read the spec and tickets** to understand the task graph. Fetch them by `docs/agents/issue-tracker.md` into the run folder by [run-folder.md](references/run-folder.md). Read `AGENTS.md`, the code standards file it names (default `docs/agents/code-standards.md`), the glossary and the ADRs (default `docs/adr/`).
+1. **Read the spec and tickets** to understand the task graph. Fetch them by `docs/agents/issue-tracker.md` and [trackers.md](references/trackers.md) into the run folder by [run-folder.md](references/run-folder.md). Read `AGENTS.md`, the code standards file it names (default `docs/agents/code-standards.md`), the glossary and the ADRs (default `docs/adr/`).
 
 2. **Plan in one message.** Send it, wait for one yes, write it to `plan.md`. The breakdown and blockers were approved in `/to-tickets` and the seams in `/to-spec`: do not reopen them. Add only:
    - **Files.** The files each ticket may touch. Tickets name no paths, so read the code to find them.
@@ -38,7 +38,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 3. **(Optional) Explore.** Use an **exploration subagent** for any exploration the tickets need: relevant codebase files or external documentation. It saves its markdown notes in `notes/` in the run folder, accessible by all future subagents, and changes nothing in the repo. This lets implementer subagents focus on implementation rather than exploration.
 
-4. **Create the integration branch** from the current branch. Write it and the fixed point to `state.md`. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 6 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+4. **Create the integration branch** from the current branch. Write it and the fixed point to `state.md`. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 6 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets. A local tracker gets no PR unless the user asks.
 
 5. **Implement.** A fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch, brief by [briefs.md](references/briefs.md#implementer). Never two at once that share a file in `plan.md`. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
@@ -55,7 +55,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 8. **Review.** Once all tickets are merged, run the full suite and typecheck, then call `code-review` on the integration branch from the fixed point, with the spec. Fix all issues raised by the code review in a single fresh implementer subagent, brief by [briefs.md](references/briefs.md#review-fixer). Full suite and typecheck again.
 
-9. **Close.** If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+9. **Close.** If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work ([trackers.md](references/trackers.md)), and report the integration branch.
 
 10. **Clean up** all implementer subagent worktrees whose branch is merged. A worktree with uncommitted work waits for the user's decision: never delete it. Keep the run folder until the user says it can go.
 

@@ -16,7 +16,7 @@ Read:
 
 Worktree: <path>. Branch: <branch>. Before you start, confirm the branch is based on the integration branch tip <commit>; if not, reset onto it.
 
-Touch only these files: <files from plan.md>. A change outside them: stop and report it as blocked.
+Touch only these files: <files from plan.md>. A change outside them: stop and report it as blocked. Never edit `.scratch/`: the main session owns the ticket files.
 
 Follow test-design Flow steps 2 to 5 for the situations in plan.md. Step 1 is done: the user confirmed that plan. Build each situation with <build.md>: red, green, refactor, and its rules for a failing test.
 
@@ -48,7 +48,7 @@ Merge <ticket branch> into <integration branch> in <repo path>.
 
 Read <run folder>/reports/<id>.md. Verdict must be verified at head <commit>; otherwise stop.
 
-Merge, do not rebase or squash. A conflict: resolve it only when both sides are clear from the ticket and the spec, then run the full suite. Unclear: abort the merge and report it.
+Merge, do not rebase or squash. Never edit `.scratch/`. A conflict: resolve it only when both sides are clear from the ticket and the spec, then run the full suite. Unclear: abort the merge and report it.
 
 Run the full suite and typecheck on the integration branch. Red: reset the integration branch to where it was and report red.
 
