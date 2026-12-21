@@ -34,6 +34,11 @@ public final class ModelCheck {
             return null;
         }
 
+        /** What goes wrong when this rule breaks, in plain words for the chart ("a save is lost"); null for the default. */
+        default String ruleInWords(String rule) {
+            return null;
+        }
+
         default Set<String> hiddenSteps() {
             return Set.of();
         }
@@ -1200,7 +1205,7 @@ public final class ModelCheck {
         lines.addAll(REPORT);
         lines.add("```");
         if (!chartLines.isEmpty()) {
-            lines.addAll(List.of("", "A box is marked where a printed path ends, with the path number: red when the rule breaks in every state in the box, orange when in some. Boxes the flow reaches after a break are not marked. Blue border: on a bug path."
+            lines.addAll(List.of("", "A box is marked where a printed path ends, with what goes wrong and the path number: red (`bug:`) when the rule breaks in every state in the box, orange (`bug in some cases:`) when in some. Boxes the flow reaches after a break are not marked. Blue border: on a bug path."
                     + (chartLegend.isEmpty() ? "" : " " + chartLegend)
                     + (spec.hiddenSteps().isEmpty() ? "" : " Steps not drawn: " + String.join(", ", new java.util.TreeSet<>(spec.hiddenSteps())) + "."), "", "```mermaid"));
             lines.addAll(chartLines);
@@ -1357,13 +1362,13 @@ public final class ModelCheck {
     private static void addLegend(List<String> lines, List<String> classLines, Set<String> used, Map<String, String> groupColors) {
         List<String> legend = new ArrayList<>();
         if (used.contains("breaks")) {
-            legend.add("red - a printed bug path ends here, and the rule breaks in every state in the box");
+            legend.add("red - a bug happens here");
         }
         if (used.contains("mayBreak")) {
-            legend.add("orange - a printed bug path ends here, and the rule breaks in some states in the box");
+            legend.add("orange - a bug can happen here, in some of the cases this box covers");
         }
         if (used.contains("bugPath")) {
-            legend.add("blue border - on a shortest bug path");
+            legend.add("blue border - on the way to a bug");
         }
         if (used.contains("repeats")) {
             legend.add("purple dashed - a loop the flow can never leave");
@@ -1404,9 +1409,25 @@ public final class ModelCheck {
         return paths;
     }
 
-    private static String mark(String rule, int states, int breaking, Set<Integer> paths) {
+    private String mark(String rule, int states, int breaking, Set<Integer> paths) {
         List<String> numbers = paths.stream().sorted().map(String::valueOf).toList();
-        return (states == breaking ? "breaks " : "may break ") + rule + " (path " + String.join(", ", numbers) + ")";
+        return (states == breaking ? "bug: " : "bug in some cases: ") + inWords(rule) + " (path " + String.join(", ", numbers) + ")";
+    }
+
+    /** The rule as the chart shows it: the model's own words, or for the two built-in rules and a model without words, plain words. */
+    private String inWords(String rule) {
+        String words = spec.ruleInWords(rule);
+        if (words != null && !words.isBlank()) {
+            return words.strip();
+        }
+        if (rule.equals(NO_STUCK_STATE)) {
+            return "stuck here, nothing moves it on";
+        }
+        if (rule.equals(CAN_ALWAYS_FINISH)) {
+            return "can never finish from here";
+        }
+        String spaced = rule.replaceAll("(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[_-]+", " ").strip();
+        return "breaks the rule '" + (spaced.isEmpty() ? rule : spaced.toLowerCase(java.util.Locale.ROOT)) + "'";
     }
 
     private static Map<String, String> others(Map<String, String> labels, String region) {

@@ -1,4 +1,4 @@
 exit 1
 report: over the limit of 60, so it draws only the bug paths
-chart: box 11 (breaks NeverEleven (path 1))
+chart: box 11 (bug: breaks the rule 'never eleven' (path 1))
 chart-not: box 5

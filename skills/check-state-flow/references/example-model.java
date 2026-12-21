@@ -49,6 +49,14 @@ public final class Model implements ModelCheck.Spec<Model.State> {
     }
 
     @Override
+    public String ruleInWords(String rule) {
+        return switch (rule) {
+            case "NoLostUpdate" -> "one person's save is lost";
+            default -> null;
+        };
+    }
+
+    @Override
     public Map<String, Predicate<State>> mustReach() {
         return Map.of("HappyPath", state -> isFinished(state) && state.version() == 2);
     }
