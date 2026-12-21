@@ -1,6 +1,6 @@
 # Briefs
 
-Give each subagent its brief and pointers, nothing from the conversation. Fill in the angle brackets. `<build.md>` is the absolute path of `references/build.md` in the installed `implement` skill: the subagent works in the target repo, where a relative path finds nothing.
+Give each subagent its brief and pointers, nothing from the conversation. Fill in the angle brackets. `<build.md>` is the absolute path of [build.md](build.md) in the installed `implement-spec` skill: the subagent works in the target repo, where a relative path finds nothing.
 
 ## Implementer
 

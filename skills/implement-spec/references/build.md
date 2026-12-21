@@ -1,6 +1,6 @@
 # Build one situation
 
-`implement` and `implement-spec` build every situation with these steps. When the repo has a test setup, they replace the red-then-green loop of `tdd` and `test-design`: refactor is part of the loop here. Follow `tdd` for seams and its anti-patterns.
+Every implementer builds each situation with these steps, the same ones `implement` uses. When the repo has a test setup, they replace the red-then-green loop of `tdd` and `test-design`: refactor is part of the loop here. Follow `tdd` for seams and its anti-patterns.
 
 ## The loop
 

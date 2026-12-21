@@ -1,6 +1,6 @@
 ---
 name: implement-spec
-description: "Implement a whole spec and its tickets on one integration branch: plan once with the user, then one fresh implementer subagent per ready ticket, in parallel where tickets share no files, each built by implement's build steps, merged one at a time, reviewed once with code-review."
+description: "Implement a whole spec and its tickets on one integration branch: plan once with the user, then one fresh implementer subagent per ready ticket, in parallel where tickets share no files, each built red, green, refactor like implement, merged one at a time, reviewed once with code-review."
 disable-model-invocation: true
 ---
 
@@ -54,7 +54,7 @@ Append every action and why to `log.md` in the run folder as you go.
 
 1. All tickets merged: run the full suite and typecheck on the integration branch.
 2. Load `code-review` with the fixed point, the integration branch and the spec.
-3. One fresh implementer fixes every finding by [build.md](../implement/references/build.md), on the integration branch, brief by [briefs.md](references/briefs.md#review-fixer). Full suite and typecheck again.
+3. One fresh implementer fixes every finding by [build.md](references/build.md), on the integration branch, brief by [briefs.md](references/briefs.md#review-fixer). Full suite and typecheck again.
 
 ## Finish
 
@@ -68,7 +68,6 @@ Never push to the default branch. Push only the integration branch, and only for
 
 - No subagents in the harness: run each ticket yourself, one at a time, in frontier order, under the same briefs and rules.
 - No worktrees: one implementer at a time, each on its own branch.
-- `implement` not installed: stop. Its [build.md](../implement/references/build.md) is how every ticket is built. Name `/setup-nstack-skills` or the nstack install.
 - `tdd`, `code-review` or `test-design` not installed: say so once, name `/setup-nstack-skills`, do the step anyway. Without `test-design`, pick the situations from the spec or tickets yourself.
 - A principle skill not installed: implementers skip it and list it.
 - No test setup: implementers run the checks the repo has and say that no tests ran.
