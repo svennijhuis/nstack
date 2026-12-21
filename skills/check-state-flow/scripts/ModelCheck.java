@@ -61,7 +61,168 @@ public final class ModelCheck {
 
     public record Step<S>(String label, S to) {}
 
-    private record Arrival<S>(S from, String step, int hash, int depth) {}
+    /** How the checker first reached a state; id is the state's place in the StateTable, in the order states were stored. */
+    private record Arrival<S>(S from, String step, int hash, int depth, int id) {}
+
+    /**
+     * The steps out of one explored state, as the explore loop saw them: the id of each step's state, -1 for a state not
+     * stored, and its label. Kept so the passes after exploring do not call nextSteps again, nor hash whole states:
+     * a record computes its hashCode anew on every call, over every list it holds, which made those passes most of a run.
+     */
+    private record Edges(int[] to, String[] labels) {}
+
+    /**
+     * Every stored state, by value, with how the checker first reached it, in the order stored (the id). Unlike a
+     * HashMap it keeps each state's hash, so a lookup whose hash is already known (computed in parallel) does not
+     * hash the state again: a record computes its hashCode anew on every call, over every list it holds.
+     */
+    private static final class StateTable {
+        private final List<Object> states = new ArrayList<>();
+        private final List<Arrival<Object>> arrivals = new ArrayList<>();
+        private int[] hashes = new int[1024];
+        /** Open addressing: id + 1 per slot, 0 when empty. */
+        private int[] slots = new int[2048];
+        private final Set<Object> keys = new java.util.AbstractSet<>() {
+            @Override
+            public java.util.Iterator<Object> iterator() {
+                return java.util.Collections.unmodifiableList(states).iterator();
+            }
+
+            @Override
+            public int size() {
+                return states.size();
+            }
+
+            @Override
+            public boolean contains(Object state) {
+                return state != null && find(state, state.hashCode()) >= 0;
+            }
+        };
+
+        int size() {
+            return states.size();
+        }
+
+        Object state(int id) {
+            return states.get(id);
+        }
+
+        Arrival<Object> arrival(int id) {
+            return arrivals.get(id);
+        }
+
+        int hash(int id) {
+            return hashes[id];
+        }
+
+        /** The stored states in the order stored; one view, so a caller can tell it apart from another set. */
+        Set<Object> keySet() {
+            return keys;
+        }
+
+        Arrival<Object> get(Object state) {
+            return get(state, state.hashCode());
+        }
+
+        Arrival<Object> get(Object state, int hash) {
+            int id = find(state, hash);
+            return id < 0 ? null : arrivals.get(id);
+        }
+
+        boolean containsKey(Object state) {
+            return find(state, state.hashCode()) >= 0;
+        }
+
+        /** The id of the stored state equal to this one, whose hashCode is hash, or -1. */
+        int find(Object state, int hash) {
+            int mask = slots.length - 1;
+            for (int slot = spread(hash) & mask; ; slot = (slot + 1) & mask) {
+                int entry = slots[slot];
+                if (entry == 0) {
+                    return -1;
+                }
+                Object stored = states.get(entry - 1);
+                if (hashes[entry - 1] == hash && (stored == state || stored.equals(state))) {
+                    return entry - 1;
+                }
+            }
+        }
+
+        /** Stores a state no stored state equals; its id is the number of states stored before it. */
+        Arrival<Object> add(Object state, int hash, Object from, String step, int depth) {
+            int id = states.size();
+            Arrival<Object> arrival = new Arrival<>(from, step, hash, depth, id);
+            states.add(state);
+            arrivals.add(arrival);
+            if (id == hashes.length) {
+                hashes = java.util.Arrays.copyOf(hashes, id * 2);
+            }
+            hashes[id] = hash;
+            if ((id + 1) * 2 > slots.length) {
+                slots = new int[slots.length * 2];
+                for (int each = 0; each < id; each++) {
+                    place(each);
+                }
+            }
+            place(id);
+            return arrival;
+        }
+
+        private void place(int id) {
+            int mask = slots.length - 1;
+            int slot = spread(hashes[id]) & mask;
+            while (slots[slot] != 0) {
+                slot = (slot + 1) & mask;
+            }
+            slots[slot] = id + 1;
+        }
+
+        /** A record's hashCode sums fields times 31, so near states get near hashes: mix them before probing. */
+        private static int spread(int hash) {
+            int mixed = hash * 0x9E3779B9;
+            return mixed ^ (mixed >>> 16);
+        }
+
+        /**
+         * Keeps only the given states, with the arrivals they had, and lets the rest go. Their ids no longer match
+         * their places: only a pass that is done is shrunk, and nothing reads its ids again.
+         */
+        void retainOnly(Set<Object> keep) {
+            List<Object> keptStates = new ArrayList<>();
+            List<Arrival<Object>> keptArrivals = new ArrayList<>();
+            for (Object state : keep) {
+                int id = find(state, state.hashCode());
+                if (id >= 0) {
+                    keptStates.add(states.get(id));
+                    keptArrivals.add(arrivals.get(id));
+                }
+            }
+            states.clear();
+            arrivals.clear();
+            hashes = new int[1024];
+            slots = new int[2048];
+            for (int index = 0; index < keptStates.size(); index++) {
+                Arrival<Object> arrival = keptArrivals.get(index);
+                int id = states.size();
+                states.add(keptStates.get(index));
+                arrivals.add(arrival);
+                if (id == hashes.length) {
+                    hashes = java.util.Arrays.copyOf(hashes, id * 2);
+                }
+                hashes[id] = arrival.hash();
+                if ((id + 1) * 2 > slots.length) {
+                    slots = new int[slots.length * 2];
+                    for (int each = 0; each < id; each++) {
+                        place(each);
+                    }
+                }
+                place(id);
+            }
+        }
+    }
+
+    /** One arrow of the chart, by number: its two boxes and its step label. */
+    private record ArrowKey(int from, int to, int step) {}
 
     /** The model broke the contract: a state changed after the checker stored it. */
     private static final class ModelError extends RuntimeException {
@@ -70,7 +231,7 @@ public final class ModelCheck {
         }
     }
 
-    private record Options(Path chartFolder, int stateLimit, int pathsPerRule, boolean verbose) {}
+    private record Options(Path chartFolder, int stateLimit, int pathsPerRule, boolean verbose, int threads) {}
 
     private static final int EXIT_ALL_RULES_HOLD = 0;
     private static final int EXIT_RULE_BROKEN = 1;
@@ -97,9 +258,12 @@ public final class ModelCheck {
         try {
             options = parseOptions(arguments);
         } catch (RuntimeException error) {
-            System.out.println("usage: ModelCheck [--out folder] [--max-states N] [--paths N] [--verbose]: " + error.getMessage());
+            System.out.println("usage: ModelCheck [--out folder] [--max-states N] [--paths N] [--verbose] [--threads N]: " + error.getMessage());
             System.exit(EXIT_USAGE);
             return;
+        }
+        if (options.threads() > 1) {
+            pool = new java.util.concurrent.ForkJoinPool(options.threads());
         }
         try {
             System.exit(runWithReruns(loadModel(), options));
@@ -211,6 +375,7 @@ public final class ModelCheck {
         int stateLimit = 1_000_000;
         int pathsPerRule = 3;
         boolean verbose = false;
+        int threads = Runtime.getRuntime().availableProcessors();
         for (int index = 0; index < arguments.length; index++) {
             switch (arguments[index]) {
                 case "--out" -> chartFolder = Path.of(valueAfter(arguments, index++));
@@ -227,10 +392,16 @@ public final class ModelCheck {
                     }
                 }
                 case "--verbose" -> verbose = true;
+                case "--threads" -> {
+                    threads = Integer.parseInt(valueAfter(arguments, index++));
+                    if (threads < 1) {
+                        throw new IllegalArgumentException("--threads must be 1 or more");
+                    }
+                }
                 default -> throw new IllegalArgumentException("unknown option: " + arguments[index]);
             }
         }
-        return new Options(chartFolder, stateLimit, pathsPerRule, verbose);
+        return new Options(chartFolder, stateLimit, pathsPerRule, verbose, threads);
     }
 
     private static String valueAfter(String[] arguments, int index) {
@@ -240,6 +411,28 @@ public final class ModelCheck {
         return arguments[index + 1];
     }
 
+    /** The threads that call the model in parallel; null with --threads 1. */
+    private static java.util.concurrent.ForkJoinPool pool;
+
+    private static int threads() {
+        return pool == null ? 1 : pool.getParallelism();
+    }
+
+    /** Runs a task on the checker's threads (a parallel stream inside it uses them), or here with --threads 1. */
+    private static <T> T inParallel(java.util.function.Supplier<T> task) {
+        if (pool == null) {
+            return task.get();
+        }
+        try {
+            return pool.submit(task::get).get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(interrupted);
+        } catch (java.util.concurrent.ExecutionException failed) {
+            throw sneaky(failed.getCause());
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private static Spec<Object> loadModel() throws ReflectiveOperationException {
         return (Spec<Object>) Class.forName("Model").getDeclaredConstructor().newInstance();
@@ -247,7 +440,7 @@ public final class ModelCheck {
 
     private final Spec<Object> spec;
     private final Options options;
-    private final Map<Object, Arrival<Object>> arrivals = new LinkedHashMap<>();
+    private final StateTable arrivals = new StateTable();
     private final Map<String, List<Object>> pathEnds = new LinkedHashMap<>();
     private final Map<String, Set<String>> pathEndKinds = new HashMap<>();
     /** A path's boxes with repeats joined, as an id per state, so finding a path's kind walks each state once. */
@@ -258,7 +451,15 @@ public final class ModelCheck {
     private final Map<String, Integer> brokenStateCounts = new HashMap<>();
     private final Map<Object, Set<String>> rulesBrokenIn = new HashMap<>();
     private final List<Object> initialStates = new ArrayList<>();
-    private final Map<Object, List<Object>> predecessors = new HashMap<>();
+    /** The steps of each explored state, by id; null for a state not explored (pruned, out of bounds, or past the state limit). */
+    private final List<Edges> edgesById = new ArrayList<>();
+    /** One copy of each step label, shared by every recorded step with that label. */
+    private final Map<String, String> stepLabels = new HashMap<>();
+    /** The ids of the states that break NoStuckState. */
+    private final java.util.BitSet stuckIds = new java.util.BitSet();
+    /** chartLabel and chartRegions of each state by id, filled when first asked for, so each is computed once. */
+    private String[] chartLabels = new String[0];
+    private Map<String, String>[] chartRegionsById = newRegionsArray(0);
     private boolean anyStateFinished;
     private final Set<String> reached = new HashSet<>();
     private final Set<String> reachedEarlier;
@@ -328,10 +529,14 @@ public final class ModelCheck {
             keep.addAll(printedPath(end));
             keep.addAll(loops.getOrDefault(end, List.of()));
         }));
-        arrivals.keySet().retainAll(keep);
+        arrivals.retainOnly(keep);
         rulesBrokenIn.keySet().retainAll(keep);
         loopStates.retainAll(keep);
-        predecessors.clear();
+        edgesById.clear();
+        stepLabels.clear();
+        stuckIds.clear();
+        chartLabels = new String[0];
+        chartRegionsById = newRegionsArray(0);
         prunedStates.clear();
         labelsTo.clear();
         labelsChild.clear();
@@ -347,17 +552,15 @@ public final class ModelCheck {
             }
             pathEnds.put(rule, new ArrayList<>(ends));
             for (Object end : ends) {
-                Object previous = null;
                 List<Object> path = before.printedPath(end);
                 printedPaths.put(end, path);
                 for (Object state : path) {
-                    arrivals.putIfAbsent(state, before.arrivals.get(state));
+                    if (!arrivals.containsKey(state)) {
+                        Arrival<Object> earlier = before.arrivals.get(state);
+                        newArrival(state, earlier.from(), earlier.step(), earlier.hash(), earlier.depth());
+                    }
                     rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>())
                             .addAll(before.rulesBrokenIn.getOrDefault(state, Set.of()));
-                    if (previous != null && !predecessors.getOrDefault(state, List.of()).contains(previous)) {
-                        predecessors.computeIfAbsent(state, ignored -> new ArrayList<>()).add(previous);
-                    }
-                    previous = state;
                 }
                 List<Object> loop = before.loops.get(end);
                 if (loop != null) {
@@ -393,7 +596,8 @@ public final class ModelCheck {
             throw new ModelError("rules() names a rule " + reserved + ", which the checker adds itself. Rename it.");
         }
         for (Object state : starts) {
-            if (arrivals.putIfAbsent(state, new Arrival<>(null, null, state.hashCode(), 0)) == null) {
+            if (!arrivals.containsKey(state)) {
+                newArrival(state, null, null, state.hashCode(), 0);
                 initialStates.add(state);
                 queue.add(state);
                 sampleStored.put(state, state);
@@ -401,74 +605,310 @@ public final class ModelCheck {
             }
         }
         while (!queue.isEmpty()) {
-            Object state = queue.poll();
-            int stored = storedHash(state);
-            List<Step<Object>> steps = stepsFrom(state, stored);
-            boolean explore = inspect(state, steps);
-            if (state.hashCode() != stored) {
-                throw new ModelError("nextSteps, rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given,"
-                        + " in or after one of the steps " + steps.stream().map(Step::label).toList()
-                        + ". Build each next state from copies (List.copyOf, a new record), and let every check only read the state."
-                        + " The state now: " + state);
+            List<Object> chunk = new ArrayList<>();
+            while (!queue.isEmpty() && chunk.size() < CHUNK) {
+                chunk.add(queue.poll());
             }
-            if (!explore) {
-                continue;
-            }
-            for (Step<Object> step : steps) {
-                predecessors.computeIfAbsent(step.to(), ignored -> new ArrayList<>()).add(state);
-                if (arrivals.containsKey(step.to())) {
-                    Object earlier = sampleStored.get(step.to());
-                    if (earlier != null && earlier != step.to() && !String.valueOf(earlier).equals(String.valueOf(step.to()))) {
-                        throw new ModelError(equalButDifferent(step.to()) + " The stored state: " + earlier);
-                    }
+            Prepared[] prepared = prepareAll(chunk, true);
+            for (int at = 0; at < chunk.size(); at++) {
+                Object state = chunk.get(at);
+                Prepared ready = prepared[at];
+                Arrival<Object> here = checkedArrival(state, ready);
+                List<Step<Object>> steps = ready.steps;
+                boolean explore = applyInspection(state, here, ready);
+                if (ready.hashAfterChecks != here.hash()) {
+                    throw new ModelError("nextSteps, rules(), mustReach(), isFinished(), or withinBounds() changed the state it was given,"
+                            + " in or after one of the steps " + steps.stream().map(Step::label).toList()
+                            + ". Build each next state from copies (List.copyOf, a new record), and let every check only read the state."
+                            + " The state now: " + state);
+                }
+                if (!explore) {
                     continue;
                 }
-                if (arrivals.size() >= options.stateLimit()) {
-                    inspectQueued(queue);
-                    return false;
+                int[] to = new int[steps.size()];
+                String[] labels = new String[steps.size()];
+                for (int index = 0; index < steps.size(); index++) {
+                    if (index == ready.failedStep) {
+                        throw sneaky(ready.failure);
+                    }
+                    Step<Object> step = steps.get(index);
+                    // Each step builds its label anew: keep one copy of each, as millions of steps share a few labels.
+                    labels[index] = stepLabels.computeIfAbsent(step.label(), label -> label);
+                    int hash = ready.toHashes[index];
+                    // Found in parallel among the states stored before this chunk, or else among those stored since.
+                    int knownId = ready.knownIds[index] >= 0 ? ready.knownIds[index] : arrivals.find(step.to(), hash);
+                    if (knownId >= 0) {
+                        // Only the first states are kept by value (sampleStored), and they have the lowest ids.
+                        if (knownId < sampleStored.size()) {
+                            Object earlier = sampleStored.get(step.to());
+                            if (earlier != null && earlier != step.to() && !String.valueOf(earlier).equals(String.valueOf(step.to()))) {
+                                throw new ModelError(equalButDifferent(step.to()) + " The stored state: " + earlier);
+                            }
+                        }
+                        to[index] = knownId;
+                        continue;
+                    }
+                    if (arrivals.size() >= options.stateLimit()) {
+                        inspectQueued(chunk.subList(at + 1, chunk.size()), java.util.Arrays.copyOfRange(prepared, at + 1, chunk.size()), queue);
+                        return false;
+                    }
+                    int depth = here.depth() + 1;
+                    deepest = Math.max(deepest, depth);
+                    Arrival<Object> arrival = newArrival(step.to(), state, step.label(), hash, depth);
+                    to[index] = arrival.id();
+                    if (sampleStored.size() < TWICE_SAMPLE) {
+                        sampleStored.put(step.to(), step.to());
+                    }
+                    warnAboutMutableParts(step.to());
+                    if ((arrivals.size() & 4095) == 0 && HeapWatch.nearlyFull()) {
+                        throw new OutOfMemoryError("the heap stayed nearly full after garbage collection");
+                    }
+                    queue.add(step.to());
                 }
-                int depth = arrivals.get(state).depth() + 1;
-                deepest = Math.max(deepest, depth);
-                arrivals.put(step.to(), new Arrival<>(state, step.label(), step.to().hashCode(), depth));
-                if (sampleStored.size() < TWICE_SAMPLE) {
-                    sampleStored.put(step.to(), step.to());
-                }
-                warnAboutMutableParts(step.to());
-                if ((arrivals.size() & 4095) == 0 && HeapWatch.nearlyFull()) {
-                    throw new OutOfMemoryError("the heap stayed nearly full after garbage collection");
-                }
-                queue.add(step.to());
+                edgesById.set(here.id(), new Edges(to, labels));
             }
         }
         return true;
     }
 
+    /** How many queued states are prepared in parallel at once, before their results are applied in order. */
+    private static final int CHUNK = 4096;
+
     /**
-     * Calls nextSteps, and stops with a model error when a state changed after it was stored or while nextSteps ran:
-     * a step that changes a list, array, map, or builder in place changes every state that holds it, and the
-     * checker's map of seen states can no longer find them.
+     * What the parallel part of exploring found for one state: everything that only calls the model and hashes, so
+     * the part that stores states and records results can run in order, one state at a time, as with one thread.
+     * A model exception is kept with where it happened, and thrown when the in-order part gets there.
      */
-    private int storedHash(Object state) {
-        Arrival<Object> arrival = arrivals.get(state);
+    private static final class Prepared {
+        int hashBefore;
+        List<Step<Object>> steps;
+        int hashAfterSteps;
+        final List<String> broken = new ArrayList<>();
+        final List<String> goals = new ArrayList<>();
+        boolean pruned;
+        boolean inBounds;
+        boolean finished;
+        int hashAfterChecks;
+        int[] toHashes;
+        int[] knownIds;
+        Throwable failure;
+        /** Where failure happened: HASH, STEPS, CHECKS, or the index of the step whose state could not be hashed or looked up. */
+        int failedStep = Integer.MAX_VALUE;
+        static final int HASH = -3;
+        static final int STEPS = -2;
+        static final int CHECKS = -1;
+    }
+
+    private Prepared[] prepareAll(List<Object> states, boolean lookUpSteps) {
+        Prepared[] prepared = new Prepared[states.size()];
+        if (threads() == 1 || states.size() == 1) {
+            for (int index = 0; index < states.size(); index++) {
+                prepared[index] = prepare(states.get(index), lookUpSteps);
+            }
+        } else {
+            inParallel(() -> {
+                java.util.stream.IntStream.range(0, states.size()).parallel()
+                        .forEach(index -> prepared[index] = prepare(states.get(index), lookUpSteps));
+                return null;
+            });
+        }
+        return prepared;
+    }
+
+    /** Calls the model for one state, in the order one thread would: nextSteps, then the checks, then each step's hash. */
+    private Prepared prepare(Object state, boolean lookUpSteps) {
+        Prepared ready = new Prepared();
+        try {
+            ready.failedStep = Prepared.HASH;
+            ready.hashBefore = state.hashCode();
+            ready.failedStep = Prepared.STEPS;
+            ready.steps = spec.nextSteps(state);
+            if (ready.steps == null || ready.steps.stream().anyMatch(step -> step == null || step.to() == null || step.label() == null)) {
+                throw new ModelError("nextSteps returned null, a null step, or a step with a null label or state, from the state " + state
+                        + ". Return an empty list when there is no step.");
+            }
+            ready.hashAfterSteps = state.hashCode();
+            ready.failedStep = Prepared.CHECKS;
+            spec.rules().forEach((rule, holds) -> {
+                if (!holds.test(state)) {
+                    ready.broken.add(rule);
+                }
+            });
+            spec.mustReach().forEach((goal, matches) -> {
+                if (matches.test(state)) {
+                    ready.goals.add(goal);
+                }
+            });
+            ready.pruned = !pruneRules.isEmpty() && ready.broken.stream().anyMatch(pruneRules::contains);
+            if (!ready.pruned) {
+                ready.inBounds = spec.withinBounds(state);
+                if (ready.inBounds && ready.steps.isEmpty()) {
+                    ready.finished = spec.isFinished(state);
+                }
+            }
+            ready.hashAfterChecks = state.hashCode();
+            ready.failedStep = Integer.MAX_VALUE;
+            if (!lookUpSteps || ready.pruned || !ready.inBounds) {
+                return ready;
+            }
+            ready.toHashes = new int[ready.steps.size()];
+            ready.knownIds = new int[ready.steps.size()];
+            for (int index = 0; index < ready.steps.size(); index++) {
+                ready.failedStep = index;
+                Object next = ready.steps.get(index).to();
+                ready.toHashes[index] = next.hashCode();
+                ready.knownIds[index] = arrivals.find(next, ready.toHashes[index]);
+            }
+            ready.failedStep = Integer.MAX_VALUE;
+        } catch (Throwable failure) {
+            ready.failure = failure;
+        }
+        return ready;
+    }
+
+    /** The state's arrival, after the parts of the preparation that the one-thread order puts before it. */
+    private Arrival<Object> checkedArrival(Object state, Prepared ready) {
+        if (ready.failure != null && ready.failedStep == Prepared.HASH) {
+            throw sneaky(ready.failure);
+        }
+        Arrival<Object> arrival = arrivals.get(state, ready.hashBefore);
         if (arrival == null) {
             throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
                     + " or builder that this state shares. Build each next state from copies (List.copyOf, a new record)."
                     + " The state now: " + state);
         }
-        return arrival.hash();
+        if (ready.failure != null && ready.failedStep == Prepared.STEPS) {
+            throw sneaky(ready.failure);
+        }
+        if (calledTwice < TWICE_SAMPLE && ready.hashAfterSteps == arrival.hash()) {
+            calledTwice++;
+            checkSameStepsTwice(state, ready.steps);
+        }
+        if (ready.failure != null && ready.failedStep == Prepared.CHECKS) {
+            throw sneaky(ready.failure);
+        }
+        return arrival;
     }
 
-    private List<Step<Object>> stepsFrom(Object state, int stored) {
-        List<Step<Object>> steps = spec.nextSteps(state);
-        if (steps == null || steps.stream().anyMatch(step -> step == null || step.to() == null || step.label() == null)) {
-            throw new ModelError("nextSteps returned null, a null step, or a step with a null label or state, from the state " + state
-                    + ". Return an empty list when there is no step.");
+    /** Records what the checks found, in the order inspect did one state at a time; returns whether to explore it. */
+    private boolean applyInspection(Object state, Arrival<Object> here, Prepared ready) {
+        for (String rule : ready.broken) {
+            recordBreak(rule, state, here);
         }
-        if (calledTwice < TWICE_SAMPLE && state.hashCode() == stored) {
-            calledTwice++;
-            checkSameStepsTwice(state, steps);
+        reached.addAll(ready.goals);
+        if (ready.pruned) {
+            prunedStates.add(state);
+            return false;
         }
-        return steps;
+        if (!ready.inBounds) {
+            prunedStates.add(state);
+            outOfBounds++;
+            return false;
+        }
+        if (ready.steps.isEmpty() && !ready.finished) {
+            recordBreak(NO_STUCK_STATE, state, here);
+        }
+        return true;
+    }
+
+    /** At the state limit: checks the rules on every state reached but not yet explored, in queue order. */
+    private void inspectQueued(List<Object> chunkLeft, Prepared[] preparedLeft, ArrayDeque<Object> queue) {
+        for (int at = 0; at < chunkLeft.size(); at++) {
+            Object state = chunkLeft.get(at);
+            applyInspection(state, checkedArrival(state, preparedLeft[at]), preparedLeft[at]);
+        }
+        while (!queue.isEmpty()) {
+            List<Object> chunk = new ArrayList<>();
+            while (!queue.isEmpty() && chunk.size() < CHUNK) {
+                chunk.add(queue.poll());
+            }
+            Prepared[] prepared = prepareAll(chunk, false);
+            for (int at = 0; at < chunk.size(); at++) {
+                Object state = chunk.get(at);
+                applyInspection(state, checkedArrival(state, prepared[at]), prepared[at]);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> RuntimeException sneaky(Throwable failure) throws T {
+        throw (T) failure;
+    }
+
+    /** Stores a new state, with the next id. */
+    private Arrival<Object> newArrival(Object state, Object from, String step, int hash, int depth) {
+        edgesById.add(null);
+        return arrivals.add(state, hash, from, step, depth);
+    }
+
+    /** The steps out of a stored state, by id: as recorded while exploring, or, for a state not explored, from nextSteps. */
+    private Edges edgesOf(int id) {
+        Edges recorded = edgesById.get(id);
+        if (recorded != null) {
+            return recorded;
+        }
+        List<Step<Object>> steps = spec.nextSteps(arrivals.state(id));
+        int[] to = new int[steps.size()];
+        String[] labels = new String[steps.size()];
+        for (int index = 0; index < steps.size(); index++) {
+            Arrival<Object> arrival = arrivals.get(steps.get(index).to());
+            to[index] = arrival == null ? -1 : arrival.id();
+            labels[index] = steps.get(index).label();
+        }
+        return new Edges(to, labels);
+    }
+
+    private String labelOf(int id) {
+        if (chartLabels.length < arrivals.size()) {
+            chartLabels = java.util.Arrays.copyOf(chartLabels, arrivals.size());
+        }
+        String label = chartLabels[id];
+        if (label == null) {
+            label = spec.chartLabel(arrivals.state(id));
+            chartLabels[id] = label;
+        }
+        return label;
+    }
+
+    private Map<String, String> regionsOf(int id) {
+        if (chartRegionsById.length < arrivals.size()) {
+            chartRegionsById = java.util.Arrays.copyOf(chartRegionsById, arrivals.size());
+        }
+        Map<String, String> regions = chartRegionsById[id];
+        if (regions == null) {
+            regions = spec.chartRegions(arrivals.state(id));
+            chartRegionsById[id] = regions;
+        }
+        return regions;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, String>[] newRegionsArray(int size) {
+        return (Map<String, String>[]) new Map[size];
+    }
+
+    private int idOf(Object state) {
+        return arrivals.get(state).id();
+    }
+
+    /** The ids of the states in a set to draw, in its order; all of them, without hashing, when it is every stored state. */
+    private int[] idsOf(Set<Object> states) {
+        if (states == arrivals.keySet()) {
+            int[] all = new int[arrivals.size()];
+            for (int id = 0; id < all.length; id++) {
+                all[id] = id;
+            }
+            return all;
+        }
+        return states.stream().mapToInt(this::idOf).toArray();
+    }
+
+    private static java.util.BitSet bitsOf(int[] ids) {
+        java.util.BitSet bits = new java.util.BitSet();
+        for (int id : ids) {
+            bits.set(id);
+        }
+        return bits;
     }
 
     /**
@@ -519,14 +959,15 @@ public final class ModelCheck {
         Map<String, int[]> largestAtDepth = new java.util.TreeMap<>();
         int stride = Math.max(1, arrivals.size() / GROWTH_SAMPLE);
         int index = 0;
-        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
+        for (int id = 0; id < arrivals.size(); id++) {
+            Object state = arrivals.state(id);
             // A state past withinBounds is not explored, so a value there is bounded already: leave it out.
-            if (index++ % stride != 0 || !spec.withinBounds(entry.getKey())) {
+            if (index++ % stride != 0 || !spec.withinBounds(state)) {
                 continue;
             }
-            int depth = entry.getValue().depth();
+            int depth = arrivals.arrival(id).depth();
             Map<String, Integer> measures = new HashMap<>();
-            measure(entry.getKey(), entry.getKey().getClass().isRecord() ? entry.getKey().getClass().getSimpleName() : "state", 0, measures);
+            measure(state, state.getClass().isRecord() ? state.getClass().getSimpleName() : "state", 0, measures);
             measures.forEach((where, value) -> {
                 int[] largest = largestAtDepth.computeIfAbsent(where, ignored -> {
                     int[] fresh = new int[deepest + 1];
@@ -562,9 +1003,9 @@ public final class ModelCheck {
 
     /** One state at the deepest depth, printed, cut to 400 characters. */
     private String deepestState() {
-        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
-            if (entry.getValue().depth() == deepest) {
-                String shown = String.valueOf(entry.getKey());
+        for (int id = 0; id < arrivals.size(); id++) {
+            if (arrivals.arrival(id).depth() == deepest) {
+                String shown = String.valueOf(arrivals.state(id));
                 return shown.length() > 400 ? shown.substring(0, 400) + "..." : shown;
             }
         }
@@ -761,14 +1202,17 @@ public final class ModelCheck {
         return 1 + deepest;
     }
 
-    /** At the end of a pass: every stored state must still hash as it did when stored, also one no step reached again. */
+    /**
+     * At the end of a pass: every stored state must still hash as it did when stored, also one no step reached again.
+     * Hashes are computed in parallel; the first changed state, in the order stored, is the one reported.
+     */
     private void checkStoredStatesUnchanged() {
-        for (Map.Entry<Object, Arrival<Object>> entry : arrivals.entrySet()) {
-            if (entry.getKey().hashCode() != entry.getValue().hash()) {
-                throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
-                        + " or builder that this state shares, possibly with a state built in the same nextSteps call."
-                        + " Build each next state from copies (List.copyOf, a new record). The state now: " + entry.getKey());
-            }
+        java.util.OptionalInt changed = inParallel(() -> java.util.stream.IntStream.range(0, arrivals.size()).parallel()
+                .filter(id -> arrivals.state(id).hashCode() != arrivals.hash(id)).findFirst());
+        if (changed.isPresent()) {
+            throw new ModelError("a state changed after the checker stored it, so some step changed a list, array, map,"
+                    + " or builder that this state shares, possibly with a state built in the same nextSteps call."
+                    + " Build each next state from copies (List.copyOf, a new record). The state now: " + arrivals.state(changed.getAsInt()));
         }
     }
 
@@ -888,64 +1332,69 @@ public final class ModelCheck {
         }
     }
 
-    private boolean inspect(Object state, List<Step<Object>> steps) {
-        recordBrokenRules(state);
-        spec.mustReach().forEach((goal, matches) -> {
-            if (matches.test(state)) {
-                reached.add(goal);
-            }
-        });
-        if (!pruneRules.isEmpty() && rulesBrokenIn.getOrDefault(state, Set.of()).stream().anyMatch(pruneRules::contains)) {
-            prunedStates.add(state);
-            return false;
-        }
-        if (!spec.withinBounds(state)) {
-            prunedStates.add(state);
-            outOfBounds++;
-            return false;
-        }
-        if (steps.isEmpty() && !spec.isFinished(state)) {
-            recordBreak(NO_STUCK_STATE, state);
-        }
-        return true;
-    }
-
-    private void inspectQueued(ArrayDeque<Object> queue) {
-        while (!queue.isEmpty()) {
-            Object state = queue.poll();
-            inspect(state, stepsFrom(state, storedHash(state)));
-        }
-    }
-
+    /**
+     * Walks back from every finished state along the steps recorded while exploring, by id: no state is hashed, and
+     * the steps are kept as arrays of ints rather than a list of states per state.
+     */
     private void checkEveryStateCanFinish() {
-        ArrayDeque<Object> queue = new ArrayDeque<>();
-        Set<Object> canFinish = new HashSet<>();
-        for (Object state : arrivals.keySet()) {
-            if (spec.isFinished(state)) {
-                canFinish.add(state);
-                queue.add(state);
+        int count = arrivals.size();
+        java.util.BitSet canFinish = new java.util.BitSet(count);
+        int[] queue = new int[count];
+        int tail = 0;
+        for (int id = 0; id < count; id++) {
+            if (spec.isFinished(arrivals.state(id))) {
+                canFinish.set(id);
+                queue[tail++] = id;
             }
         }
-        anyStateFinished = !canFinish.isEmpty();
+        anyStateFinished = tail > 0;
         for (Object state : prunedStates) {
-            if (canFinish.add(state)) {
-                queue.add(state);
+            int id = idOf(state);
+            if (!canFinish.get(id)) {
+                canFinish.set(id);
+                queue[tail++] = id;
             }
         }
-        while (!queue.isEmpty()) {
-            for (Object previous : predecessors.getOrDefault(queue.poll(), List.of())) {
-                if (canFinish.add(previous)) {
-                    queue.add(previous);
+        // The steps into each state, from the recorded steps out: firstFrom[id] up to firstFrom[id + 1] in from.
+        int[] firstFrom = new int[count + 1];
+        for (int id = 0; id < count; id++) {
+            Edges edges = edgesById.get(id);
+            if (edges != null) {
+                for (int to : edges.to()) {
+                    firstFrom[to + 1]++;
+                }
+            }
+        }
+        for (int id = 0; id < count; id++) {
+            firstFrom[id + 1] += firstFrom[id];
+        }
+        int[] from = new int[firstFrom[count]];
+        int[] filled = java.util.Arrays.copyOf(firstFrom, count);
+        for (int id = 0; id < count; id++) {
+            Edges edges = edgesById.get(id);
+            if (edges != null) {
+                for (int to : edges.to()) {
+                    from[filled[to]++] = id;
+                }
+            }
+        }
+        filled = null;
+        for (int head = 0; head < tail; head++) {
+            int state = queue[head];
+            for (int index = firstFrom[state]; index < firstFrom[state + 1]; index++) {
+                int previous = from[index];
+                if (!canFinish.get(previous)) {
+                    canFinish.set(previous);
+                    queue[tail++] = previous;
                 }
             }
         }
         if (!anyStateFinished) {
             return;
         }
-        for (Object state : arrivals.keySet()) {
-            boolean stuck = rulesBrokenIn.getOrDefault(state, Set.of()).contains(NO_STUCK_STATE);
-            if (!canFinish.contains(state) && !stuck) {
-                recordBreak(CAN_ALWAYS_FINISH, state);
+        for (int id = 0; id < count; id++) {
+            if (!canFinish.get(id) && !stuckIds.get(id)) {
+                recordBreak(CAN_ALWAYS_FINISH, arrivals.state(id));
             }
         }
         for (Object end : pathEnds.getOrDefault(CAN_ALWAYS_FINISH, List.of())) {
@@ -957,7 +1406,7 @@ public final class ModelCheck {
         }
     }
 
-    private List<Object> findLoop(Object start, Set<Object> canFinish) {
+    private List<Object> findLoop(Object start, java.util.BitSet canFinish) {
         Map<Object, Integer> indexOnPath = new HashMap<>();
         List<Object> path = new ArrayList<>();
         Object state = start;
@@ -968,7 +1417,8 @@ public final class ModelCheck {
             seen.add(state);
             Object next = null;
             for (Step<Object> step : spec.nextSteps(state)) {
-                if (!canFinish.contains(step.to()) && arrivals.containsKey(step.to())
+                Arrival<Object> arrival = arrivals.get(step.to());
+                if (arrival != null && !canFinish.get(arrival.id())
                         && (indexOnPath.containsKey(step.to()) || !seen.contains(step.to()))) {
                     next = step.to();
                     if (indexOnPath.containsKey(next)) {
@@ -984,19 +1434,18 @@ public final class ModelCheck {
         return new ArrayList<>(path.subList(indexOnPath.get(state), path.size()));
     }
 
-    private void recordBrokenRules(Object state) {
-        spec.rules().forEach((rule, holds) -> {
-            if (!holds.test(state)) {
-                recordBreak(rule, state);
-            }
-        });
+    private void recordBreak(String rule, Object state) {
+        recordBreak(rule, state, arrivals.get(state));
     }
 
-    private void recordBreak(String rule, Object state) {
+    private void recordBreak(String rule, Object state, Arrival<Object> arrival) {
         rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>()).add(rule);
         brokenStateCounts.merge(rule, 1, Integer::sum);
         List<Object> ends = pathEnds.computeIfAbsent(rule, ignored -> new ArrayList<>());
-        Object previous = arrivals.get(state).from();
+        if (rule.equals(NO_STUCK_STATE)) {
+            stuckIds.set(arrival.id());
+        }
+        Object previous = arrival.from();
         if (previous != null && rulesBrokenIn.getOrDefault(previous, Set.of()).contains(rule)) {
             return;
         }
@@ -1229,8 +1678,11 @@ public final class ModelCheck {
         for (int index = 0; index < regions.size(); index++) {
             ids.put(regions.get(index), new LinkedHashMap<>());
         }
-        for (Object state : drawn) {
-            Map<String, String> labels = spec.chartRegions(state);
+        int[] drawnIdList = idsOf(drawn);
+        java.util.BitSet drawnIds = bitsOf(drawnIdList);
+        for (int stateId : drawnIdList) {
+            Object state = arrivals.state(stateId);
+            Map<String, String> labels = regionsOf(stateId);
             for (String region : regions) {
                 String label = labels.get(region);
                 Map<String, String> regionIds = ids.get(region);
@@ -1243,8 +1695,9 @@ public final class ModelCheck {
                 contextsAtBox.computeIfAbsent(box, ignored -> new HashSet<>()).add(others(labels, region));
             }
         }
-        for (Object state : drawn) {
-            Map<String, String> labels = spec.chartRegions(state);
+        for (int stateId : drawnIdList) {
+            Object state = arrivals.state(stateId);
+            Map<String, String> labels = regionsOf(stateId);
             Object previous = arrivals.get(state).from();
             Set<String> changed = new LinkedHashSet<>();
             if (previous != null) {
@@ -1259,16 +1712,19 @@ public final class ModelCheck {
         }
         Set<String> hidden = spec.hiddenSteps();
         Map<String, Set<Map<String, String>>> arrowContexts = new LinkedHashMap<>();
-        for (Object state : drawn) {
-            Map<String, String> from = spec.chartRegions(state);
-            for (Step<Object> step : spec.nextSteps(state)) {
-                if (!drawn.contains(step.to()) || hidden.contains(step.label())) {
+        for (int stateId : drawnIdList) {
+            Map<String, String> from = regionsOf(stateId);
+            Edges edges = edgesOf(stateId);
+            for (int index = 0; index < edges.to().length; index++) {
+                int next = edges.to()[index];
+                String step = edges.labels()[index];
+                if (next < 0 || !drawnIds.get(next) || hidden.contains(step)) {
                     continue;
                 }
-                Map<String, String> to = spec.chartRegions(step.to());
+                Map<String, String> to = regionsOf(next);
                 for (String region : regions) {
                     if (!from.get(region).equals(to.get(region))) {
-                        String key = region + "\u0000" + from.get(region) + "\u0000" + to.get(region) + "\u0000" + step.label();
+                        String key = region + "\u0000" + from.get(region) + "\u0000" + to.get(region) + "\u0000" + step;
                         arrowContexts.computeIfAbsent(key, ignored -> new HashSet<>()).add(others(from, region));
                     }
                 }
@@ -1363,7 +1819,7 @@ public final class ModelCheck {
             legend.add("orange - a printed bug path ends here, and the rule breaks in some states in the box");
         }
         if (used.contains("bugPath")) {
-            legend.add("blue border - on a shortest bug path");
+            legend.add("blue border, red line in the SVG - on a shortest bug path");
         }
         if (used.contains("repeats")) {
             legend.add("purple dashed - a loop the flow can never leave");
@@ -1435,13 +1891,13 @@ public final class ModelCheck {
     private Set<Object> statesToDraw() {
         Set<String> labels = new LinkedHashSet<>();
         boolean lanes = !initialStates.isEmpty() && spec.chartRegions(initialStates.get(0)) != null;
-        arrivals.keySet().forEach(state -> {
+        for (int id = 0; id < arrivals.size(); id++) {
             if (lanes) {
-                spec.chartRegions(state).forEach((region, label) -> labels.add(region + ": " + label));
+                regionsOf(id).forEach((region, label) -> labels.add(region + ": " + label));
             } else {
-                labels.add(spec.chartLabel(state));
+                labels.add(labelOf(id));
             }
-        });
+        }
         Set<Object> onBugPaths = new LinkedHashSet<>();
         pathEnds.values().forEach(ends -> ends.forEach(last -> onBugPaths.addAll(printedPath(last))));
         if (labels.size() <= CHART_STATE_BUDGET) {
@@ -1462,24 +1918,29 @@ public final class ModelCheck {
     private int countArrows(Set<Object> drawn, boolean lanes) {
         Set<String> arrows = new HashSet<>();
         Set<String> hidden = spec.hiddenSteps();
-        for (Object state : drawn) {
-            for (Step<Object> step : spec.nextSteps(state)) {
-                if (!drawn.contains(step.to()) || hidden.contains(step.label())) {
+        int[] ids = idsOf(drawn);
+        java.util.BitSet drawnIds = bitsOf(ids);
+        for (int id : ids) {
+            Edges edges = edgesOf(id);
+            for (int index = 0; index < edges.to().length; index++) {
+                int next = edges.to()[index];
+                String step = edges.labels()[index];
+                if (next < 0 || !drawnIds.get(next) || hidden.contains(step)) {
                     continue;
                 }
                 if (lanes) {
-                    Map<String, String> from = spec.chartRegions(state);
-                    Map<String, String> to = spec.chartRegions(step.to());
+                    Map<String, String> from = regionsOf(id);
+                    Map<String, String> to = regionsOf(next);
                     from.forEach((region, label) -> {
                         if (!label.equals(to.get(region))) {
-                            arrows.add(region + "\u0000" + label + "\u0000" + to.get(region) + "\u0000" + step.label());
+                            arrows.add(region + "\u0000" + label + "\u0000" + to.get(region) + "\u0000" + step);
                         }
                     });
                 } else {
-                    String from = spec.chartLabel(state);
-                    String to = spec.chartLabel(step.to());
+                    String from = labelOf(id);
+                    String to = labelOf(next);
                     if (!from.equals(to)) {
-                        arrows.add(from + "\u0000" + to + "\u0000" + step.label());
+                        arrows.add(from + "\u0000" + to + "\u0000" + step);
                     }
                 }
             }
@@ -1534,8 +1995,11 @@ public final class ModelCheck {
         Map<String, Integer> statesPerLabel = new HashMap<>();
         Map<String, Map<String, Integer>> breaksPerLabel = new HashMap<>();
         Map<String, Map<String, Set<Integer>>> startsPerLabel = new HashMap<>();
-        for (Object state : drawn) {
-            String label = spec.chartLabel(state);
+        int[] drawnIdList = idsOf(drawn);
+        java.util.BitSet drawnIds = bitsOf(drawnIdList);
+        for (int stateId : drawnIdList) {
+            Object state = arrivals.state(stateId);
+            String label = labelOf(stateId);
             chartIds.computeIfAbsent(label, ignored -> "s" + chartIds.size());
             statesPerLabel.merge(label, 1, Integer::sum);
             Map<String, Integer> breaks = breaksPerLabel.computeIfAbsent(label, ignored -> new LinkedHashMap<>());
@@ -1555,19 +2019,35 @@ public final class ModelCheck {
         Set<String> hidden = spec.hiddenSteps();
         Map<String, Set<String>> drawnOut = new HashMap<>();
         Set<String> leaveSomehow = new HashSet<>();
-        for (Object state : drawn) {
-            String from = chartIds.get(spec.chartLabel(state));
-            for (Step<Object> step : spec.nextSteps(state)) {
-                String to = chartIds.get(spec.chartLabel(step.to()));
-                if (drawn.contains(step.to()) && to == null) {
-                    throw new ModelError(equalButDifferent(step.to()));
+        // Many steps share one arrow: compare boxes and labels as numbers, and build an arrow's text only once.
+        Map<String, Integer> boxNumbers = new HashMap<>();
+        chartIds.forEach((label, id) -> boxNumbers.put(id, boxNumbers.size()));
+        Map<String, Integer> stepNumbers = new HashMap<>();
+        Set<ArrowKey> seenArrows = new HashSet<>();
+        for (int stateId : drawnIdList) {
+            String from = chartIds.get(labelOf(stateId));
+            Edges edges = edgesOf(stateId);
+            for (int index = 0; index < edges.to().length; index++) {
+                int next = edges.to()[index];
+                String step = edges.labels()[index];
+                if (next < 0 || !drawnIds.get(next)) {
+                    continue;
                 }
-                if (!drawn.contains(step.to()) || to.equals(from)) {
+                String to = chartIds.get(labelOf(next));
+                if (to == null) {
+                    throw new ModelError(equalButDifferent(arrivals.state(next)));
+                }
+                if (to.equals(from)) {
                     continue;
                 }
                 leaveSomehow.add(from);
-                String arrow = from + " --> " + to + " : " + escape(step.label());
-                if (!hidden.contains(step.label())) {
+                if (hidden.contains(step)) {
+                    continue;
+                }
+                ArrowKey key = new ArrowKey(boxNumbers.get(from), boxNumbers.get(to),
+                        stepNumbers.computeIfAbsent(step, ignored -> stepNumbers.size()));
+                if (seenArrows.add(key)) {
+                    String arrow = from + " --> " + to + " : " + escape(step);
                     arrows.add(arrow);
                     drawnOut.computeIfAbsent(from, ignored -> new LinkedHashSet<>()).add(to);
                 }
@@ -1577,8 +2057,8 @@ public final class ModelCheck {
         Set<String> bugPathLabels = new HashSet<>();
         pathEnds.values().forEach(ends -> ends.forEach(last -> printedPath(last).forEach(state -> bugPathLabels.add(spec.chartLabel(state)))));
         Map<String, Set<String>> groupsOfLabel = new HashMap<>();
-        for (Object state : drawn) {
-            groupsOfLabel.computeIfAbsent(spec.chartLabel(state), ignored -> new HashSet<>()).add(String.valueOf(spec.chartGroup(state)));
+        for (int stateId : drawnIdList) {
+            groupsOfLabel.computeIfAbsent(labelOf(stateId), ignored -> new HashSet<>()).add(String.valueOf(spec.chartGroup(arrivals.state(stateId))));
         }
         Map<String, String> groupOfLabel = new HashMap<>();
         Set<String> mixedGroups = new HashSet<>();
@@ -1615,8 +2095,8 @@ public final class ModelCheck {
         Set<String> loopLabels = new HashSet<>();
         loopStates.forEach(state -> loopLabels.add(spec.chartLabel(state)));
         Map<String, Set<List<String>>> parentsOfLabel = new HashMap<>();
-        for (Object state : drawn) {
-            parentsOfLabel.computeIfAbsent(spec.chartLabel(state), ignored -> new HashSet<>()).add(List.copyOf(spec.chartParents(state)));
+        for (int stateId : drawnIdList) {
+            parentsOfLabel.computeIfAbsent(labelOf(stateId), ignored -> new HashSet<>()).add(List.copyOf(spec.chartParents(arrivals.state(stateId))));
         }
         Map<List<String>, List<String>> boxesUnder = new LinkedHashMap<>();
         List<String> classLines = new ArrayList<>();

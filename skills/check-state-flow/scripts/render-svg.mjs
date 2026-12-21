@@ -1,7 +1,7 @@
 // Renders chart.mmd to chart.svg beside it with the pinned Mermaid renderer pele.
 // Usage: node render-svg.mjs chart/chart.mmd "$(bash get-pele.sh)"
 // The SVG keeps every mark a box has (a blue bug path border and a red box together),
-// colors the arrows of each printed path, which Mermaid cannot do, and follows the
+// draws the arrows of each printed path as a thick red line, which Mermaid cannot do, and follows the
 // viewer's light or dark theme. Colors follow the statechart skill of cursor/plugins.
 import fs from "node:fs";
 import path from "node:path";
@@ -60,9 +60,9 @@ const style = `<style>
 .pele .mayBreak text { fill: #b85a06 !important; }
 .pele .bugPath rect { stroke: #1680f3 !important; stroke-width: 2.5px !important; }
 .pele .repeats rect { stroke: #9b35d6 !important; stroke-width: 2.5px !important; stroke-dasharray: 6 3; }
-.pele .pele-edge.bugPath path { stroke: #1680f3 !important; stroke-width: 2.5px !important; }
-.pele .pele-edge.bugPath .pele-marker { fill: #1680f3 !important; }
-.pele .pele-edge-label.bugPath text { fill: #0d4ea6 !important; }
+.pele .pele-edge.bugPath path { stroke: #e72e3b !important; stroke-width: 3.5px !important; }
+.pele .pele-edge.bugPath .pele-marker { fill: #e72e3b !important; }
+.pele .pele-edge-label.bugPath text { fill: #cd2834 !important; font-weight: 600; }
 @media (prefers-color-scheme: dark) {
   .pele {
     --pele-bg: #1f1f1f; --pele-fg: #f5f5f5; --pele-muted: #acacac; --pele-line: #939393;
@@ -77,9 +77,9 @@ ${darkGroups}
   .pele .mayBreak text { fill: #ffa257 !important; }
   .pele .bugPath rect { stroke: #116dd2 !important; }
   .pele .repeats rect { stroke: #9a3fcf !important; }
-  .pele .pele-edge.bugPath path { stroke: #4c9aff !important; }
-  .pele .pele-edge.bugPath .pele-marker { fill: #4c9aff !important; }
-  .pele .pele-edge-label.bugPath text { fill: #9cc9ff !important; }
+  .pele .pele-edge.bugPath path { stroke: #ff6463 !important; }
+  .pele .pele-edge.bugPath .pele-marker { fill: #ff6463 !important; }
+  .pele .pele-edge-label.bugPath text { fill: #ff8a8a !important; }
 }
 </style>`;
 svg = svg.replace(/(<svg\b[^>]*>)/, `$1${style}`);
