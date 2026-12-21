@@ -160,7 +160,7 @@ Give the result as soon as the run you were asked for is done; never wait for do
    - what goes wrong, in one sentence a non-developer understands ("Two people pay at once and the order is charged twice");
    - the steps that lead there, in the person's words, in one line;
    - which red line on the chart shows it (the path number `report.md` gives).
-   Paths that differ only in which client acts, or by a step that changes nothing the bug needs, are one bug. Mark each `found by the model, not yet replayed` in One round, or `bug`, `bug (minor)`, `fixed` after a replay.
+   Paths that differ only in which client acts, or by a step that changes nothing the bug needs, are one bug. Mark each `bug` or `bug (minor)` when confirmed in the code, `found by the model, not yet confirmed in the code` otherwise, or `fixed`.
 3. One line each: the rules that hold; the `assumed` rules for the person to confirm; what the model leaves out; the sizes it was checked at.
 4. Full only: also give the regenerate command, and if a PR is open, offer `report.md` and `notes.md` as its body section.
 
