@@ -118,7 +118,7 @@ A later call on a resource that has a sync commit in `notes.md`. Use the sync co
 
 The chart is for the person who decides whether the behavior is right. Write it in their words: short, plain, and readable without the code.
 
-- Keep it small: about 6 to 12 boxes. A box is something the person can see in the system ("Order paid", "Sync running", "Event sent"), in 2 to 4 words, never a state of the model ("lease passed", "attempt 2 read").
+- The chart may be as big as the flow needs; never drop a state or a bug to make it smaller. What must be small is each label: a box is something the person can see in the system ("Order paid", "Sync running", "Event sent"), in 2 to 4 words, never a state of the model ("lease passed", "attempt 2 read").
 - An arrow label is a short plain sentence of what happens, 2 to 6 words ("Bank call fails", "Another user saves"). No generated detail in brackets unless the reader needs it to see the bug.
 - Clients that do the same thing share one label: "a user saves", not "run 1 saves", "run 2 saves", "run 3 saves". Name a client only where the bug needs two of them ("Ann saves after Bob").
 - Each bug must be readable on the chart: the arrow where it goes wrong says what goes wrong in plain words ("Bob's save overwrites Ann's"), and its path is a red line in the SVG.
