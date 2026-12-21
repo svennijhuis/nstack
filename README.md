@@ -28,6 +28,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `code-audit` | "/code-audit" | Reviews one change and only reports. The orchestrator starts all seven auditors in new sessions, or in subagents, or one after another, and each auditor first decides whether the change has anything for it: code (every `principle-*` skill, duplication, `comment-root-cause`), tests (`test-design` review mode), fit (existing patterns, ADRs), state (`check-state-flow`, when a change can affect a stored-state flow), security (`security-diff-review`), architecture (`architecture`, not for a change that only bumps versions, edits config, docs, or formatting, or renames), and bugs (`review-agent`). Gives each auditor its own chapter of findings, links the same problem across chapters, ranks findings in each chapter high, medium, low, or question, except D State, which shows the state chart and lists paths by path number, and ends with what it did not check: [SKILL.md](skills/code-audit/SKILL.md). |
 | `architecture` | "/architecture" | Finds shallow modules and leaking seams with the deletion test, says whether the code was ready for a change, and names the refactor that keeps the next change in one place, with a Mermaid before and after. Only reports: [SKILL.md](skills/architecture/SKILL.md). |
 | `leaving-pr-comments` | "write the PR comments" | Drafts review comments for a pull request on GitHub or Azure DevOps, answers comments from people and bots, and posts only when you ask. In an automation with no one to ask, it follows the run's instructions instead. Each comment is one concern with a severity, the reason and the fix, and a bug comment names the scenario and its consequence. Each comment from others is checked and gets one outcome: agree, already fixed, disagree, unclear or out of scope. Every comment and reply goes through `technical-writing` and `unslop`, and one that holds code also goes through `deslop`. Covers inline comments, suggestion blocks, review summary, replies, resolving threads and votes: [SKILL.md](skills/leaving-pr-comments/SKILL.md). |
+| `retro-session` | "/retro-session", "run retro-session" | Runs only when you ask. Reads one coding session or several (the current one by default) through a digest of the session log. Lists every moment the work went back: a correction, a skipped skill step, a redo, a red check, a review comment. Traces each one to its root cause and proposes the fix where it belongs: a missing ADR, a missing line in `AGENTS.md` or the glossary, a skill that did or did not work and the diff that fixes it, a better prompt from the human, a lint rule or CI check, or a code standard. Also lists what worked. Saves the report under `docs/retro-session/` so a later retro finds repeats. Changes nothing until you pick, then applies the picks on a local branch: [SKILL.md](skills/retro-session/SKILL.md). |
 
 ## How they work together
 
@@ -47,6 +48,8 @@ flowchart TD
     F -->|before the PR| V[code-audit<br/>report only: every check, one report]
     F -->|before the PR| S[security-diff-review<br/>one read-only pass over the change]
     F -->|now and then: drift report,<br/>shipped designs become ADRs| D
+    F -->|after a hard session| RS[retro-session<br/>signals, root causes, fixes to<br/>ADRs, docs, skills, prompts, checks, standards]
+    RS -.->|picked fixes| D
 
     subgraph X[External skills, installed by setup-nstack-skills]
         MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd]
@@ -68,6 +71,7 @@ flowchart TD
     IM -.->|uses| T
     S -.->|uses| CF
     V -.->|uses| OC
+    RS -.->|uses| MP
 ```
 
 Solid arrows are the order you run the skills in. Dotted arrows are skills that
@@ -89,6 +93,7 @@ A design from start to shipped:
   `AGENTS.md`, its ADRs, and its glossary. `tech-design` owns `docs/design/`.
   `align-code` owns `docs/align/`. `check-state-flow` owns `docs/check-state-flow/`.
   `test-design` owns `docs/test-design/`.
+  `retro-session` owns `docs/retro-session/`.
 - **One branch per repo.** The two setup skills put every change to a repo on
   one local branch, after you approve the plan. You review and push it.
   `tech-design` writes only its design folder and commits nothing. You commit
@@ -119,6 +124,8 @@ install them. The list is in
 - `security-diff-review` uses the scripts of `security-audit`.
 - `code-audit` uses `review-agent`.
 - `implement` uses `tdd` and `code-review`.
+- `retro-session` uses `writing-for-agents`, for each edit to a steering file, a
+  skill, or a standard.
 
 ## Install
 
