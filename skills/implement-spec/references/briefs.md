@@ -14,7 +14,7 @@ Read:
 - notes, when present: <run folder>/notes/
 - AGENTS.md, the code standards file it names, the ADRs
 
-Worktree: <path>. Branch: <branch>. Before you start, check the branch is based on <integration branch tip>; if not, reset onto it.
+Worktree: <path>. Branch: <branch>. Before you start, confirm the branch is based on the integration branch tip <commit>; if not, reset onto it.
 
 Touch only these files: <files from plan.md>. A change outside them: stop and report it as blocked.
 
@@ -32,7 +32,7 @@ Write your report to <run folder>/reports/<id>.md:
 - Verdict: verified or blocked
 - Head commit
 - The test-design summary
-- Each test you changed, with the spec or ticket line it contradicted
+- Each test you changed, with the acceptance criterion it contradicted
 - Each skill you skipped
 - Blocked: the premise, and what you tried
 

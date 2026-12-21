@@ -7,8 +7,8 @@ Path: `<system temp folder>/implement-spec-<spec-slug>/`. `<spec-slug>` is the k
 ```text
 implement-spec-<spec-slug>/
   spec.md                 the spec as fetched, with its source
-  tickets/<id>.md         each ticket as fetched or as split, with its source
-  plan.md                 the confirmed plan: task graph, throughput, test plan, finish
+  tickets/<id>.md         each ticket as fetched, with its source and blockers
+  plan.md                 the confirmed plan: files per ticket, throughput, test plan
   state.md                fixed point, integration branch, one row per ticket
   log.md                  every action and why, one line each, oldest first
   notes/                  exploration notes
