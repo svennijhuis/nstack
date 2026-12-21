@@ -13,28 +13,28 @@ Each harness keeps its logs in its own place. Look in the one you run in first.
 | Other, or no log found | ask the person for the log path or an export | |
 
 - **The current session:** in Claude Code, the newest `.jsonl` in the folder of the working folder. In Codex, the newest rollout file whose `session_meta` names the working folder.
-- **Several sessions:** filter by the start time, the branch, or the working folder in each log's header. Run the digest on each one.
+- **Several sessions:** filter by the start time, the branch, or the working folder in each log's header.
 - **A branch, a ticket, or a PR:** the sessions whose branch matches, or whose prompts name the ticket or the PR.
 - **A subagent or a sidechain:** read it as part of the session that started it. Say so in the Signals table.
 
 ## Read a session
 
-Run `python3 -I scripts/digest.py <log>` from this skill's folder. It prints the session id, the branch, the working folder, the start and end time, then one line per event: each human prompt (also one sent mid-turn), each interrupt or rejected tool call, each skill call, each tool call, and each tool error. It leaves out tool output that is not an error.
+A log is JSONL: one event per line. Logs get large, so do not read one whole. Search it for the events below first, then read the lines around each signal, to quote it or to see a tool result.
 
-- Read the digest first. Open the raw log only around a signal, to quote it or to see a tool result.
-- `--full` keeps long text. Use it on one session at a time.
-- A log the digest cannot read: read the raw log in parts, and say so once.
+- **Claude Code:** `type` is `user` or `assistant`. A human prompt is a `user` event whose content is text and that is not `isMeta`. A message sent mid-turn is an `attachment` event of type `queued_command`. A tool call is a `tool_use` item in `assistant` content, a skill call is a `tool_use` named `Skill`, and a failed or rejected tool call is a `tool_result` with `is_error`. The header fields are `sessionId`, `gitBranch`, `cwd`, and `timestamp`.
+- **Codex:** each line has a `payload`. The first is `session_meta`, with the id, `cwd`, and `git.branch`. A human prompt is a `message` with role `user`. A tool call is a `function_call`, and its result is a `function_call_output`.
+- **Other formats:** find the same events by their names, and say once which format you read.
 
-What to look for in the digest:
+What to look for:
 
-| Line | Can be a signal for |
+| Event | Can be a signal for |
 | --- | --- |
-| `HUMAN` after the first prompt | a correction, a missing fact in the first prompt (D), a rule nobody wrote down (B, F) |
-| `HUMAN (mid-turn)` | the agent going the wrong way while the human watched (D, or the skill that drove the turn) |
-| `INTERRUPT`, `REJECTED` | the agent about to do the wrong thing (C, D, B) |
-| `SKILL` | which skills ran, in what order, and with what arguments (C) |
+| a human prompt after the first one | a correction, a missing fact in the first prompt (D), a rule nobody wrote down (B, F) |
+| a message sent mid-turn | the agent going the wrong way while the human watched (D, or the skill that drove the turn) |
+| an interrupt or a rejected tool call | the agent about to do the wrong thing (C, D, B) |
+| a skill call | which skills ran, in what order, and with what arguments (C) |
 | the same file read or searched again and again | a missing navigation pointer (B, G) |
-| `TOOL ERROR` on a check command | a mistake a check caught late, or a check that fails on good code (E) |
+| a failed check command | a mistake a check caught late, or a check that fails on good code (E) |
 | the same code written twice | a redo (A, C, F) |
 
 ## The rest

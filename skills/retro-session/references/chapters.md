@@ -8,7 +8,7 @@ Owns: a decision that was made in the sessions and not written down, and a writt
 
 - **Missing ADR.** The sessions made a real decision and no ADR records it. A real decision is a new dependency, a change to the architecture, the data model, or a public contract, a trade-off, or a rejected alternative, as the Decisions section of `setup-agents-md` says. Look for: a human who chose between options in a prompt, an agent that weighed options in its text, a dependency added to a manifest, a reverted approach. Fix: the ADR, drafted in full, in the format of the newest ADR in `docs/adr/`.
 - **Decision lost between sessions.** A later session asked again, or decided differently, what an earlier session already decided. Fix: the ADR, and, when the decision was in a design or a spec, the line that says where it lives.
-- **ADR not found.** An ADR covered the work and the agent did not read it: no read of `docs/adr/` in the digest, and code that goes against the ADR. Root cause is navigation: fix the pointer in `AGENTS.md` or the topic file, or the ADR's title so a search finds it. Do not copy the ADR into `AGENTS.md`.
+- **ADR not found.** An ADR covered the work and the agent did not read it: no read of `docs/adr/` in the log, and code that goes against the ADR. Root cause is navigation: fix the pointer in `AGENTS.md` or the topic file, or the ADR's title so a search finds it. Do not copy the ADR into `AGENTS.md`.
 - **ADR wrong or stale.** The sessions followed an ADR and the human corrected it, or the code no longer matches it. Fix: a new ADR that supersedes it, and the status line of the old one.
 - **Why in a comment.** The sessions wrote a why, a business rule, or a constraint in a code comment. Fix: the ADR, and say that `comment-root-cause` should have caught it, in chapter C.
 
@@ -29,7 +29,7 @@ Owns: every skill the sessions called, and every skill that should have started.
 
 For each skill, check:
 
-- **Trigger.** Did it start when it should? A prompt that matched its description and no `SKILL` line in the digest is a missed trigger. A skill that started on a prompt it was not for is a false trigger. Fix: the `description` in the frontmatter.
+- **Trigger.** Did it start when it should? A prompt that matched its description and no skill call in the log is a missed trigger. A skill that started on a prompt it was not for is a false trigger. Fix: the `description` in the frontmatter.
 - **Steps.** Did the agent follow every step? A step skipped, done out of order, or done twice is a signal. Find why: the step is buried, it is vague, it conflicts with another skill or with `AGENTS.md`, or it costs too much context. Fix: the step's text.
 - **Output.** Did the output help? Output the human ignored, overrode, or asked to redo is a signal. A step whose output nobody used is a candidate to delete.
 - **Fallbacks.** A skill it calls that was not installed: did it say so once and go on, as nstack skills should? Fix: the fallback line, or the install, by `setup-nstack-skills`.
