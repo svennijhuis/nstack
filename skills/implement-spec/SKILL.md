@@ -47,7 +47,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - merges the integration branch tip into its own branch before reporting done;
    - writes its report to `reports/<ticket>.md`: verified, or blocked with the premise that failed.
 
-6. **Merge.** Once an implementer subagent reports verified, merge its work to the integration branch with a **merger subagent**, brief by [briefs.md](references/briefs.md#merger). One merger at a time: the integration branch has one writer. Do not resolve the ticket in the tracker yet: that is step 9.
+6. **Merge.** Once an implementer subagent reports verified, merge its work to the integration branch with a **merger subagent**, brief by [briefs.md](references/briefs.md#merger). One merger at a time: the integration branch has one writer. Do not resolve the ticket in the tracker yet: that is step 9. Copy each change to the situation list from the report into the ticket's test plan in `plan.md` (an added id, an `X-n` extra, a split), so the review checks against the list that was built.
 
    The merger reports a conflict it could not resolve, or red: start one fresh implementer for the ticket from the new integration tip. Again: set `waits-on-user` and ask the user.
 
@@ -55,7 +55,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 7. **Widen the frontier.** If a merge changes the frontier of available tickets, kick off more implementer subagents for the new tickets. This allows for maximum concurrency.
 
-8. **Review.** Once all tickets are merged, run the full suite and typecheck, then call `code-review` on the integration branch from the fixed point, with the spec. Save its report to `reviews/code-review.md` in the run folder. Fix all issues raised by the code review in a single fresh implementer subagent (none when it found nothing), brief by [briefs.md](references/briefs.md#review-fixer). Full suite and typecheck again.
+8. **Review.** Once all tickets are merged, run the full suite and typecheck, then call `code-review` on the integration branch from the fixed point, with the spec, the tickets and `plan.md`. Save its report to `reviews/code-review.md` in the run folder. Fix all issues raised by the code review in a single fresh implementer subagent (none when it found nothing), brief by [briefs.md](references/briefs.md#review-fixer). Full suite and typecheck again.
 
 9. **Close.** If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work ([trackers.md](references/trackers.md)), and report the integration branch.
 

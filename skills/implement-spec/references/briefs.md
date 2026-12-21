@@ -58,7 +58,7 @@ Merge <ticket branch> into <integration branch> in <repo path>.
 
 Read <run folder>/reports/<id>.md. Verdict must be verified at head <commit>; otherwise stop.
 
-Merge, do not rebase or squash. Never edit `.scratch/`. A conflict: resolve it only when both sides are clear from the ticket and the spec, then run the full suite. Unclear: abort the merge and report it.
+Merge with `--no-ff`, so each ticket is one merge commit. Do not rebase or squash. Never edit `.scratch/`. A conflict: resolve it only when both sides are clear from the ticket and the spec, then run the full suite. Unclear: abort the merge and report it.
 
 Run the full suite and typecheck on the integration branch. Red: reset the integration branch to where it was and report red.
 
@@ -72,10 +72,11 @@ Fix the code-review findings for <spec title> on <integration branch> in <repo p
 
 Read:
 - spec: <run folder>/spec.md
-- findings: <findings path>
+- test plan: <run folder>/plan.md
+- findings: <run folder>/reviews/code-review.md
 - AGENTS.md, the code standards file it names, the ADRs
 
-Fix each finding with <build.md>. A finding that contradicts the spec or an acceptance criterion: leave it, quote that line.
+Fix each finding with <build.md>. A finding that contradicts the spec, an acceptance criterion or the test plan: leave it, quote that line. Situation ids from test-design (`EP-1`, `BVA-2`, `X-1` and the rest) are not a defect.
 
 Commit small, on top. Full suite and typecheck at the end.
 
