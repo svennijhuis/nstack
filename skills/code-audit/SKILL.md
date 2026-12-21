@@ -105,16 +105,28 @@ A merged finding that holds an auditor D finding keeps the State flow field of e
 
 One line on the change. Then one line per auditor that had nothing to check, with its reason. Then these chapters, in this order:
 
-1. **Findings.** The `new` rows only. None: write `none` and no table. Otherwise a table, `high` first, then `medium`, `low`, `question`:
+1. **Findings.** The `new` rows only, `high` first, then `medium`, `low`, `question`. None: write `none`. Otherwise one part per row, and no table across rows. Each part is:
+   - a heading `### <#>. <What, in under 12 words>`. `#` is the row number, counted from 1. It is not a finding id;
+   - its own table, one row per field:
 
-   | # | Importance | Kind | Where | What | Found by |
-   | --- | --- | --- | --- | --- | --- |
+     | Field | Value |
+     | --- | --- |
+     | Importance | |
+     | Kind | |
+     | Origin | |
+     | Where | |
+     | Found by | |
 
-   `#` is the row number, counted from 1. It is not a finding id.
-
-   **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one. Under the table, one part per row with its why, every scenario Merge kept, its Visual when it has one, and every State flow field it holds.
-2. **Existing problems.** The `existing` rows. The same table and parts as Findings. `#` counts on from the last Findings row, or from 1 when Findings is `none`. None: write `none`.
+     **Found by** lists every finding the row holds: its id, its check, and the runner that returned it: `session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one;
+   - its why, every scenario Merge kept, and every doubt line;
+   - its Visual, when it has one, right under its scenarios;
+   - for a row that holds an auditor D finding: one line per State flow field it holds, with the resource and the path number, pointing to [State flow](#report). Draw no chart here.
+2. **Existing problems.** The `existing` rows, with the same parts as Findings. `#` counts on from the last Findings row, or from 1 when Findings is `none`. None: write `none`.
 
    Then the count, after both chapters, including when one is `none`: findings the auditors returned, new rows, and existing rows. Every id appears in Found by exactly once.
-3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name, the chart auditor D returned, as it came back (with groups, every chart and every `chart.svg` auditor D returned for that resource), and, when auditor D returned a path, each `chart.svg` as the Markdown image auditor D returned, with the full path as a link under it, so a reader whose viewer does not show local images can open it. That file colors bug path arrows only on a flat chart. No path: do not add one; the reason is under Things we did not check. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
+3. **State flow.** Only when auditor D returned at least one chart. One part per resource, with its name, and only these two things:
+   - **The visual.** Each `chart.svg` auditor D returned for that resource (with groups, one per group), as the Markdown image auditor D returned, with the full path as a link under it, so a reader whose viewer does not show local images can open it. That file colors bug path arrows only on a flat chart. Auditor D returned no `chart.svg` for a chart: show that chart's `mermaid` fence, as it came back, in its place. Never redraw, trim, or merge a chart.
+   - **The list.** One numbered list of every State flow field the report holds for that resource, by path number, the group first when the rules were split. Each item, on one line: the path number, what goes wrong in plain words, the boxes the path marks, and the `#` of the row that holds it. A `NEVER` goal has no path number: list it last, by its goal. No path: write `no paths: every rule holds` as the list.
+
+   Do not paste the paragraph that starts with "A box is marked" or the `Chart notes:` list. Auditor D failed or returned no chart: no chapter; the reason is under Things we did not check.
 4. **Things we did not check.** Every auditor's Not checked lines, and every auditor that failed, each with its reason. None: write `none`.
