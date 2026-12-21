@@ -4,4 +4,4 @@ out: BROKEN  NoLate
 out: Rerun without exploring
 chart: cross
 chart: join
-chart: Old bug (breaks NoOld (path 1))
+chart: Old bug (bug: breaks the rule 'no old' (path 1))

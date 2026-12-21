@@ -1,4 +1,4 @@
 exit 1
-chart: s1 : paid (may break OneCharge (path 1))
+chart: s1 : paid (bug in some cases: breaks the rule 'one charge' (path 1))
 chart-not: shipped (
 report: printed path ends

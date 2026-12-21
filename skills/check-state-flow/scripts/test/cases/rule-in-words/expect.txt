@@ -1,0 +1,7 @@
+exit 1
+out: BROKEN  OneCharge
+chart: paid (bug: the card is charged twice (path 1))
+chart: stuck (bug: stuck here, nothing moves it on (path 1))
+chart-not: OneCharge
+chart-not: NoStuckState
+chart: red - a bug happens here
