@@ -16,12 +16,12 @@ Calling this skill means the check is needed. Never decide to skip it or check l
 
 ## One round
 
-The default. One round gives the person the bugs fast.
+The default. It checks as deeply as the result needs, without writing code or tests, and gives the full picture once, at the end.
 
 1. Read the code, and build the model in a new scratch folder outside the repo: step 1 of Full, checked against the code as in step 2 of Full (search the code; do not run the tests).
 2. Run the checker: the step 3 command of Full, `bash /path/to/check-state-flow/scripts/run.sh --out chart`. Run again whenever needed to get a result: after a `MODEL ERROR`, a `CRASH`, a model you fixed because it did not match the code, or the state limit (then make the model smaller, as step 3 of Full says).
-3. Hand off right away: the SVG and the bug list in chat (see Hand off). Never hold the bugs back for more checks.
-4. Then, only if a finding needs it, go deeper on your own, without asking: read the code along a bug path to confirm it, break a rule to show it can fail (step 5 of Full), run a bigger size (step 6), or check another resource the bug touches. Do it all in the scratch folder. More rounds are allowed, not required. After each, send only what changed: a bug confirmed or dropped, a new bug, a new SVG.
+3. Go deeper on your own whenever the result needs it, without asking, so the result is complete and trustworthy: read the code along each bug path to confirm it is real, break each rule that holds to show it can fail (step 5 of Full), run a bigger size (step 6), and check another resource a bug touches. Run in the scratch folder, never with code or tests in the repo.
+4. Hand off once, when every round is done: the final SVG and the full bug list in chat (see Hand off). Do not send partial results between rounds.
 
 In one round, never change or add code or tests in the repo: no code fix, no regression test. Docs are fine: at the end, copy `Model.java`, `chart.svg`, `chart.mmd`, and `report.md` to `docs/check-state-flow/<resource>/`, and write a short `notes.md` there, so a later Regenerate finds the model: `sync: <git rev-parse HEAD>` (plus `uncommitted` when the code differs), `checker: <sha256sum of scripts/ModelCheck.java>`, the sizes, the regenerate command, and the bugs with their status. Commit nothing unless the person asks. A bug confirmed by reading the code is `bug`; otherwise it is `found by the model, not yet confirmed in the code`. Do not ask whether to go deeper.
 
