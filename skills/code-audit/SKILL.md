@@ -101,7 +101,7 @@ One line on the change. Then one chapter per auditor, in the order of [auditors.
 
 ### Auditor chapter
 
-A heading `## <letter> <name>`, then one line: the runner that returned it (`session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one) and the checks it ran. Chapter D State that returned a chart or a finding uses [the D State layout](#d-state-chapter) instead of **No findings** and **Findings**. Every other chapter then has exactly one of:
+A heading `## <letter> <name>`, then one line: the runner that returned it (`session`, `subagent`, or `inline`, followed by the name the tool gave it when it gave one) and the checks it ran. Chapter D State that returned a chart or a finding uses [the D State layout](#d-state-chapter) instead of **No findings** and **Findings**. Otherwise the chapter has exactly one of:
 
 - **Nothing to check:** the line `nothing to check: <reason>`.
 - **Failed:** the line `failed: <reason>`. The reason also goes under Things we did not check.
