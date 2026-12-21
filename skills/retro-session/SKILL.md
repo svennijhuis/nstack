@@ -7,7 +7,7 @@ A retro on one coding session or several. The question is never "is this code go
 
 ## Rules that outrank the rest
 
-1. **Evidence or drop it.** Every candidate points at a moment: a turn in a session log (session and timestamp, with a short quote), a commit, a review comment, a CI run, or a `file:line`. One exception: the No guardrail finding of chapter E, whose evidence is the missing pre-commit hook and CI job. A candidate you cannot trace is generic advice. Drop it, even when a chapter stays empty. An empty chapter is a fine result.
+1. **Evidence or drop it.** Every candidate points at a moment: a turn in a session log (session and timestamp, with a short quote), a commit, a review comment, a CI run, or a `file:line`. One exception: the No guardrail finding of chapter E, whose evidence is that no pre-commit hook and no CI job runs the repo's checks (a hook that is not installed, or a CI job that never runs or cannot pass, counts as none). A candidate you cannot trace is generic advice. Drop it, even when a chapter stays empty. An empty chapter is a fine result.
 2. **The session is the source.** Read the log itself, not your memory of it. At the end of a long session the struggles in the middle are the first thing forgotten, so read the log of the current session too, from the start. Find the logs yourself. When you cannot find one, ask the person for its path.
 3. **Fix the setup, not the code.** Do not fix the code the sessions wrote. A bug you find in it goes under Code to hand off in the report, for `code-audit` or `leaving-pr-comments`. A retro candidate changes what the next agent and the next reviewer read, run, or are asked.
 4. **Propose first.** Write the report, then stop and ask which candidates to apply. Apply nothing the person did not pick. In an automation with no one to ask, write the report and stop.
@@ -94,7 +94,7 @@ Sessions: <id, start time, branch, and first prompt in a few words, one per line
 Each section with nothing in it holds the one line `Nothing found.`. Each candidate:
 
 - **Id:** chapter letter and number, such as `C-2`.
-- **Signals:** the signal numbers it explains, across sessions. The No guardrail finding has none: its evidence is the missing pre-commit hook and CI job.
+- **Signals:** the signal numbers it explains, across sessions. The No guardrail finding has none: its evidence is that no pre-commit hook and no CI job runs the repo's checks (a hook that is not installed, or a CI job that never runs or cannot pass, counts as none).
 - **What went wrong:** in one or two sentences, with the evidence.
 - **Root cause:** what in the setup let it happen.
 - **Fix:** the exact change: the file, and the text, rule, or config to add, change, or delete. For a skill, a diff of its `SKILL.md`. For a check, the config and the command that runs it. For a prompt, the better prompt.
@@ -108,4 +108,5 @@ Each section with nothing in it holds the one line `Nothing found.`. Each candid
 4. A skill held in this repo or the home repo: edit its `SKILL.md`. A skill pinned in `skills/setup-nstack-skills/external-skills.md`, or installed from elsewhere: never edit the installed copy. Write the change as an issue text for its source repo, and, if the person wants it now, as a line in `docs/agents/` that tells the agent what to do differently when that skill runs.
 5. A new ADR uses the format of the newest ADR in `docs/adr/`, or the ADR template of `setup-agents-md` when there is none.
 6. A better prompt from chapter D goes where the next prompt is written: the issue or PR template, `docs/agents/prompts.md`, or a skill's arguments. Ask which when the repo has none of these.
-7. End with the branch name, one line per commit, and the candidates you did not apply.
+7. A new check that flagged code already there: add that code under Code to hand off in the saved report.
+8. End with the branch name, one line per commit, and the candidates you did not apply.

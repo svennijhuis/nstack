@@ -1,6 +1,6 @@
 # Chapters
 
-Each chapter says which root causes it owns, what to check, and where its fix goes. Check only against the signals of the sessions you read. A check below that no signal touches gives no candidate. One exception: the No guardrail finding in chapter E needs no signal. A fix that needs a file the repo does not have yet (`AGENTS.md`, `docs/agents/`, `docs/adr/`) creates it with the templates of `setup-agents-md`.
+Each chapter says which root causes it owns, what to check, and where its fix goes. Check only against the signals of the sessions you read. A check below that no signal touches gives no candidate. One exception: the No guardrail finding in chapter E needs no signal. A fix that needs a file the repo does not have yet (`AGENTS.md`, `docs/agents/`, `docs/adr/`) says so, and creates it with the templates of `setup-agents-md` only in Apply.
 
 ## A. ADRs
 
