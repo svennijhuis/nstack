@@ -44,8 +44,6 @@ The **steering file** is `AGENTS.md`. Every harness in nstack reads it. A **part
 | Style rules a linter or formatter can check | The linter config, or a hook | Tools are faster, cheaper, and always right |
 | Advice the agent already follows: "write clean code" | Nowhere | Spends the budget for nothing |
 
-[README.md](README.md) explains this table to people. You do not need to read it.
-
 ## Invocation
 
 The person types `/setup-agents-md`. Read the first word after it.

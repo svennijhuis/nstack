@@ -31,7 +31,7 @@ nstack skills call skills that live in other repos. This skill reads the list of
 
 4. **Print the plan table.** One line per row: name, state, action, and the folder it will write. End with the count of each state. If every row is `installed`, say so and stop.
 5. **Wait for approval.** Ask the person to approve the plan. A `differs` row needs its own yes.
-6. **Install.** For each approved row, fetch only its folder at its commit into a new empty temp folder, then copy it to the install folder:
+6. **Install.** For each approved row, fetch only its folder at its commit into a new empty temp folder, then copy it to the install folder. When the target folder already exists, move it aside first, copy the new folder into place, and put the old folder back if the copy fails:
 
    ```sh
    tmp=$(mktemp -d)
@@ -40,7 +40,22 @@ nstack skills call skills that live in other repos. This skill reads the list of
    git -C "$tmp" sparse-checkout set <folder>
    git -C "$tmp" fetch -q --depth 1 origin <commit>
    git -C "$tmp" checkout -q FETCH_HEAD
-   cp -R "$tmp/<folder>" "<install folder>/<name>"
+   src="$tmp/<folder>"
+   dest="<install folder>/<name>"
+   if [ -e "$dest" ]; then
+     bak=$(mktemp -d)
+     mv "$dest" "$bak/skill"
+     if cp -R "$src" "$dest"; then
+       rm -rf "$bak"
+     else
+       rm -rf "$dest"
+       mv "$bak/skill" "$dest"
+       rm -rf "$bak"
+       exit 1
+     fi
+   else
+     cp -R "$src" "$dest"
+   fi
    ```
 
 7. **Verify.** Run the check again. Every approved row must now be `installed`. Report any that is not, with the error text.

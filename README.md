@@ -54,7 +54,7 @@ flowchart TD
     RS -.->|picked fixes| D
 
     subgraph X[External skills, installed by setup-nstack-skills]
-        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd]
+        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd,<br/>to-spec, to-tickets, setup-matt-pocock-skills]
         PS[cursor/plugins pstack<br/>technical-writing, unslop]
         DS[cursor/plugins cursor-team-kit<br/>deslop]
         CF[cloudflare/security-audit-skill<br/>security-audit]
@@ -128,7 +128,7 @@ install them. The list is in
 - `security-diff-review` uses the scripts of `security-audit`.
 - `code-audit` uses `review-agent`.
 - `implement` uses `tdd` and `code-review`.
-- `implement-spec` uses `implement` per ticket, and `code-review` once at the end, on a repo set up with `/setup-matt-pocock-skills`.
+- `implement-spec` uses `to-spec` and `to-tickets` for the spec and tickets, `setup-matt-pocock-skills` for the issue tracker, `implement` per ticket, and `code-review` once at the end.
 - `retro-session` uses `writing-for-agents`, for each edit to a steering file, a
   skill, or a standard.
 
