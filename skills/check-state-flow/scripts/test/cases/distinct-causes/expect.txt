@@ -1,0 +1,7 @@
+args: --paths 1
+exit 1
+out: BROKEN  NoWastedWork
+out: push starts too early
+out: throw away the reply to window 1
+out: path 2
+out-not: path 3

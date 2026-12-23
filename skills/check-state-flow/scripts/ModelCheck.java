@@ -255,6 +255,8 @@ public final class ModelCheck {
     private final Map<Object, Arrival<Object>> arrivals = new LinkedHashMap<>();
     private final Map<String, List<Object>> pathEnds = new LinkedHashMap<>();
     private final Map<String, Set<String>> pathEndKinds = new HashMap<>();
+    /** Last steps already printed for a rule, so a later distinct cause is kept even past --paths. */
+    private final Map<String, Set<String>> pathEndCauses = new HashMap<>();
     /** A path's boxes with repeats joined, as an id per state, so finding a path's kind walks each state once. */
     private final Map<Object, Integer> labelsTo = new HashMap<>();
     private final Map<List<Integer>, Integer> labelsChild = new HashMap<>();
@@ -997,6 +999,10 @@ public final class ModelCheck {
         });
     }
 
+    /**
+     * Records a place a rule starts breaking. Keeps the shortest path of each new path kind, up to --paths,
+     * and also the shortest path of each other last step, so a shorter cause does not crowd out a deeper one.
+     */
     private void recordBreak(String rule, Object state) {
         rulesBrokenIn.computeIfAbsent(state, ignored -> new LinkedHashSet<>()).add(rule);
         brokenStateCounts.merge(rule, 1, Integer::sum);
@@ -1005,13 +1011,17 @@ public final class ModelCheck {
         if (previous != null && rulesBrokenIn.getOrDefault(previous, Set.of()).contains(rule)) {
             return;
         }
-        if (ends.size() >= options.pathsPerRule()) {
+        String cause = String.valueOf(arrivals.get(state).step());
+        boolean newCause = !pathEndCauses.getOrDefault(rule, Set.of()).contains(cause);
+        if (ends.size() >= options.pathsPerRule() && !newCause) {
             return;
         }
         String kind = pathKind(state);
-        if (pathEndKinds.computeIfAbsent(rule, ignored -> new HashSet<>()).add(kind)) {
-            ends.add(state);
+        if (!pathEndKinds.computeIfAbsent(rule, ignored -> new HashSet<>()).add(kind)) {
+            return;
         }
+        pathEndCauses.computeIfAbsent(rule, ignored -> new HashSet<>()).add(cause);
+        ends.add(state);
     }
 
     /**
@@ -1130,7 +1140,7 @@ public final class ModelCheck {
                 say((complete ? "HOLDS   " : "UNKNOWN ") + rule);
                 continue;
             }
-            say("BROKEN  " + rule + " in " + brokenStateCounts.get(rule) + (brokenStateCounts.get(rule) == 1 ? " state." : " states.") + " Shortest path to each place it starts breaking:");
+            say("BROKEN  " + rule + " in " + brokenStateCounts.get(rule) + (brokenStateCounts.get(rule) == 1 ? " state." : " states.") + " Shortest path to each place it starts breaking, and to each other step that starts breaking it:");
             for (int index = 0; index < ends.size(); index++) {
                 say("  path " + (index + 1) + ":");
                 printPath(ends.get(index));
