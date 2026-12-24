@@ -62,7 +62,7 @@ Code shows what was built. It cannot show what was considered instead, or why th
 
 ### Domain language: a glossary
 
-Does the agent know what an "order" means in your codebase? Probably not. Is it a cart, a paid cart, a shipment? A glossary says so. Keep it in `GLOSSARY.md`, one short entry per term, only terms with a meaning special to this project. The root file also tells the agent to add an entry itself, in the same change, when it meets a project term the glossary lacks or one that no longer matches the code. It calls Matt Pocock's [`domain-modeling`](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/domain-modeling/SKILL.md) skill for that, so every entry has the same shape: the term, one or two sentences on what it is, and the words to avoid. `/setup-nstack-skills` installs it. Without it, the agent writes the same shape.
+Does the agent know what an "order" means in your codebase? Probably not. Is it a cart, a paid cart, a shipment? A glossary says so. Keep it in `GLOSSARY.md`, one short entry per term, only terms with a meaning special to this project. The root file also tells the agent to add an entry itself, in the same change, when it meets a project term the glossary lacks or one that no longer matches the code. It calls Matt Pocock's [`domain-modeling`](https://github.com/mattpocock/skills/blob/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/domain-modeling/SKILL.md) skill for that, so every entry has the same shape: the term, one or two sentences on what it is, and the words to avoid. `/setup-nstack-skills` installs it. Without it, the agent writes the same shape.
 
 ```markdown
 **Order**:
