@@ -1,6 +1,6 @@
 # Life cycle: create, read, update, delete, and integrity rules
 
-Use this when several functions share an entity (an order, an invoice, an account) and the risk is that one function leaves it in a shape another cannot use. Run Choose for each function before the life-cycle cases, so each function has its own tests. The life-cycle cases then find integration defects, not defects inside one function. Test at the seam that owns the entity (a service or repository, with the repo's test database or an in-memory store), not across deployed systems.
+Use this when several functions share an entity (an order, an invoice, an account) and the risk is that one function leaves it in a shape another cannot use. Run Choose for each function before the life-cycle cases, so each function has its own tests. The life-cycle cases then find integration defects, not defects inside one function. Test at the seam that owns the entity (a service or repository, with its database as [test-shape.md](test-shape.md) rule 6 says), not across deployed systems.
 
 ## CRUD matrix
 

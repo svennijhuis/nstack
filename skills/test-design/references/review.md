@@ -16,7 +16,8 @@ For each behavior, untested or not, report:
    - breaks skill rule 2 (a repeated check, or no situation);
    - more than one invalid condition in one case;
    - an expected value computed the way the code computes it, or read from the code;
-   - a value that depends on the clock or on random data;
+   - a value that depends on the clock, or on random data outside a property test;
+   - a mock or in-memory stand-in for a database, cache or queue, against [test-shape.md](test-shape.md) rule 6;
    - a fault test that checks only that something failed, not which error.
 6. **Coverage tool.** When the repo has a coverage tool and its report is at hand or cheap to run, name each branch of the changed code that no test runs: a missing situation, or code the basis does not ask for.
 
