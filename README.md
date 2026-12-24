@@ -10,6 +10,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `tech-design` | "tech design" | Charts a technical design as a shared map, finds every gap, claims one per session, and closes any other `open` or `waiting-on-input` gap whose outcome that answer states in full, until a developer or an agent can build from it without guessing. |
 | `setup-home-repo` | "set up a home repo" | Creates, updates, audits, and cleans up one repo that holds your shared skills, steering files, MCP servers, and hooks. Local only or git, and how it hands over to `setup-agents-md`: [README](docs/skills/setup-home-repo/README.md). |
 | `setup-agents-md` | "set up AGENTS.md" | Creates, trims, and audits a repo's `AGENTS.md`, keeps only what the code cannot say, and puts decisions (ADRs) and the glossary in the repo they belong to. What goes in the docs and what does not: [README](docs/skills/setup-agents-md/README.md). |
+| `setup-verify-gate` | "set up the verify gate" | Writes `scripts/verify-fast.sh`, one command that runs typecheck, lint, build, and unit tests, quiet on pass and short on fail, and adds its Verify line to `AGENTS.md` by the Commands rules of `setup-agents-md`. The agent may claim green only from a fresh run that exited 0. A GitHub Actions check flags a pull request that weakens tests or loosens checks: an added skip, a deleted assertion, a lowered coverage minimum, a rule turned off. New tests are never flagged, so red then green with `test-design` works as before: [SKILL.md](skills/setup-verify-gate/SKILL.md). |
 | `align-code` | "align the code" | Finds every place the code does one thing in more than one way, lets you pick the way, reports what does not match, and rewrites it one standard at a time on a local branch: [README](docs/skills/align-code/README.md). |
 | `setup-nstack-skills` | "set up nstack" | Installs the external skills nstack calls, at pinned commits, after you approve the plan. |
 | `comment-root-cause` | "check the comments" | Deletes every comment in the files a change edits, the whole file, not the rest of the repo. A comment that covers a shortcut means: fix the root cause. A business rule, a why, a decision, a constraint, or an outside fact with its source goes in an ADR in `docs/adr/`. A required license header and a required tool directive may stay. The agent starts it when it writes a comment: [SKILL.md](skills/comment-root-cause/SKILL.md). |
@@ -95,6 +96,8 @@ A design from start to shipped:
 - **Who owns what.** `setup-home-repo` owns the home repo and the one line in
   each child repo that points home. `setup-agents-md` owns the rest of a repo's
   `AGENTS.md`, its ADRs, and its glossary. `tech-design` owns `docs/design/`.
+  `setup-verify-gate` owns `scripts/verify-fast.sh` and the test-tamper
+  workflow; its one Verify line in `AGENTS.md` follows `setup-agents-md`.
   `align-code` owns `docs/align/`. `check-state-flow` owns `docs/check-state-flow/`.
   `test-design` owns `docs/test-design/`.
   `retro-session` owns `docs/retro-session/`.
