@@ -11,5 +11,3 @@ On `/setup-agents-md help`, print this card and stop. Change no file.
 /setup-agents-md advise all    from a home repo: audit every child repo in one table
 /setup-agents-md help          this card
 ```
-
-Then one line: what goes in the docs and what does not is in this skill's README.md.
