@@ -30,6 +30,7 @@ in Claude Code, Codex, Cursor, and GitHub Copilot.
 | `architecture` | "/architecture" | Finds shallow modules and leaking seams with the deletion test, says whether the code was ready for a change, and names the refactor that keeps the next change in one place, with a Mermaid before and after. Only reports: [SKILL.md](skills/architecture/SKILL.md). |
 | `leaving-pr-comments` | "write the PR comments" | Drafts review comments for a pull request on GitHub or Azure DevOps, answers comments from people and bots, and posts only when you ask. In an automation with no one to ask, it follows the run's instructions instead. Each comment is one concern with a severity, the reason and the fix, and a bug comment names the scenario and its consequence. Each comment from others is checked and gets one outcome: agree, already fixed, disagree, unclear or out of scope. Every comment and reply goes through `technical-writing` and `unslop`, and one that holds code also goes through `deslop`. Covers inline comments, suggestion blocks, review summary, replies, resolving threads and votes: [SKILL.md](skills/leaving-pr-comments/SKILL.md). |
 | `retro-session` | "/retro-session", "run retro-session" | Runs only when you ask. Reads one coding session or several (the current one by default), from the session logs. Lists every moment the work went back: a correction, a skipped skill step, a redo, a red check, a review comment, and every silent miss nobody corrected. Traces each one to its root cause and proposes the fix where it belongs: a missing ADR, a missing line in `AGENTS.md` or the glossary, a skill that did or did not work and the diff that fixes it, a better prompt from the human, a lint rule or CI check, or a code standard. Also lists what worked, and bugs in the code itself under Code to hand off, for `code-audit`. Saves the report under `docs/retro-session/` so a later retro finds repeats. Writes only its report until you pick, then applies the picks on a local branch: [SKILL.md](skills/retro-session/SKILL.md). |
+| `ui-polish-chain` | "polish the UI" | Runs an ordered chain of Emil Kowalski's skills for new screens or an existing app: research, prototypes, layout shift, mobile feel, gestures and animations, then a final check. Stops wherever a step asks for a choice. Installs the Emil skills through `setup-nstack-skills`: [SKILL.md](skills/ui-polish-chain/SKILL.md). |
 
 ## How they work together
 
@@ -131,6 +132,10 @@ install them. The list is in
 - `implement-spec` uses `implement` per ticket, and `code-review` once at the end, on a repo set up with `/setup-matt-pocock-skills`.
 - `retro-session` uses `writing-for-agents`, for each edit to a steering file, a
   skill, or a standard.
+- `ui-polish-chain` uses `prototype`, `ui-research`, `emil-design-eng`,
+  `break-ui`, `fix-layout-shift`, `mobile-native`, `pick-ui-library`,
+  `gestures`, `improve-animations`, `choreograph`, `learn-taste`,
+  `apple-design`, `animate-expo`, `ask-sonner` and `ask-emil`.
 
 ## Install
 
