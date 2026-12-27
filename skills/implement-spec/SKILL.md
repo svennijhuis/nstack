@@ -10,8 +10,6 @@ The issue tracker should have been provided to you. If not, tell the user to run
 
 The goal is the entire spec implemented on a single **integration branch**, with every ticket resolved the way the issue tracker closes work.
 
-When the work adds or changes a user interface, load and follow `ui-design` before the first UI decision or line of UI code.
-
 The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed. A ticket is ready when every ticket that blocks it is merged into the integration branch: don't wait for the tracker to close them, that happens in step 9.
 
 Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window.
@@ -34,7 +32,7 @@ Keep a **notes directory** outside the repo, accessible by all subagents: `test-
 
 5. Use a fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch. Only tickets that do not conflict run in parallel: of two that conflict, start only the one the confirmed run order puts first; the other starts after it is merged, from the new integration tip. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - reads `SKILL.md` of the `implement` skill as a file (it cannot be called through the Skill tool) and follows it for the ticket on its own branch. Every skill `implement` uses while building (`test-design`, `tdd`, each `principle-*`, `comment-root-cause`) is loaded the same way, by reading its `SKILL.md`; none is skipped because the ticket is small. With these changes:
+   - reads `SKILL.md` of the `implement` skill as a file (it cannot be called through the Skill tool) and follows it for the ticket on its own branch. Every skill `implement` uses while building (`ui-design`, `test-design`, `tdd`, each `principle-*`, `comment-root-cause`) is loaded the same way, by reading its `SKILL.md`; none is skipped because the ticket is small. With these changes:
      - the ticket's part of `test-plan.md` is the confirmed `test-design` plan, seams included: the file is the user's confirmation that `test-design` Flow step 1 and `tdd`'s seams ask for, so it asks the user nothing; where `implement`, `test-design` or `tdd` would ask, it stops and reports blocked with the question;
      - a planned situation that is green before its code (an earlier ticket made it so, or it guards behavior that must not change) still gets its test: make it fail once by breaking the line it covers, restore it, run it green again, and say so in the report. That break, restored before the commit, is allowed in any file;
      - where `tdd` says refactoring is not part of the loop, `implement` wins: refactor is;

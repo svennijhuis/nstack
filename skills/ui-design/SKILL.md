@@ -1,6 +1,6 @@
 ---
 name: ui-design
-description: Use before you design, redesign, or build any screen, page, dashboard, view, or user interface component, and before the first line of UI code. Not for reading, explaining, reviewing or planning a user interface unless the user asks for this check. Sets the hierarchy, type, spacing, icon, color, and content decisions first, writes them down, follows the rules in this skill while building, and checks the result against them before the work is called done.
+description: Use before you design, redesign, or build any screen, page, dashboard, view, or user interface component, and before the first UI decision or line of UI code. Use it while planning or building a user interface. Not for reading, explaining, or reviewing a user interface unless the user asks for this check. Sets the hierarchy, type, spacing, icon, color, and content decisions first, writes them down, follows the rules in this skill while building, and checks the result against them before the work is called done.
 ---
 
 A screen that is styled after it is built keeps the defaults it started with. Decide the visual rules before the first element is placed, then build to them and check against them.
@@ -13,7 +13,7 @@ Journey tests are out of scope for this skill.
 2. **Name the person and the question.** Write who opens the screen and the one question they come to answer. When the request does not say who the screen is for or what they decide with it, ask once.
 3. **List the content.** List every value, label, action, and state the screen must show, from the request and the data. Mark which ones the person needs to decide. Nothing on that list is dropped later for looks.
 4. **Set the hierarchy.** Choose the one leading element of the screen and of each region, and the order in which the rest is read, by [Hierarchy](#hierarchy).
-5. **Write the decisions.** Write the choices from steps 1 to 4 in a short list before you build: leading element, type scale, case style, spacing scale, radii, accent use, icon family, status colors, date and number formats. Keep the list with the work.
+5. **Write the decisions.** Write the choices from steps 1 to 4 in a short list before you build: leading element, type scale, case style, spacing scale, radii, accent use, icon family, status colors, date and number formats. Keep the list with the work, in the file the calling skill already keeps, and read that list in steps 7, 9, and 10.
 
 ## While you build
 
@@ -26,7 +26,7 @@ Journey tests are out of scope for this skill.
 9. **Look at the rendered screen.** Open the screen at the sizes it ships for and take a screenshot. Check it against the decisions list and the sections of this skill. Fix every difference.
 10. **Check the whole.** Squint at the screenshot: the leading element is seen first, groups are clear, edges line up, and no decoration competes with content. Check that every item from step 3 is still there and readable.
 11. **Report.** List the decisions, what you checked, and anything you could not check, with the reason.
-12. **Continue with polish.** When the screen is built, continue with `ui-polish-chain`.
+12. **Continue with polish.** When the screen is built and this run did not start from `ui-polish-chain`, continue with `ui-polish-chain`.
 
 ## Hierarchy
 
