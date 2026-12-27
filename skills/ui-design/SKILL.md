@@ -5,6 +5,8 @@ description: Use before you design, redesign, or build any screen, page, dashboa
 
 A screen that is styled after it is built keeps the defaults it started with. Decide the visual rules before the first element is placed, then build to them and check against them.
 
+Journey tests are out of scope for this skill.
+
 ## Before you design
 
 1. **Read what exists.** Read the repo's design tokens, theme, component library, and any written UI standard. Reuse them. When none exist, define the small set this screen needs: type scale, spacing scale, radii, neutral colors, one accent, status colors, and one icon family.
@@ -21,9 +23,10 @@ A screen that is styled after it is built keeps the defaults it started with. De
 
 ## Before you call it done
 
-9. **Look at the rendered screen.** Open the screen at the sizes it ships for, after fonts load, and take a screenshot. Check it against the decisions list and the sections of this skill. Fix every difference.
+9. **Look at the rendered screen.** Open the screen at the sizes it ships for and take a screenshot. Check it against the decisions list and the sections of this skill. Fix every difference.
 10. **Check the whole.** Squint at the screenshot: the leading element is seen first, groups are clear, edges line up, and no decoration competes with content. Check that every item from step 3 is still there and readable.
 11. **Report.** List the decisions, what you checked, and anything you could not check, with the reason.
+12. **Continue with polish.** When the screen is built, continue with `ui-polish-chain`.
 
 ## Hierarchy
 
@@ -46,7 +49,7 @@ Text carries most of the interface. Small differences in size, weight, case, and
 3. **Use capitals sparingly.** Use capitals only for a short category label, and only when the same style is used for every label of that kind. Do not set navigation groups, headings, or sentences in capitals.
 4. **Make text readable.** Body text and labels meet the contrast minimum of the accessibility standard the repo follows, and at least the level the platform requires. Secondary text may be lighter than primary text, but never too light to read. Low contrast is not a way to show hierarchy for text a person needs.
 5. **Show weight with intent.** Use weight to mark the current item, the leading value, and headings. Do not make every label bold, and do not leave navigation text so light that inactive items look disabled.
-6. **Format numbers the same way.** Use one format for amounts, one for counts, and one for percentages across the screen. Use tabular figures where numbers line up in columns or change over time. Show the sign or direction of a change in one consistent way.
+6. **Format numbers the same way.** Use one format for amounts, one for counts, and one for percentages across the screen. Use tabular figures where numbers line up in columns. Show the sign or direction of a change in one consistent way.
 7. **Format dates the same way.** Use one date format across the screen, with the year when the date can be ambiguous. Label what a date means.
 8. **Use plain punctuation.** Separate parts of a line with spacing, a line break, or a simple separator. Do not join unrelated fragments with dashes or symbols as decoration.
 

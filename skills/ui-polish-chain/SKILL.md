@@ -5,11 +5,11 @@ description: Use when the user wants to polish UI for zero layout shift, a nativ
 
 # UI polish chain
 
+New UI starts with `ui-design`.
+
 Sources: aiforui.dev (build-something-new, existing-app, build-for-mobile, polish, prompts, agents-with-taste), Emil Kowalski's layout shift prompt (https://x.com/emilkowalski/status/2127799873571336547), github.com/emilkowalski/skills (MIT) and emilkowal.ski articles.
 
 Setup once: install Emil Kowalski's skills with `setup-nstack-skills`. An unpinned alternative is `npx skills@latest add emilkowalski/skills`. Replace [UI] with the screen or component. Apply each step's fixes before the next. Stop wherever a step asks for a choice.
-
-When the work adds or changes a user interface, load and follow `ui-design` before the first UI decision or line of UI code.
 
 ## 0. Pick entry
 New UI: A0 (optional), A1, A2. Existing app: B1, B2. Both continue with step 1. Unsure which skills fit: `/ask-emil which skills fit [situation]?`
