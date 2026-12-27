@@ -10,6 +10,8 @@ The issue tracker should have been provided to you. If not, tell the user to run
 
 The goal is the entire spec implemented on a single **integration branch**, with every ticket resolved the way the issue tracker closes work.
 
+When the work adds or changes a user interface, load and follow `ui-design` before the first UI decision or line of UI code.
+
 The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed. A ticket is ready when every ticket that blocks it is merged into the integration branch: don't wait for the tracker to close them, that happens in step 9.
 
 Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window.

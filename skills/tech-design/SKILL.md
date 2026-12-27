@@ -73,6 +73,8 @@ Work past the destination is out of scope. Drop the row and add one line under G
 
 Call each by its exact name with the Skill tool: `grilling`, `domain-modeling`, `research`, `codebase-design`, `writing-for-agents`, `deslop`, `technical-writing`, `unslop`. On each edit of `design.md`, call `writing-for-agents`. When a code snippet changes, call `deslop`. If one is not installed, say so once, name `/setup-nstack-skills`, and do that step by the rules in this skill.
 
+When the work adds or changes a user interface, load and follow `ui-design` before the first UI decision or line of UI code.
+
 ## Invocation
 
 The person types `/tech-design`. Read the first word after it.
