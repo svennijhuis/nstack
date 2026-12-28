@@ -70,7 +70,15 @@ Pass: Approve. On Block, fix and repeat.
 6b. `/improve-animations interrupt every animation that opens, closes or switches in this app`
 Pass: closing while opening, opening while closing and toggling five times in a second cause no jump or restart. No click ignored during an animation.
 
-7. `/emil-design-eng review the app and tell me what you’d change to make it feel more polished. Also check that later tooltips in a group open with no delay and no animation.`
+## Dashboard and anti-slop rules
+Source: @jedeeai (https://x.com/jedeeai/status/2137436091401802083), drawn from @yasirahmadnoori's "Unslopping a vibecoded dashboard" (https://x.com/yasirahmadnoori/status/2137165745285153208). Use in step 7. For new UI, `ui-design` already covers hierarchy, spacing scale, radii, icons, status color and real content.
+
+- Do not make every button and tag pill-shaped. Keep pills for the few items that need them.
+- Do not put all content in equally sized cards. Give the leading region more room.
+- Show nested menu levels with indentation.
+- Do not default to blue-purple gradients or glow effects.
+
+7. `/emil-design-eng review the app and tell me what you’d change to make it feel more polished. Also check that later tooltips in a group open with no delay and no animation. Also apply the dashboard and anti-slop rules.`
 If the app uses Sonner: `/ask-sonner check our toasts`.
 Pass: Before, After, Why table, accepted changes applied.
 
@@ -81,9 +89,9 @@ Pass: transform and opacity only, no transition: all, no dropped frames with 4x 
 ```
 Verify the whole app again. Test this in the browser at different widths, with touch emulation, and on a throttled 3G connection. Fix anything that looks broken or feels off. Save a before and after screenshot for every fix and send me a summary afterwards.
 
-Then re-run the layout shift check on Slow 4G with cache disabled at 390px and 1440px, on load and after the main flows. Re-check the worst-case data toggle at 320px and 375px. Use this app with the keyboard only: tab through every screen, open every menu, modal and form, and submit each one without touching the mouse. List every spot where focus disappears, gets trapped, skips a control, or lands somewhere you can't see. Emulate prefers-reduced-motion: reduce and confirm movement is replaced by gentler fades. Play each animation in slow motion and frame by frame, and record it with 4x CPU throttling to look for dropped frames. Give me a pass or fail per check with evidence.
+Then re-run the layout shift check on Slow 4G with cache disabled at 390px and 1440px, on load and after the main flows. Re-check the worst-case data toggle at 320px and 375px. Use this app with the keyboard only: tab through every screen, open every menu, modal and form, and submit each one without touching the mouse. List every spot where focus disappears, gets trapped, skips a control, or lands somewhere you can't see. Emulate prefers-reduced-motion: reduce and confirm movement is replaced by gentler fades. Play each animation in slow motion and frame by frame, and record it with 4x CPU throttling to look for dropped frames. Take screenshots at desktop, tablet and phone widths and check radius, spacing, alignment, visual focus, decoration, information density and color on those screenshots. Judge the rendered screens, not the code alone. Give me a pass or fail per check with evidence.
 ```
-Pass: CLS 0, worst-case data holds, keyboard focus works, reduced motion respected, no dropped frames, phone checks confirmed. On fail, go back to the step that owns the check.
+Pass: CLS 0, worst-case data holds, keyboard focus works, reduced motion respected, no dropped frames, phone checks confirmed, tablet screenshots checked. On fail, go back to the step that owns the check.
 
 10. `/learn-taste go through this session and pull out everything I corrected`
 Pass: rules written to DESIGN.md only after approval.
