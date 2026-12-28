@@ -11,6 +11,7 @@ Implement the spec or tickets the user gives.
 - A ticket reference: fetch it and its spec, state its title. Ambiguous: ask.
 - Note the commit `HEAD` points at. It is the fixed point for `code-review`.
 - Read `AGENTS.md`, the code standards file it names (default `docs/agents/code-standards.md`) and the ADRs (default `docs/adr/`). They win over the habits of the existing code.
+- When the work adds or changes a user interface, load and follow `ui-design` before the first UI decision or line of UI code.
 
 ## Build
 
