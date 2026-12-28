@@ -54,7 +54,7 @@ flowchart TD
     RS -.->|picked fixes| D
 
     subgraph X[External skills, installed by setup-nstack-skills]
-        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd]
+        MP[mattpocock/skills<br/>grilling, domain-modeling, research,<br/>codebase-design, code-review, writing-for-agents, tdd,<br/>software-factory]
         PS[cursor/plugins pstack<br/>technical-writing, unslop]
         DS[cursor/plugins cursor-team-kit<br/>deslop]
         CF[cloudflare/security-audit-skill<br/>security-audit]
@@ -131,6 +131,11 @@ install them. The list is in
 - `implement-spec` uses `implement` per ticket, and `code-review` once at the end, on a repo set up with `/setup-matt-pocock-skills`.
 - `retro-session` uses `writing-for-agents`, for each edit to a steering file, a
   skill, or a standard.
+- `software-factory` is Matt Pocock's preview language for designing a software
+  factory: the tasks it runs (explore, implement, review, rework, ratchet) and
+  the services it plugs into (ticket tracker, git host, orchestrator, runner,
+  observability platform). You invoke it alongside a grilling session.
+  `setup-nstack-skills` installs it.
 
 ## Install
 
